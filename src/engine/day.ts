@@ -29,7 +29,7 @@ export function* setUp(ctx: Ctx, opts: StartOptions): Flow {
   s.trail = ['e001'];
   s.hex = START[(yield* roll(ctx, 1, 'Where does the caravan take you?', { section: 'e001' })).total - 1];
   s.hexMemory[s.hex] = { visited: true };
-  say(ctx, 'e001', `You begin at ${hexInfo(s.hex).name ?? 'hex ' + s.hex} (${s.hex}).`);
+  say(ctx, 'e001', `You begin in hex ${s.hex}${hexInfo(s.hex).name ? ', ' + hexInfo(s.hex).name : ''}.`);
 }
 
 export type Action = Option & { id: 'rest' | 'travel' | 'cache' | 'news' | 'hire' | 'audience' | 'offering' | 'ruins' };

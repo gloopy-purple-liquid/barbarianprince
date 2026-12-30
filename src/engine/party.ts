@@ -74,7 +74,7 @@ export function* settleLoads(ctx: Ctx): Flow {
     if (!options.length) return; // only the prince himself is left to carry
     const a = yield* choose(ctx, 'r206', `Your party is carrying ${over} load${over === 1 ? '' : 's'} too many.`, options);
     if (a === 'food') {
-      const n = yield* amount(ctx, 'r206', `Leave how much food? You have ${s.food}.`, 0, s.food);
+      const n = yield* amount(ctx, 'r206', `Leave how much food? You have ${s.food}.`, 0, s.food, over);
       s.food -= n;
       say(ctx, 'r206', `Left ${n} food behind.`);
     } else if (a === 'gold') {

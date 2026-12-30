@@ -37,9 +37,9 @@ export const confirm = function* (ctx: Ctx, section: string, text: string, yes: 
   return (yield* choose(ctx, section, text, [{ id: 'yes', label: yes }, { id: 'no', label: no }])) === 'yes';
 };
 
-export function* amount(_ctx: Ctx, section: string, text: string, min: number, max: number): Flow<number> {
+export function* amount(_ctx: Ctx, section: string, text: string, min: number, max: number, suggested?: number): Flow<number> {
   if (max <= min) return min;
-  return (yield { kind: 'amount', sectionId: section, text, min, max }) as number;
+  return (yield { kind: 'amount', sectionId: section, text, min, max, ...(suggested === undefined ? {} : { suggested: Math.min(max, Math.max(min, suggested)) }) }) as number;
 }
 
 /** Follow a reference: the UI shows the trail and turns to the last section. */

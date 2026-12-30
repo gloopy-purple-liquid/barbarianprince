@@ -128,7 +128,7 @@ export type Prompt = { sectionId: string } & (
   | { kind: 'choose'; text: string; options: Option[] }
   | { kind: 'roll'; dice: 1 | 2 | 3; purpose: string; bookkeeping: boolean; mods: Mod[] }
   | { kind: 'hex'; text: string; hexes: { id: HexId; lost: number | null; event: number; note?: string }[]; canStop: boolean }
-  | { kind: 'amount'; text: string; min: number; max: number }
+  | { kind: 'amount'; text: string; min: number; max: number; suggested?: number }
   | { kind: 'match'; ours: Character[]; theirs: Character[]; suggested: Record<string, string>; canEscape: boolean }
   | { kind: 'manual' }
   | { kind: 'over' });

@@ -48,7 +48,7 @@ function Roll({ p, no }: { p: Of<'roll'>; no: number }) {
 }
 
 function Amount({ p, no }: { p: Of<'amount'>; no: number }) {
-  const [n, setN] = useState(p.min), ok = Number.isInteger(n) && n >= p.min && n <= p.max;
+  const [n, setN] = useState(p.suggested ?? p.min), ok = Number.isInteger(n) && n >= p.min && n <= p.max;
   return <form onSubmit={e => { e.preventDefault(); if (ok) act(no, n); }}><p class="ask">{p.text}</p>
     <div class="buttons"><input class="main" type="number" aria-label={`From ${p.min} to ${p.max}`} min={p.min} max={p.max} value={n} onInput={e => setN(e.currentTarget.valueAsNumber)} />
       <button type="button" onClick={() => setN(p.min)}>{p.min === 0 ? 'None' : p.min}</button><button type="button" onClick={() => setN(p.max)}>Most ({p.max})</button><button disabled={!ok}>OK</button></div></form>;
