@@ -37,6 +37,11 @@ test('a fight is fought with figures: click one to choose the target, then Fight
   await expect(fight.getByTestId('their-side').locator('img')).toHaveCount(state.fight!.foes.length);
   await expect(fight.getByTestId('our-side')).toContainText('Cal Arath');
   expect(await fight.locator('img').evaluateAll(all => all.every(i => (i as HTMLImageElement).complete && (i as HTMLImageElement).naturalWidth > 0))).toBe(true);
+  const other = fight.locator(`[data-id="${foes[1].id}"]`);
+  await other.hover(); // only a glow around the figure, no box behind it
+  await expect(other).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+  await expect(other.locator('img')).toHaveCSS('filter', /glow-hover/);
+  if (process.env.SHOT) await page.screenshot({ path: process.env.SHOT });
   for (const f of [foes[1], foes[0], foes[1]]) {
     await fight.getByRole('button', { name: `Strike at ${f.name}`, exact: false }).click();
     await expect(fight.locator('[aria-pressed=true]')).toHaveCount(1);
