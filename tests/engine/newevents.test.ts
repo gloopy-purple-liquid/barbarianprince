@@ -294,3 +294,24 @@ test('e045: nobody walks into the arch while your love lies helpless and cannot 
   expect(value).toBe('stayed');
   expect(prompts.some(p => p.kind === 'hex')).toBe(false);
 });
+
+test('every roll on the Treasure Table says what it is for', () => {
+  const r = ev('e016', [1], ['no']);
+  expect(r.log).toContain('the magician gives you a magic gift');
+  expect(r.prompts.at(-1)).toMatchObject({ purpose: 'The magician’s gift: line B' });
+});
+
+test('e053: a band that doubles twice is still made up of different people', () => {
+  // Two goblins and their leader; followed south, unseen; a campsite; 5, unseen; 5, unseen; then open ground.
+  const r = win('e052', [1, 1, 4, 1, 2, 2, 3, 1, 1, 4, 1, 3, 4, 1], ['follow', 'fight']);
+  expect(r.foes).toHaveLength(12);
+  expect(new Set(r.foes.map(f => f.id)).size).toBe(12);
+  expect(new Set(r.foes.map(f => f.name)).size).toBe(12);
+});
+
+test('comings and goings are marked in the journey', () => {
+  // An inquiry of 12 (r336), and he comes along.
+  const w = win('e016', [6, 6, 1, 1], ['yes'], [], [], s => { s.witsBase = 6; });
+  expect(w.s.log.find(l => l.text === 'Magician joins your party.')?.people).toBe(true);
+  expect(w.s.log.filter(l => l.people)).toHaveLength(1);
+});

@@ -8,7 +8,8 @@ import { Manual } from './manual.tsx';
 import { calendar } from './party.tsx';
 import { spot } from './lookup.ts';
 import { Dice } from './dice.tsx';
-import { act, goOn, happened, now, rolling, takeBack, target, throwDice, thrown } from './store.ts';
+import { sections } from '../engine/sections.ts';
+import { act, goOn, happened, leadsOn, now, rolling, takeBack, target, throwDice, thrown } from './store.ts';
 import { NewGame } from './app.tsx';
 
 type Of<K extends Prompt['kind']> = Extract<Prompt, { kind: K }>;
@@ -26,7 +27,7 @@ export function PromptPanel() {
       {thrown.value && <div class="thrown"><Dice faces={thrown.value} />You rolled {thrown.value.reduce((a, b) => a + b, 0)}</div>}
       {happened.value.length > 0 && <ul class="happened" ref={lines} data-testid="happened" aria-live="polite">{happened.value.map(e => <li><Entry e={e} /></li>)}</ul>}
       {tonight && !failed && !review && <Evening />}
-      {review && <div class="controls" key={'review' + no}>{review.note && <p class="ask">{review.note}</p>}<div class="buttons"><button class="main" onClick={goOn}>Go on</button></div></div>}
+      {review && <div class="controls" key={'review' + no}>{review.note && <p class="ask">{review.note}</p>}<div class="buttons"><button class="main" onClick={goOn}>Go on{leadsOn.value && ` to ${leadsOn.value} ${sections[leadsOn.value].title}`}</button></div></div>}
       {!failed && !review && <div class="controls" key={no}>
         {p.kind === 'choose' && <Choose p={p} no={no} />}
         {p.kind === 'roll' && <Roll p={p} no={no} />}

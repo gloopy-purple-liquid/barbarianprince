@@ -206,7 +206,7 @@ function* lodging(ctx: Ctx): Flow {
   const a = cost > prince(s).gold ? 'none' : yield* choose(ctx, 'r217', `Your party needs ${plural(rooms(s), 'room')}. ${text}`, [
     { id: 'rooms', label: `Take rooms (${cost} gold)` }, { id: 'none', label: 'Sleep rough' }]);
   if (a === 'rooms') buy(ctx, rooms(s), 'for rooms', 'r217');
-  else { say(ctx, 'r217', 'You take no rooms.'); yield* desertion(ctx, 'r217'); }
+  else { say(ctx, 'r217', cost > prince(s).gold ? `You cannot pay ${cost} gold for ${plural(rooms(s), 'room')}, so you sleep rough.` : 'You take no rooms.'); yield* desertion(ctx, 'r217'); }
   const mounts = allMounts(s);
   if (!mounts.length) return;
   const stalls = price(s, mounts.length);

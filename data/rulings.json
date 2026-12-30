@@ -496,10 +496,10 @@
   "sections": [
    "e053"
   ],
-  "issue": "Result 5 doubles the band and sends you back to the table.",
+  "issue": "Result 5 doubles the band and sends you back to the table. Does it also do so when you search the camp after winning it?",
   "sources": "e053",
-  "ruling": "After you win the camp, the table is rolled again, and another 5 has no effect.",
-  "why": "Nothing in the text lets the same band double without end.",
+  "ruling": "Before the fight every 5 doubles the band again. After you have won, a 5 is rolled again.",
+  "why": "Once the band is dead there is nobody left to double.",
   "decidedBy": "project"
  },
  {

@@ -20,7 +20,7 @@ const KEY: [string, number, number, number, number][] = [
 function MapKey({ signs }: { signs: Set<Sign> }) {
   const yours: [Sign, string][] = [['cache', 'Your cache'], ['clue', 'Something to look for'], ['place', 'A place you found'], ['barred', 'No way back']];
   return <div class="map-key" id="map-key" role="region" aria-label="Map key">
-    {KEY.map(([name, x, y, w, h]) => <figure><svg viewBox={`${x} ${y} ${w} ${h}`} style={{ aspectRatio: `${w} / ${h}` }} aria-hidden="true"><image href="map.webp" width={W} height={H} /></svg><figcaption>{name}</figcaption></figure>)}
+    {KEY.map(([name, x, y, w, h]) => <figure><svg viewBox={`0 0 ${w} ${h}`} aria-hidden="true"><svg width={w} height={h} viewBox={`${x} ${y} ${w} ${h}`}><image href="map.webp" width={W} height={H} /></svg></svg><figcaption>{name}</figcaption></figure>)}
     {yours.filter(([s]) => signs.has(s)).map(([s, name]) => <figure><svg viewBox="-40 -40 80 80" aria-hidden="true"><g class="mark"><circle r="34" /><path d={SIGNS[s]} /></g></svg><figcaption>{name}</figcaption></figure>)}
   </div>;
 }
@@ -99,7 +99,15 @@ export function MapView() {
               } : {})}><title>{hexTitle(s.id)}{notesAt(s.id)}</title></polygon>
           );
         })}
-        {signs.map(m => { const [x, y] = hexCenter(m.hex); return <g class="mark" data-testid="mark" data-hex={m.hex} data-sign={m.sign} transform={`translate(${x + 66} ${y - 6})`} role="img" aria-label={`${m.hex}: ${m.notes.join('; ')}`}><circle r="34" /><path d={SIGNS[m.sign]} /></g>; })}
+        {signs.map(m => {
+          // Always inside its own hex: in the middle, or small beside the Prince when he stands there.
+          const [x, y] = hexCenter(m.hex), here = arrived && m.hex === state.hex;
+          return <g class="mark" data-testid="mark" data-hex={m.hex} data-sign={m.sign} role="img" aria-label={`${m.hex}: ${m.notes.join('; ')}`}>
+            <polygon points={points(m.hex)} />
+            <g transform={here ? `translate(${x - 48} ${y + 2}) scale(.55)` : `translate(${x} ${y + (m.gold ? 2 : 12)}) scale(.75)`}><circle r="34" /><path d={SIGNS[m.sign]} /></g>
+            {m.gold > 0 && !here && <text x={x} y={y + 50}>{m.gold} gold</text>}
+          </g>;
+        })}
         {arrived && <g class="token" data-testid="token" data-hex={state.hex} transform={`translate(${tx} ${ty + 14})`} aria-label={`You are in ${hexTitle(state.hex)}`}>
           <path d="M-30 -30 H30 V6 C30 28 12 40 0 48 C-12 40 -30 28 -30 6 Z" />
           <path class="sword" d="M0 -22 V30 M-13 -8 H13" />

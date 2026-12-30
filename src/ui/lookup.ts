@@ -22,7 +22,7 @@ export function covers(cell: string, total: number): boolean {
 /** The one roll on each of these pages that is read off its first table. Other rolls there answer other questions. */
 const MAIN: Record<string, string | RegExp> = {
   r209: 'What do you hear?', r210: 'Who is looking for work?', r211: 'Are you received?', r212: 'How do the gods answer?',
-  r340: 'How do they take it?', r341: 'Where does the talk lead?', r342: 'What are they after?',
+  r340: /take it\?$/, r341: 'Where does the talk lead?', r342: /after\?$/,
   e006: 'Is he alone? 1 to 3: yes', e007: 'What else is there to know about him?', e008: 'What comes of the talk?', e128: 'What does the merchant have?',
   e009: /Whose farm/, e016: /How rich/, e022: /What kind of monks/, e026: /What comes of the search/, e028: /What is in/, e029: /Danger or/, e032: /altar/, e033: /How rich/,
   e034: /How rich/, e036: /beyond the gate/, e037: /What is in/, e038: /What is in/, e040: /How rich/, e041: /What do you see/, e044: /How do the gods/,
@@ -32,7 +32,7 @@ const MAIN: Record<string, string | RegExp> = {
   e135: /inscription/, e136: /What is in/, e137: /What lives/, e138: /What horror/, e139: /What is the/, e140: /What is in/, e147: /^What do you find/,
   e154: /think of you/, e155: /say/, e156: /say/, e160: /say/, e161: /say/, e162: /Which secret/, e190: /^The gas reaches/, e191: /ring ward/, e195: /Which special/,
   r208: /^What do you find/, r214: /Do you find your cache/, r215: /object to the hunt/, r227: /What does the trap do/, r230: /What happens/,
-  r330: /How does the battle/, r331: /How do they/, r332: /How do they/, r333: /How do they/, r337: /What do they do/, r339: /How do they/,
+  r330: /How does the battle/, r331: /take it\?$/, r332: /take it\?$/, r333: /take it\?$/, r337: /^What .* do\?$/, r339: /take it\?$/,
 };
 /** Rolls read off a later table of their page. */
 const LATER: Record<string, [RegExp, number]> = { e006: [/^You reach the ancient mines/, 2], e043: [/spell/, 1], e058: [/^Where do they end/, 1] };

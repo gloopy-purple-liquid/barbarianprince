@@ -83,11 +83,11 @@ function* news(ctx: Ctx, dieMod: number): Flow {
       return;
     }
     case 5: here(ctx).newsBonus = true; say(ctx, 'r209', 'You feel at home: +1 on news and hiring here from now on.'); return;
-    case 6: if (yield* confirm(ctx, 'r209', 'A large caravan is in town.', 'Visit it', 'Stay away')) yield* runSection(ctx, 'e129'); return;
+    case 6: if (yield* confirm(ctx, 'e129', 'A large caravan is in town.', 'Visit it', 'Stay away')) yield* runSection(ctx, 'e129'); return;
     case 7: here(ctx).halfPrice = true; say(ctx, 'r209', 'You find cheaper lodgings and food: half price here from now on.'); return;
     case 8: { const n = Math.floor(p.gold / 2); p.gold -= n; say(ctx, 'r209', `A cutpurse takes ${n} gold.`); return; }
     case 9: yield* runSection(ctx, 'e050'); return;
-    case 10: if (yield* confirm(ctx, 'r209', 'You learn where the local magician lives.', 'Pay a friendly visit', 'Stay away')) yield* runSection(ctx, 'e016'); return;
+    case 10: if (yield* confirm(ctx, 'e016', 'You learn where the local magician lives.', 'Pay a friendly visit', 'Stay away')) yield* runSection(ctx, 'e016'); return;
     case 11:
       if (yield* confirm(ctx, 'r209', 'The thieves’ guild invites you to join a theft of 200 gold tonight after dinner. You would have to flee afterwards.', 'Join them', 'Decline')) s.today.afterMeal.push('r209');
       return;

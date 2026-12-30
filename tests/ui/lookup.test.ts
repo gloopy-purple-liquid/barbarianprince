@@ -15,7 +15,7 @@ function hit(section: string, text: string, total: number, hex = '0101') {
 test('the wealth code is the row and the die the column', () => {
   expect(hit('r226', 'Your purse: wealth 2', 4)).toEqual(['2', '2']);
   expect(hit('r226', 'Goblin: wealth 5', 6)).toEqual(['5', '8+A']);
-  expect(hit('r226', 'Special possession, line A', 1)![0]).toBe('A');
+  expect(hit('r226', 'The magician’s gift: line A', 1)![0]).toBe('A');
 });
 test('before the roll, whatever is settled is known: the row, the column, or just the table', () => {
   expect(spot('e003', 'Evade', '0101')).toEqual({ table: 0, col: 2 });

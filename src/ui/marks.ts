@@ -2,7 +2,7 @@ import { itemName, sections } from '../engine/sections.ts';
 import type { GameState, HexId } from '../engine/types.ts';
 
 export type Sign = 'cache' | 'clue' | 'place' | 'barred';
-export interface Mark { hex: HexId; sign: Sign; notes: string[] }
+export interface Mark { hex: HexId; sign: Sign; notes: string[]; /** Gold hidden here. */ gold: number }
 
 /** What you would pencil on your map: caches, treasure you heard of, places you found, and where you cannot go back. */
 export function marks(s: Readonly<Pick<GameState, 'hexMemory'>>): Mark[] {
@@ -18,7 +18,7 @@ export function marks(s: Readonly<Pick<GameState, 'hexMemory'>>): Mark[] {
     if (m.portal) found.push(['place', sections.e046.title]);
     if (m.lair) found.push(['place', 'an eagle lair']);
     if (m.barred) found.push(['barred', 'you may not come back here']);
-    if (found.length) out.push({ hex, sign: found[0][0], notes: found.map(f => f[1]) });
+    if (found.length) out.push({ hex, sign: found[0][0], notes: found.map(f => f[1]), gold: (m.caches ?? []).reduce((n, c) => n + c.gold, 0) });
   }
   return out;
 }
