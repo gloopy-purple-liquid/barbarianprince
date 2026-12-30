@@ -1,0 +1,213 @@
+// The end of the day: hunting, food, wages and lodging (r215 to r217).
+import { hexInfo, isSettlement } from './board.ts';
+import { runSection } from './events/index.ts';
+import { amount, choose, roll, say, type Ctx } from './flow.ts';
+import { allMounts, find, followers, isUp, effectiveSkill, pay, prince, removeFromParty, wits, wound } from './party.ts';
+import { tables } from './tables.ts';
+import type { Character, Flow, GameState, Mount, Option } from './types.ts';
+
+const plural = (n: number, one: string, many = one + 's') => `${n} ${n === 1 ? one : many}`;
+/** Lowest roll on two dice at which a follower deserts. */
+export const desertsAt = (s: GameState) => 4 + wits(s);
+const desertText = (s: GameState) => `each follower deserts on ${desertsAt(s)} or more with two dice`;
+
+/** r216a and r217: hungry or badly housed followers may leave. */
+function* desertion(ctx: Ctx, section: string): Flow {
+  const { s } = ctx;
+  for (const c of followers(s)) {
+    if (!find(s, c.id)) continue; // left with a comrade
+    if (c.love && s.party.filter(x => x.love).length === 1) continue; // r228
+    const { total } = yield* roll(ctx, 2, `Does ${c.name} desert? 4 or more: yes`, { section, bookkeeping: true, mods: [{ label: 'wit & wiles', value: -wits(s) }] });
+    if (total < 4) continue;
+    if (c.love && (yield* roll(ctx, 1, `Does ${c.name} stay for love? 3 or more: yes`, { section: 'r228', bookkeeping: true })).total >= 3) continue;
+    yield* removeFromParty(ctx, c.id, 'deserted', section);
+  }
+}
+
+// ---- Hunting (r215b, r215c)
+
+export const canHunt = (s: GameState) => tables.travel[hexInfo(s.hex).terrain].hunt && !isSettlement(s.hex) && !s.today.hiding && s.party.some(isUp);
+
+export function huntSkill(s: GameState, c: Character): number {
+  const helpers = s.today.action === 'rest' ? s.party.filter(o => o !== c && isUp(o)) : [];
+  return effectiveSkill(c) + Math.floor((c.endurance - c.wounds) / 2) + (c.guide ? 1 : 0) + helpers.reduce((n, h) => n + (h.guide ? 2 : 1), 0);
+}
+
+function* hunt(ctx: Ctx): Flow {
+  const { s } = ctx;
+  if (!canHunt(s)) return;
+  const helped = s.today.action === 'rest' && s.party.filter(isUp).length > 1;
+  const id = yield* choose(ctx, 'r215', `Who goes hunting? The catch is the number shown minus two dice.${helped ? ' You rested today, so the others help.' : ''}`, [
+    ...s.party.filter(isUp).map(c => ({ id: c.id, label: `${c.name} (${huntSkill(s, c)})` })), { id: 'none', label: 'Nobody' }]);
+  if (id === 'none') return;
+  const c = find(s, id)!, skill = huntSkill(s, c);
+  const { total: dice } = yield* roll(ctx, 2, `${c.name} hunts: ${skill} minus the dice`, { section: 'r215' });
+  let food = Math.max(0, skill - dice);
+  if (dice === 12) {
+    const { total: n } = yield* roll(ctx, 1, `${c.name} is hurt in the hunt. How many wounds?`, { section: 'r215' });
+    const down = c.wounds + n >= c.endurance - 1;
+    if (down) food = 0;
+    // Someone knocked out while hunting alone does not come back.
+    yield* wound(ctx, id, down && !helped ? Math.max(n, c.endurance - c.wounds) : n, 'r215');
+  }
+  s.food += food;
+  say(ctx, 'r215', food ? `The hunt brings in ${food} food.` : 'The hunt brings in nothing.');
+  if (hexInfo(s.hex).terrain !== 'farmland') return;
+  const { total } = yield* roll(ctx, 1, 'Does anyone object to the hunt? 5 or 6: yes', { section: 'r215' });
+  if (total === 5) yield* runSection(ctx, 'e017');
+  if (total === 6) {
+    s.today.pursued = true;
+    yield* runSection(ctx, 'e050');
+    s.today.pursued = false;
+  }
+}
+
+// ---- Meals (r215, r216)
+
+const dry = (s: GameState) => hexInfo(s.hex).terrain === 'desert' && !hexInfo(s.hex).oasis;
+const price = (s: GameState, n: number) => (s.today.guest ? 0 : s.hexMemory[s.hex]?.halfPrice ? Math.ceil(n / 2) : n);
+const feed = (c: { starvedDays: number }, days: number) => { c.starvedDays = Math.max(0, c.starvedDays - days); };
+
+function* feedPeople(ctx: Ctx): Flow {
+  const { s } = ctx, each = dry(s) ? 2 : 1, need = s.party.length * each, town = isSettlement(s.hex), gold = prince(s).gold;
+  const starve = function* (section: string): Flow {
+    for (const c of s.party) c.starvedDays++;
+    say(ctx, section, 'Nobody eats today.');
+    yield* desertion(ctx, 'r216');
+  };
+  const hungry = s.party.some(c => c.starvedDays > 1), all = plural(s.party.length, 'person', 'people');
+  const options: Option[] = [], short = need - s.food;
+  if (town) options.push({ id: 'buy', label: `Buy a meal for ${all} (${price(s, need)} gold)`, ...(price(s, need) > gold ? { disabled: 'You do not have enough gold.' } : {}) });
+  if (short <= 0) {
+    options.push({ id: 'eat', label: `Eat ${need} of your ${s.food} food` });
+    if (hungry && s.food >= need * 2) options.push({ id: 'double', label: `Eat a double meal (${need * 2} food)` });
+  } else if (town && s.food > 0 && price(s, short) <= gold) options.push({ id: 'mix', label: `Eat your ${s.food} food and buy the rest (${price(s, short)} gold)` });
+  const fed = options.some(o => !o.disabled);
+  if (!fed && s.food > 0) options.push({ id: 'share', label: `Share out what you have (${s.food} food): nobody weakens, but ${desertText(s)}` });
+  if (!options.some(o => !o.disabled)) return yield* starve('r216');
+  options.push({ id: 'none', label: `Nobody eats: all weaken, and ${desertText(s)}` });
+  const a = yield* choose(ctx, 'r215', `The evening meal takes ${need} food.`, options);
+  if (a === 'none') return yield* starve('r216');
+  if (a === 'buy') pay(ctx, price(s, need), 'r215', 'for a meal');
+  else if (a === 'mix') { pay(ctx, price(s, short), 'r215', 'for a meal'); s.food = 0; }
+  else s.food -= a === 'double' ? need * 2 : Math.min(need, s.food);
+  for (const c of s.party) feed(c, a === 'double' ? 2 : 1);
+  if (a === 'share') yield* desertion(ctx, 'r216');
+}
+
+function* feedMounts(ctx: Ctx): Flow {
+  const { s } = ctx, mounts = allMounts(s), n = mounts.length;
+  if (!n) return;
+  const eats = (m: Mount) => { m.starvedDays = 0; };
+  const hungriest = [...mounts].sort((a, b) => b.starvedDays - a.starvedDays);
+  let fed = 0;
+  if (isSettlement(s.hex)) {
+    const cost = price(s, n), options: Option[] = [];
+    if (cost <= prince(s).gold) options.push({ id: 'buy', label: `Buy feed for ${plural(n, 'mount')} (${cost} gold)` });
+    if (s.food >= 2 * n) options.push({ id: 'eat', label: `Give them ${2 * n} of your ${s.food} food` });
+    if (options.length) {
+      const a = yield* choose(ctx, 'r215', 'Your mounts must be fed.', [...options, { id: 'none', label: 'Let them go hungry' }]);
+      if (a === 'buy') pay(ctx, cost, 'r215', 'to feed your mounts');
+      if (a === 'eat') s.food -= 2 * n;
+      if (a !== 'none') fed = n;
+    }
+  } else if (tables.travel[hexInfo(s.hex).terrain].fodder) fed = n;
+  else {
+    const each = dry(s) ? 4 : 2;
+    fed = yield* amount(ctx, 'r215', `There is no fodder here. Feed how many of your ${plural(n, 'mount')}, at ${each} food each? You have ${s.food} food.`, 0, Math.min(n, Math.floor(s.food / each)));
+    s.food -= fed * each;
+  }
+  hungriest.slice(0, fed).forEach(eats);
+  for (const m of hungriest.slice(fed)) m.starvedDays++;
+  const dead = (m: Mount) => Math.floor(30 / 2 ** m.starvedDays) < 1;
+  if (fed < n) say(ctx, 'r216', `${plural(n - fed, 'mount goes', 'mounts go')} hungry.`);
+  loseMounts(ctx, dead, 'r216', 'starves to death');
+}
+
+/** Remove every mount that matches. */
+export function loseMounts(ctx: Ctx, gone: (m: Mount) => boolean, section: string, how: string) {
+  const { s } = ctx;
+  for (const m of allMounts(s).filter(gone)) {
+    say(ctx, section, `A ${m.kind} ${how}.`);
+    for (const c of s.party) if (c.mount === m) c.mount = null;
+    s.spareMounts = s.spareMounts.filter(x => x !== m);
+  }
+}
+
+// ---- Wages
+
+function* wages(ctx: Ctx): Flow {
+  const { s } = ctx;
+  for (;;) {
+    const due = followers(s).filter(c => c.terms.type === 'wage' && (c.terms.paidThroughDay ?? 0) < s.day);
+    if (!due.length) return;
+    const total = Math.ceil(due.reduce((n, c) => n + (c.terms.wage ?? 0), 0)), gold = prince(s).gold;
+    if (gold < Math.min(...due.map(c => c.terms.wage ?? 0))) {
+      for (const c of due) yield* removeFromParty(ctx, c.id, 'deserted', 'r215');
+      return;
+    }
+    const a = yield* choose(ctx, 'r215', `Wages are due: ${total} gold. Whoever is not paid leaves.`, [
+      { id: 'pay', label: `Pay everyone (${total} gold)`, ...(total > gold ? { disabled: 'You do not have enough gold.' } : {}) },
+      ...due.map(c => ({ id: c.id, label: `Let ${c.name} go (${c.terms.wage} gold a day)` }))]);
+    if (a === 'pay') {
+      pay(ctx, total, 'r215', 'in wages');
+      for (const c of due) c.terms.paidThroughDay = s.day;
+      return;
+    }
+    yield* removeFromParty(ctx, a, 'deserted', 'r215');
+  }
+}
+
+// ---- Lodging (r217)
+
+const PRIVATE = ['priest', 'monk', 'magician', 'wizard', 'witch'];
+export function rooms(s: GameState): number {
+  const alone = followers(s).filter(c => PRIVATE.includes(c.kind)).length;
+  return 1 + alone + Math.ceil((followers(s).length - alone) / 2);
+}
+
+function* lodging(ctx: Ctx): Flow {
+  const { s } = ctx;
+  if (!isSettlement(s.hex) || s.today.guest) return;
+  const cost = price(s, rooms(s));
+  const text = followers(s).length ? `Without rooms, ${desertText(s)}.` : 'You are alone, so nobody will hold it against you if you sleep rough.';
+  const a = cost > prince(s).gold ? 'none' : yield* choose(ctx, 'r217', `Your party needs ${plural(rooms(s), 'room')}. ${text}`, [
+    { id: 'rooms', label: `Take rooms (${cost} gold)` }, { id: 'none', label: 'Sleep rough' }]);
+  if (a === 'rooms') pay(ctx, cost, 'r217', 'for rooms');
+  else { say(ctx, 'r217', 'You take no rooms.'); yield* desertion(ctx, 'r217'); }
+  const mounts = allMounts(s);
+  if (!mounts.length) return;
+  const stalls = price(s, mounts.length);
+  const b = stalls > prince(s).gold ? 'none' : yield* choose(ctx, 'r217', `Without stables, each mount is stolen on 4 or more with one die.`, [
+    { id: 'stables', label: `Stable ${plural(mounts.length, 'mount')} (${stalls} gold)` }, { id: 'none', label: 'Leave them outside' }]);
+  if (b === 'stables') { pay(ctx, stalls, 'r217', 'for stables'); return; }
+  const stolen = new Set<Mount>();
+  for (const m of mounts) if ((yield* roll(ctx, 1, 'Is a mount stolen? 4 or more: yes', { section: 'r217', bookkeeping: true })).total >= 4) stolen.add(m);
+  loseMounts(ctx, m => stolen.has(m), 'r217', 'is stolen in the night');
+}
+
+/** Food to carry, sold only to those who spent the whole day here (r215e). */
+function* stores(ctx: Ctx): Flow {
+  const { s } = ctx, { action, startHex } = s.today;
+  if (!isSettlement(s.hex) || startHex !== s.hex || action === null || action === 'travel') return;
+  const half = s.hexMemory[s.hex]?.halfPrice, most = prince(s).gold * (half ? 2 : 1);
+  const n = yield* amount(ctx, 'r215', `Buy how much food to carry, at ${half ? 'half a' : '1'} gold each? You have ${prince(s).gold} gold.`, 0, most);
+  if (!n) return;
+  pay(ctx, half ? Math.ceil(n / 2) : n, 'r215', `for ${n} food`);
+  s.food += n;
+}
+
+export function* evening(ctx: Ctx): Flow {
+  const { s } = ctx;
+  s.trail = ['r215'];
+  yield* hunt(ctx);
+  s.trail = ['r215'];
+  yield* feedPeople(ctx);
+  yield* feedMounts(ctx);
+  yield* wages(ctx);
+  s.today.mealOver = true;
+  for (const id of s.today.afterMeal.splice(0)) { s.trail = []; yield* runSection(ctx, id); }
+  s.trail = ['r217'];
+  yield* lodging(ctx);
+  yield* stores(ctx);
+}

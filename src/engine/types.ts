@@ -41,6 +41,9 @@ export interface HexMemory {
   barred?: boolean;
   halfPrice?: boolean;
   newsBonus?: boolean;
+  noAudience?: boolean;
+  noHire?: boolean;
+  offeringBonus?: number;
 }
 
 export interface Effect { type: string; untilDay: number; data?: unknown }
@@ -54,7 +57,20 @@ export interface LogEntry {
 }
 
 /** What has happened since dawn. */
-export interface Today { action: string | null; fought: boolean; escaped: boolean; hiding: boolean; afterMeal: string[] }
+export interface Today {
+  startHex: HexId;
+  action: string | null;
+  fought: boolean;
+  escaped: boolean;
+  hiding: boolean;
+  /** Events put off until the evening meal is over (e075). */
+  afterMeal: string[];
+  mealOver: boolean;
+  /** The constabulary came because of the hunt: +2 in e050 (r215c). */
+  pursued: boolean;
+  /** Free food and lodging tonight (r212). */
+  guest: boolean;
+}
 
 export interface GameState {
   day: number;

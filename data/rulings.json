@@ -266,5 +266,60 @@
   "ruling": "Use the amount you just refused.",
   "why": "No other amount is given.",
   "decidedBy": "project"
+ },
+ {
+  "id": "desert-star",
+  "sections": [
+   "r207"
+  ],
+  "issue": "The desert line has an asterisk by \"no\" for hunting and fodder, with no footnote.",
+  "sources": "r207, r215a",
+  "ruling": "No hunting or fodder in any desert hex. An oasis only removes the double food need.",
+  "why": "That is the only thing the food rules say about an oasis.",
+  "decidedBy": "project"
+ },
+ {
+  "id": "half-price",
+  "sections": [
+   "r209"
+  ],
+  "issue": "Half prices can give half gold pieces.",
+  "sources": "r209",
+  "ruling": "Add up the bill, halve it, and round up.",
+  "why": "There are no half coins.",
+  "decidedBy": "project"
+ },
+ {
+  "id": "mount-feed",
+  "sections": [
+   "r216"
+  ],
+  "issue": "May you choose which mounts go hungry?",
+  "sources": "r216",
+  "ruling": "Yes, after the people have eaten.",
+  "why": "The booklet only forbids withholding food from followers.",
+  "decidedBy": "project"
+ },
+ {
+  "id": "lone-unconscious",
+  "sections": [
+   "r221"
+  ],
+  "issue": "What can the Prince do when he is unconscious and alone?",
+  "sources": "r221b",
+  "ruling": "Only rest.",
+  "why": "He is totally helpless.",
+  "decidedBy": "project"
+ },
+ {
+  "id": "heal-time",
+  "sections": [
+   "r222"
+  ],
+  "issue": "When does a rest day heal?",
+  "sources": "r222",
+  "ruling": "At the end of the day, so a fight that evening still prevents it.",
+  "why": "The condition covers the whole day.",
+  "decidedBy": "project"
  }
 ]

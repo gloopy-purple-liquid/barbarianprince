@@ -1,6 +1,6 @@
 import type { Character, GameState, Today } from './types.ts';
 
-export const newDay = (): Today => ({ action: null, fought: false, escaped: false, hiding: false, afterMeal: [] });
+export const newDay = (startHex: string): Today => ({ startHex, action: null, fought: false, escaped: false, hiding: false, afterMeal: [], mealOver: false, pursued: false, guest: false });
 
 export function newPrince(): Character {
   return {
@@ -12,6 +12,6 @@ export function newPrince(): Character {
 export function newState(): GameState {
   return {
     day: 1, hex: '0101', acrossRiver: null, witsBase: 2, party: [newPrince()], spareMounts: [], food: 0, possessions: [],
-    hexMemory: {}, effects: [], today: newDay(), trail: [], log: [], result: null, nextId: 1,
+    hexMemory: {}, effects: [], today: newDay('0101'), trail: [], log: [], result: null, nextId: 1,
   };
 }

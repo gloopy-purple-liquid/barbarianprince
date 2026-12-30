@@ -2,9 +2,10 @@ import { roll, turnTo, type Ctx } from '../flow.ts';
 import { manualSection } from '../manual.ts';
 import { tables } from '../tables.ts';
 import type { Flow, Outcome } from '../types.ts';
+import { e002 } from './encounters.ts';
 
 /** Sections that are automated. Everything else opens the by-hand panel. */
-export const handlers: Record<string, (ctx: Ctx) => Flow<Outcome>> = {};
+export const handlers: Record<string, (ctx: Ctx) => Flow<Outcome>> = { e002 };
 
 export function* runSection(ctx: Ctx, id: string): Flow<Outcome> {
   turnTo(ctx, id);
