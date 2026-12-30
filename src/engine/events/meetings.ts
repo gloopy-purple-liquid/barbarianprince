@@ -126,7 +126,10 @@ export function* e016(ctx: Ctx): Flow<Outcome> {
     say(ctx, 'e016', 'The magician insists that you stay the night. You must bring your own supper.');
     const fought = s.today.fought;
     if (yield* confirm(ctx, 'e016', 'He might be willing to join you.', 'Talk about it (r342)', 'Only tell your tale')) yield* runRef(ctx, 'r342', enc);
-    if ((!s.today.fought || fought) && !s.today.escaped) yield* rollItem(ctx, 'B', 'e016');
+    if ((!s.today.fought || fought) && !s.today.escaped) {
+      say(ctx, 'e016', 'You have not fought him, so the magician gives you a magic gift, from line B of the Treasure Table.');
+      yield* rollItem(ctx, 'B', 'e016', 'The magician’s gift');
+    }
     return 'dayOver';
   }
   if (s.possessions.includes('e184') && (yield* confirm(ctx, 'e016', 'The magician calls upon his powers.', 'Break them with the Resistance Talisman, and lose it', 'Face the magic'))) {
@@ -227,6 +230,16 @@ export function* e049(ctx: Ctx): Flow<Outcome> {
 
 // ---- Bands and their camps (e053 to e059)
 
+/** As many again, with ids and names of their own. */
+function joinedByAnother(foes: Character[]) {
+  const base = (f: Character) => f.name.replace(/ \d+$/, '');
+  for (const f of [...foes]) {
+    let x = 'x';
+    while (foes.some(o => o.id === f.id + x)) x += 'x';
+    foes.push({ ...f, id: f.id + x, name: `${base(f)} ${foes.filter(o => base(o) === base(f)).length + 1}`, mount: f.mount && { ...f.mount, id: f.mount.id + x } });
+  }
+}
+
 /** e053. ctx.band says who is camping here, and how a fight with them would start. */
 export function* e053(ctx: Ctx): Flow<Outcome> {
   const { s } = ctx, camp = ctx.band!, start = camp.camp ?? 'r306';
@@ -234,8 +247,7 @@ export function* e053(ctx: Ctx): Flow<Outcome> {
     for (;;) {
       const { total } = yield* roll(ctx, 2, gained ? 'Where exactly is the campsite?' : 'Where is the campsite?', { section: 'e053' });
       if (total === 5 && !gained) {
-        const more = camp.foes.map(f => ({ ...f, id: f.id + 'x', name: `${f.name} (other band)`, mount: f.mount && { ...f.mount, id: f.mount.id + 'x' } }));
-        camp.foes.push(...more);
+        joinedByAnother(camp.foes);
         say(ctx, 'e053', `They meet another group. Now there are ${camp.foes.length}.`);
         if (yield* outwits(ctx, 'e053', 'Do they discover you?')) return yield* battle(ctx, camp, 'weFirst');
         continue;

@@ -17,7 +17,7 @@ import { before } from './lords.ts';
 import { clue, outwits } from './meetings.ts';
 
 function* treasure(ctx: Ctx, code: number, section: string, pegasus: 'mount' | 'lineA' | 'talisman' = 'mount'): Flow {
-  yield* gainGold(ctx, yield* rollWealth(ctx, code, section, 'Treasure', pegasus), section);
+  yield* gainGold(ctx, yield* rollWealth(ctx, code, section, undefined, pegasus), section);
 }
 /** Six outcomes, some of them nothing. */
 function* turnOver(ctx: Ctx, section: string, question: string, six: string[]): Flow<Outcome> {
