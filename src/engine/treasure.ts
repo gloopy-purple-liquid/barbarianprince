@@ -1,0 +1,33 @@
+import { roll, say, type Ctx } from './flow.ts';
+import { gainGold } from './party.ts';
+import { tables } from './tables.ts';
+import type { Character, Flow } from './types.ts';
+import { sections } from './sections.ts';
+
+/** Roll on the Treasure Table (r226). Returns gold; special possessions go straight to the party. */
+export function* rollWealth(ctx: Ctx, code: number, section: string, whose = 'Treasure'): Flow<number> {
+  const line = tables.treasure[code];
+  if (!line) throw new Error(`no wealth code ${code}`);
+  if (code === 0) return 0;
+  const { total } = yield* roll(ctx, 1, `${whose}: wealth ${code}`, { section: 'r226' });
+  const [gold, letter] = line[total - 1].split('+');
+  if (letter) yield* rollItem(ctx, letter, section);
+  return +gold;
+}
+
+export function* rollItem(ctx: Ctx, letter: string, section: string): Flow {
+  const { total } = yield* roll(ctx, 1, `Special possession, line ${letter}`, { section: 'r226' });
+  const item = tables.treasure[letter][total - 1];
+  ctx.s.possessions.push(item);
+  say(ctx, section, `You find a special possession: ${sections[item].title} (${item}).`);
+}
+
+/** Take the wealth and mounts of the dead (r225). */
+export function* loot(ctx: Ctx, dead: Character[], section: string): Flow {
+  let gold = 0;
+  for (const f of dead) {
+    gold += yield* rollWealth(ctx, f.wealth, section, f.name);
+    if (f.mount) { ctx.s.spareMounts.push(f.mount); say(ctx, section, `You take ${f.name}'s ${f.mount.kind}.`); }
+  }
+  yield* gainGold(ctx, gold, section);
+}

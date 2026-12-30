@@ -177,5 +177,60 @@
   "ruling": "The section number decides.",
   "why": "The number is what the player is told to look up; the words are used loosely.",
   "decidedBy": "project"
+ },
+ {
+  "id": "dead-mounts",
+  "sections": [
+   "r225"
+  ],
+  "issue": "The booklet does not say what happens to the mounts of enemies you kill.",
+  "sources": "r225",
+  "ruling": "You take their mounts along with their wealth.",
+  "why": "You may take what the dead owned.",
+  "decidedBy": "project"
+ },
+ {
+  "id": "rout-loot",
+  "sections": [
+   "r220"
+  ],
+  "issue": "After a rout, can you take the wealth of those you killed?",
+  "sources": "r220f",
+  "ruling": "Yes. Only the survivors keep theirs.",
+  "why": "The text only rules out the wealth of those who fled.",
+  "decidedBy": "project"
+ },
+ {
+  "id": "rout-tough",
+  "sections": [
+   "r220"
+  ],
+  "issue": "Enemies with combat skill or endurance 9 or higher never rout. What about a mixed group?",
+  "sources": "r220f",
+  "ruling": "If anyone still fighting is that tough, nobody runs.",
+  "why": "The tough one holds the others together.",
+  "decidedBy": "project"
+ },
+ {
+  "id": "enemy-choice",
+  "sections": [
+   "r220"
+  ],
+  "issue": "When several of your characters face one enemy, who picks its target?",
+  "sources": "r220b, r220c",
+  "ruling": "You do. The game suggests an even spread.",
+  "why": "This is a solo game: the player runs both sides, and the booklet gives matching up to the player.",
+  "decidedBy": "project"
+ },
+ {
+  "id": "both-down",
+  "sections": [
+   "r220"
+  ],
+  "issue": "Combat could go on forever if everyone on both sides is unconscious.",
+  "sources": "r220, r221b",
+  "ruling": "The fight ends and you take nothing.",
+  "why": "Nobody can strike.",
+  "decidedBy": "project"
  }
 ]
