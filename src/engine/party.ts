@@ -136,12 +136,17 @@ export function join(ctx: Ctx, cs: Character[], terms: Terms, section: string): 
     }
     const joined: Character = { ...c, terms: { ...terms }, ...(isNorth(s.hex) ? {} : { south: true }) };
     s.party.push(joined);
-    say(ctx, section, `${c.name} joins your party.`);
+    saying(ctx, section, `${c.name} joins your party.`);
     return [joined];
   });
 }
 
 export type Why = 'dead' | 'lost' | 'deserted' | 'abandoned' | 'left' | 'dismissed';
+/** Comings and goings stand out in the journey. */
+function saying(ctx: Ctx, section: string, text: string) {
+  say(ctx, section, text);
+  ctx.s.log.at(-1)!.people = true;
+}
 const verbs: Record<Why, string> = { dead: 'is dead', lost: 'is lost', deserted: 'deserts you', abandoned: 'is left behind', left: 'leaves your party', dismissed: 'is sent away' };
 
 export function* removeFromParty(ctx: Ctx, id: string, why: Why, section: string): Flow {
@@ -149,7 +154,7 @@ export function* removeFromParty(ctx: Ctx, id: string, why: Why, section: string
   const c = find(s, id);
   if (!c || c.id === 'prince') return;
   s.party = s.party.filter(x => x !== c);
-  say(ctx, section, `${c.name} ${verbs[why]}.`);
+  saying(ctx, section, `${c.name} ${verbs[why]}.`);
   if (why === 'dead') {
     if (c.gold) { prince(s).gold += c.gold; say(ctx, 'r225', `You take back ${c.gold} gold.`); }
     if (c.mount) s.spareMounts.push(c.mount);
@@ -165,7 +170,7 @@ export function* removeFromParty(ctx: Ctx, id: string, why: Why, section: string
 export function scatter(ctx: Ctx, section: string, how: string) {
   const { s } = ctx, love = trueLove(s);
   if (!followers(s).length) return;
-  say(ctx, section, how);
+  saying(ctx, section, how);
   if (love) { s.lostLove = { ...love, mount: null, gold: 0 }; say(ctx, 'r228', `${love.name} will look for you.`); }
   s.party = [prince(s)];
 }

@@ -308,3 +308,10 @@ test('e053: a band that doubles twice is still made up of different people', () 
   expect(new Set(r.foes.map(f => f.id)).size).toBe(12);
   expect(new Set(r.foes.map(f => f.name)).size).toBe(12);
 });
+
+test('comings and goings are marked in the journey', () => {
+  // An inquiry of 12 (r336), and he comes along.
+  const w = win('e016', [6, 6, 1, 1], ['yes'], [], [], s => { s.witsBase = 6; });
+  expect(w.s.log.find(l => l.text === 'Magician joins your party.')?.people).toBe(true);
+  expect(w.s.log.filter(l => l.people)).toHaveLength(1);
+});

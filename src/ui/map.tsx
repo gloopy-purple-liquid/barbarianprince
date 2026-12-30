@@ -20,7 +20,7 @@ const KEY: [string, number, number, number, number][] = [
 function MapKey({ signs }: { signs: Set<Sign> }) {
   const yours: [Sign, string][] = [['cache', 'Your cache'], ['clue', 'Something to look for'], ['place', 'A place you found'], ['barred', 'No way back']];
   return <div class="map-key" id="map-key" role="region" aria-label="Map key">
-    {KEY.map(([name, x, y, w, h]) => <figure><svg viewBox={`${x} ${y} ${w} ${h}`} style={{ aspectRatio: `${w} / ${h}` }} aria-hidden="true"><image href="map.webp" width={W} height={H} /></svg><figcaption>{name}</figcaption></figure>)}
+    {KEY.map(([name, x, y, w, h]) => <figure><svg viewBox={`0 0 ${w} ${h}`} aria-hidden="true"><svg width={w} height={h} viewBox={`${x} ${y} ${w} ${h}`}><image href="map.webp" width={W} height={H} /></svg></svg><figcaption>{name}</figcaption></figure>)}
     {yours.filter(([s]) => signs.has(s)).map(([s, name]) => <figure><svg viewBox="-40 -40 80 80" aria-hidden="true"><g class="mark"><circle r="34" /><path d={SIGNS[s]} /></g></svg><figcaption>{name}</figcaption></figure>)}
   </div>;
 }

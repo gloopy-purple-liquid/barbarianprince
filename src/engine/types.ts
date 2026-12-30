@@ -120,6 +120,8 @@ export interface Effect { type: string; untilDay: number; data?: unknown }
 
 export interface Mod { label: string; value: number }
 export interface LogEntry {
+  /** Someone joined, left or died. */
+  people?: boolean;
   day: number;
   section: string;
   text: string;
