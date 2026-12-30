@@ -18,6 +18,8 @@ const write = (key: string, value: string) => { try { localStorage.setItem(key, 
 export const game = signal<Game | null>(null);
 /** Goes up with every answer: the game object itself changes in place. */
 export const turn = signal(0);
+/** The player went back to the title page. The game waits. */
+export const atTitle = signal(false);
 export const trouble = signal<{ message: string; save: string } | null>(null);
 export const autoRoll = signal(read(AUTO) !== 'off');
 export const sound = signal(read(SOUND) !== 'off');
@@ -117,6 +119,7 @@ export function newGame(opts: StartOptions = {}) {
   const asked = new URLSearchParams(location.search).get('seed');
   const seed = asked !== null && /^\d+$/.test(asked) ? +asked : crypto.getRandomValues(new Uint32Array(1))[0];
   trouble.value = null;
+  atTitle.value = false;
   morning = null;
   visited = [];
   try {

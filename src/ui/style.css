@@ -65,6 +65,7 @@ button.hand { margin-top: .4em; padding-left: 0; font-size: .82rem; color: #555;
 .tabs [role=tab] { border: 0; border-bottom: 4px solid transparent; border-radius: 0; padding: .35em 0; background: none; }
 .tabs [aria-selected=true] { border-color: var(--purple); font-weight: bold; }
 .tabs .check { margin-left: auto; font-size: .82rem; } .tabs .sound { margin-left: 0; } .tabs .check, .tabs .quiet { white-space: nowrap; } .tabs .check { gap: .2em; } .tabs .quiet { font-size: .82rem; padding-inline: 0; }
+.continue { margin-bottom: 1em; } .continue + .new-game .main { background: none; color: var(--purple); }
 .restart { padding: .8em 1.1em; border-bottom: 1px solid var(--ink); display: grid; gap: .5em; justify-items: start; }
 .page { flex: 1 1 40%; min-height: 6rem; overflow: auto; padding: .9em 1.1em; }
 .page:focus-visible { outline-offset: -3px; }
