@@ -23,6 +23,7 @@ npm run dev
 
 ## Where the rules come from
 
+- `tools/minis/` holds the miniatures and the dice, sculpted as formulas after the box cover and the metal figure that came with the game. `npm run minis` renders them to `public/minis/`.
 - `sources/` holds the original files. `data/sections/` is generated from them by `npm run import-text`.
 - `data/text-fixes.json` lists every typing error corrected in the retyped booklets.
 - `data/errata.json` lists the official errata.

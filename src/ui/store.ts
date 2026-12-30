@@ -1,3 +1,4 @@
+import { clatter } from './sound.ts';
 import { computed, signal } from '@preact/signals';
 import { playGame } from '../engine/day.ts';
 import { ENGINE_VERSION, EngineError, Game, SaveVersionError, type Save, type StartOptions } from '../engine/game.ts';
@@ -6,7 +7,7 @@ import { sections } from '../engine/sections.ts';
 import { pageTables } from './pages.ts';
 import { spot, tablePage, type Spot } from './lookup.ts';
 
-const SAVE = 'bp.save', LAST = 'bp.lastResult', AUTO = 'bp.autoRoll', KEY = 'bp.mapKey';
+const SAVE = 'bp.save', LAST = 'bp.lastResult', AUTO = 'bp.autoRoll', KEY = 'bp.mapKey', SOUND = 'bp.sound';
 /** Earlier versions that play exactly like this one: only the page or the words beside a choice have changed. */
 const SAME_RULES: string[] = [];
 const read = (key: string) => { try { return localStorage.getItem(key); } catch { return null; } };
@@ -19,6 +20,7 @@ export const game = signal<Game | null>(null);
 export const turn = signal(0);
 export const trouble = signal<{ message: string; save: string } | null>(null);
 export const autoRoll = signal(read(AUTO) !== 'off');
+export const sound = signal(read(SOUND) !== 'off');
 export const lastResult = signal<{ won: boolean; wits: number } | null>(parse(read(LAST)));
 /** Log lines written since the last thing the player did. */
 export const happened = signal<LogEntry[]>([]);
@@ -192,10 +194,12 @@ export function act(promptNo: number, a: Answer, event?: Event) {
 /** Let the dice tumble for a moment, then roll. */
 export function throwDice(promptNo: number, event: Event) {
   if (rolling.value || tooSoon(event)) return;
-  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return act(promptNo, null);
+  const p = now.value!.prompt, still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (sound.value && p.kind === 'roll') clatter(p.dice, still ? .4 : 1);
+  if (still) return act(promptNo, null);
   const g = game.value;
   rolling.value = true;
-  setTimeout(() => { rolling.value = false; if (game.value === g) act(promptNo, null); }, 600);
+  setTimeout(() => { rolling.value = false; if (game.value === g) act(promptNo, null); }, 700);
 }
 
 export function goOn(event: Event) { if (tooSoon(event)) return; review.value = toShow.shift() ?? null; thrown.value = null; }
@@ -209,6 +213,7 @@ export function takeBack() {
   settled(before, before.state.log.length);
 }
 
+export function setSound(on: boolean) { sound.value = on; write(SOUND, on ? 'on' : 'off'); }
 export function setAutoRoll(on: boolean) { autoRoll.value = on; write(AUTO, on ? 'on' : 'off'); }
 
 export const keyOpen = signal(read(KEY) === 'open');

@@ -20,6 +20,7 @@ export function PromptPanel() {
   // Keep the keyboard on the main choice, so the game can be played without a mouse.
   useEffect(() => {
     box.current?.querySelector<HTMLElement>('.main, .controls button:not([disabled])')?.focus({ preventScroll: true });
+    weighing.value = null; // that was us, not the player
     if (lines.current) lines.current.scrollTop = lines.current.scrollHeight;
   }, [no, review]);
   const tonight = ['r215', 'r216', 'r217'].includes(p.sectionId) && p.kind !== 'over' && p.kind !== 'match';
@@ -47,9 +48,9 @@ function Choose({ p, no }: { p: Of<'choose'>; no: number }) {
   const rolled = p.options.filter(o => o.odds && !o.disabled), { state } = now.value!;
   return <><p class="ask">{p.text}</p><div class="buttons">{p.options.filter(o => o.id !== 'hand').map(o => {
     const weigh = (show: boolean) => { if (o.odds) weighing.value = { id: o.id, show }; };
-    return <button disabled={!!o.disabled} title={o.disabled} aria-describedby={o.odds && !o.disabled ? `odds-${o.id}` : undefined} onFocus={() => weigh(false)} onPointerEnter={() => weigh(true)} onClick={e => act(no, o.id, e)}>{o.label}{o.disabled && <small> {o.disabled}</small>}</button>;
+    return <button disabled={!!o.disabled} title={o.disabled} aria-describedby={o.odds && !o.disabled ? `odds-${o.id}` : undefined} onFocus={() => weigh(false)} onBlur={() => { weighing.value = null; }} onPointerEnter={() => weigh(true)} onPointerLeave={() => { weighing.value = null; }} onClick={e => act(no, o.id, e)}>{o.label}{o.disabled && <small> {o.disabled}</small>}</button>;
   })}</div>
-    {rolled.length > 0 && <div class="outlook">{rolled.map(o => <p id={`odds-${o.id}`} class={weighing.value?.id === o.id ? 'on' : ''}>
+    {rolled.length > 0 && <div class="outlook"><p class={weighing.value ? 'hint' : 'hint on'}>Point at a choice to see what it can lead to.</p>{rolled.map(o => <p id={`odds-${o.id}`} class={weighing.value?.id === o.id ? 'on' : ''}>
       <strong>{o.label}</strong>, on one die: {outlook(state, o.odds!).map((x, i) => <>{i > 0 && ', '}<b>{x.chance}</b> {x.text}</>)}.</p>)}</div>}
     {p.options.some(o => o.id === 'hand') && <button class="quiet hand" onClick={e => act(no, 'hand', e)}>Fix something by hand</button>}</>;
 }

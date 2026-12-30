@@ -106,7 +106,7 @@ test('in an encounter your choice marks the column, and the die then marks the c
   await expect(page.locator('th.aim')).toHaveText('*evade');
   await expect(page.locator('th.aim')).toBeInViewport();
   await page.getByRole('button', { name: /^Roll/ }).click();
-  const face = await page.locator('.thrown svg').getAttribute('data-face');
+  const face = await page.locator('.thrown .d6').getAttribute('data-face');
   await expect(page.locator('tr.rolled td').first()).toHaveText(face!);
   await expect(page.locator('tr.rolled td.hit')).toHaveCount(1);
   await expect(page.locator('tr.rolled td').nth(2)).toHaveClass('hit');
@@ -156,12 +156,17 @@ test('going on from a conversation says where it leads, and goes straight there'
 test('meeting someone, pointing at a choice marks its column and says what it can lead to', async ({ page }) => {
   const { save } = find(p => p.kind === 'choose' && p.sectionId === 'e002' && p.options.some(o => o.odds), ['travel']);
   await open(page, save);
-  const fight = page.getByRole('button', { name: 'Fight', exact: true }), says = page.locator('.outlook p:visible');
+  const fight = page.getByRole('button', { name: 'Fight', exact: true }), says = page.locator('.outlook p.on');
+  await expect(says).toHaveText('Point at a choice to see what it can lead to.');
+  await expect(page.locator('th.aim')).toHaveCount(0);
+  await page.getByRole('button', { name: 'Negotiate', exact: true }).hover();
   await expect(says).toHaveText(/^Negotiate, on one die: 3 in 6 you try to talk your way past, or else fight, 2 in 6 you pay 15 or 25 gold/);
   await fight.hover();
   await expect(page.locator('th.aim')).toHaveText('fight');
   await expect(page.locator('th.aim')).toBeInViewport();
   await expect(says).toHaveText(/^Fight, on one die: 1 in 6 you surprise them/);
+  await page.mouse.move(5, 5);
+  await expect(page.locator('th.aim')).toHaveCount(0);
   await page.getByRole('button', { name: 'Evade', exact: true }).focus();
   await expect(page.locator('th.aim')).toHaveText('*evade');
   await fight.click();

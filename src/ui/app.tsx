@@ -7,7 +7,7 @@ import { Journey } from './log.tsx';
 import { MapView } from './map.tsx';
 import { PartySheet, Status } from './party.tsx';
 import { PromptPanel } from './prompt.tsx';
-import { autoRoll, cannotSave, download, game, lastResult, newGame, now, path, reading, resume, setAutoRoll, trouble } from './store.ts';
+import { autoRoll, cannotSave, download, game, lastResult, newGame, now, path, reading, resume, setAutoRoll, setSound, sound, trouble } from './store.ts';
 import './style.css';
 
 /** r202: a returning player may adjust wit & wiles by the last result. */
@@ -37,6 +37,7 @@ function Table() {
         <div class="tabs" role="tablist">
           {TABS.map(t => <button role="tab" aria-selected={tab === t} onClick={() => setTab(t)}>{t}</button>)}
           <label class="check"><input type="checkbox" checked={autoRoll.value} onChange={e => setAutoRoll(e.currentTarget.checked)} />Roll routine checks</label>
+          <label class="check sound"><input type="checkbox" checked={sound.value} onChange={e => setSound(e.currentTarget.checked)} />Sound</label>
           <button class="quiet" aria-expanded={asking} onClick={() => setAsking(!asking)}>Restart</button>
         </div>
         {asking && <div class="restart"><p>This ends your current game.</p><NewGame /><button onClick={() => setAsking(false)}>Keep playing</button></div>}
