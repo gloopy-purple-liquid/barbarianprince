@@ -3,6 +3,7 @@ import { expect, test, type Page } from '@playwright/test';
 const start = async (page: Page, seed = 1) => {
   await page.goto(`/?seed=${seed}`);
   await page.getByRole('button', { name: 'New game' }).click();
+  await page.getByRole('button', { name: 'Go on' }).click();
 };
 /** Click through dice until the first morning. */
 const toMorning = async (page: Page) => {
@@ -88,7 +89,7 @@ for (const [what, save] of [['damaged', '{oops'], ['old', JSON.stringify({ versi
     await expect(page.getByRole('alert')).toBeVisible();
     await expect(page.getByRole('button', { name: 'Download save' })).toBeVisible();
     await page.getByRole('button', { name: 'New game' }).click();
-    await expect(page.getByRole('button', { name: /^Roll/ })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Go on' })).toBeVisible();
   });
 
 test('the last game sets the wit & wiles on offer', async ({ page }) => {
@@ -129,6 +130,7 @@ test('notes on unclear rules are folded away, and misprints are left out', async
   await page.goto('/?seed=1');
   await expect(page.locator('.title')).toContainText('You win the moment you are north of the Tragoth River with 500 gold of your own.');
   await page.getByRole('button', { name: 'New game' }).click();
+  await page.getByRole('button', { name: 'Go on' }).click();
   await page.locator('.trail').getByRole('button', { name: 'e001' }).click();
   const notes = page.locator('article details');
   await expect(notes.locator('summary')).toHaveText('1 note on unclear rules');
@@ -146,12 +148,13 @@ test('the restart panel closes once the new game begins', async ({ page }) => {
   await expect(page.getByText('This ends your current game.')).toBeVisible();
   await page.locator('.restart').getByRole('button', { name: 'New game' }).click();
   await expect(page.getByText('This ends your current game.')).toHaveCount(0);
-  await expect(page.getByRole('button', { name: /^Roll/ })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Go on' })).toBeVisible();
 });
 
 test('a table roll marks the result and waits before turning the page', async ({ page }) => {
   await page.goto('/?seed=1');
   await page.getByRole('button', { name: 'New game' }).click();
+  await page.getByRole('button', { name: 'Go on' }).click();
   await page.getByRole('button', { name: 'Roll one die' }).click();
   await expect(page.locator('article h2')).toContainText('r226');
   await expect(page.locator('tr.aim td').first()).toHaveText('2');
@@ -183,4 +186,21 @@ test.describe('with motion', () => {
     expect(await page.locator('td.hit').evaluate(e => getComputedStyle(e).animationName)).toBe('glow');
     await expect(page.getByRole('button', { name: 'Go on' })).toBeVisible();
   });
+});
+
+test('the opening follows the booklet: e001, then your character, then back to e001', async ({ page }) => {
+  await page.goto('/?seed=1');
+  await page.getByRole('button', { name: 'New game' }).click();
+  const title = page.locator('article h2'), panel = page.locator('[data-prompt]');
+  await expect(title).toContainText('e001');
+  await expect(panel).toContainText('First, find your starting attributes (r202).');
+  await page.getByRole('button', { name: 'Go on' }).click();
+  await expect(title).toContainText('r202');
+  await expect(panel).toContainText('combat skill 8 and endurance 9');
+  await page.getByRole('button', { name: /^Roll/ }).click();
+  await page.getByRole('button', { name: /^Roll/ }).click();
+  await page.getByRole('button', { name: 'Go on' }).click();
+  await expect(title).toContainText('e001');
+  await expect(panel).toContainText(/You are Cal Arath: combat skill 8, endurance 9, wit & wiles [2-6], \d+ gold\./);
+  await expect(panel).toContainText('Where does the caravan take you?');
 });

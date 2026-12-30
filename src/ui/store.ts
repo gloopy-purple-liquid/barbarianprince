@@ -23,8 +23,8 @@ export const reading = signal<string | null>(null);
 /** The destination picked on the map, before setting out. */
 export const target = signal<string | null>(null);
 
-/** A roll just read off a table: its page stays up until the player goes on. */
-export const review = signal<{ section: string; spot: Spot } | null>(null);
+/** A page that stays up until the player goes on: a roll just read off a table, or the opening of the story. */
+export const review = signal<{ section: string; spot: Spot | null; note?: string } | null>(null);
 
 /** The dice are in the air. */
 export const rolling = signal(false);
@@ -66,6 +66,7 @@ export function newGame(opts: StartOptions = {}) {
     const g = Game.start(seed, opts, playGame);
     game.value = g;
     settled(g, 0);
+    review.value = { section: 'e001', spot: null, note: 'First, find your starting attributes (r202). Then you come back here for the story.' };
   } catch (e) { failed(e); }
 }
 

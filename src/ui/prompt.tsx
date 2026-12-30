@@ -26,7 +26,7 @@ export function PromptPanel() {
       {thrown.value && <Dice faces={thrown.value} />}
       {happened.value.length > 0 && <ul class="happened" ref={lines} data-testid="happened" aria-live="polite">{happened.value.map(e => <li><Entry e={e} /></li>)}</ul>}
       {tonight && !failed && !review && <Evening />}
-      {review && <div class="controls" key={'review' + no}><div class="buttons"><button class="main" onClick={goOn}>Go on</button></div></div>}
+      {review && <div class="controls" key={'review' + no}>{review.note && <p class="ask">{review.note}</p>}<div class="buttons"><button class="main" onClick={goOn}>Go on</button></div></div>}
       {!failed && !review && <div class="controls" key={no}>
         {p.kind === 'choose' && <Choose p={p} no={no} />}
         {p.kind === 'roll' && <Roll p={p} no={no} />}
@@ -45,9 +45,17 @@ function Choose({ p, no }: { p: Of<'choose'>; no: number }) {
     <button disabled={!!o.disabled} title={o.disabled} onClick={e => act(no, o.id, e)}>{o.label}{o.disabled && <small> {o.disabled}</small>}</button>))}</div></>;
 }
 
+/** Before the story starts, say which part of the character is fixed, and what it comes to in the end. */
+function SettingUp({ p }: { p: Of<'roll'> }) {
+  const { state: s } = now.value!, [you] = s.party, start = s.log.every(l => l.section !== 'e001');
+  if (!start) return null;
+  if (p.sectionId === 'e001') return <p>You are Cal Arath: combat skill {you.skill}, endurance {you.endurance}, wit & wiles {s.witsBase}, {you.gold} gold.</p>;
+  return p.sectionId === 'r202' ? <p>Every Cal Arath has combat skill {you.skill} and endurance {you.endurance}. You roll for wit & wiles and for gold.</p> : null;
+}
+
 function Roll({ p, no }: { p: Of<'roll'>; no: number }) {
   const row = spot(p.sectionId, p.purpose, now.value!.state.hex);
-  return <><p class="ask">{p.purpose}</p>
+  return <><SettingUp p={p} /><p class="ask">{p.purpose}</p>
     {row && <p class="mods">The row is marked in the table. The die picks the column.</p>}
     {p.mods.length > 0 && <p class="mods">{p.mods.map(m => `${m.value > 0 ? '+' : '−'}${Math.abs(m.value)} ${m.label}`).join(', ')}</p>}
     <div class="buttons throw"><Dice faces={Array(p.dice).fill(6)} tumbling={rolling.value} /><button class="main" aria-disabled={rolling.value} onClick={e => throwDice(no, e)}>Roll {['one die', 'two dice', 'three dice'][p.dice - 1]}</button></div></>;

@@ -78,7 +78,7 @@ test('the end tells why, how long, and offers another game', async ({ page }) =>
   await expect(page.locator('.end')).toContainText(state.result!.reason);
   await expect(page.locator('.end')).toContainText(`after ${state.day} day`);
   await page.locator('.end').getByRole('button', { name: 'New game' }).click();
-  await expect(page.getByRole('button', { name: /^Roll/ })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Go on' })).toBeVisible();
 });
 
 test('a double click on OK answers only one number prompt', async ({ page }) => {
