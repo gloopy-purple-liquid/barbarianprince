@@ -249,3 +249,32 @@ test('restarting from another tab turns back to the booklet', async ({ page }) =
   await page.locator('.restart').getByRole('button', { name: 'New game' }).click();
   await expect(page.locator('article h2')).toContainText('e001');
 });
+
+test('an action can be taken back until something has happened', async ({ page }) => {
+  await start(page);
+  await toMorning(page);
+  const back = page.getByRole('button', { name: 'Choose a different action' }), ask = page.getByText('What will you do today?');
+  await expect(back).toHaveCount(0);
+  const lines = await logLines(page);
+  await page.getByRole('button', { name: 'Travel' }).click();
+  await back.click();
+  await expect(ask).toBeVisible();
+  await expect(page.locator('article h2')).toContainText('r203');
+  // It survives a reload, and works for an action that is waiting for a roll.
+  await page.getByRole('button', { name: 'Rest', exact: true }).click();
+  await expect(page.getByRole('button', { name: /^Roll/ })).toBeVisible();
+  await page.goto('/');
+  await back.click();
+  await expect(ask).toBeVisible();
+  expect(await logLines(page)).toBe(lines);
+  // Once the dice are down there is no way back, but r203 can still be read.
+  await page.getByRole('button', { name: 'Rest', exact: true }).click();
+  await page.getByRole('button', { name: /^Roll/ }).click();
+  await expect(page.getByTestId('happened')).toContainText('Travel event');
+  await expect(back).toHaveCount(0);
+  await page.reload();
+  await expect(page.locator('[data-prompt]')).toBeVisible();
+  await expect(back).toHaveCount(0);
+  await page.locator('.trail').getByRole('button', { name: 'r203' }).click();
+  await expect(page.getByRole('heading', { name: /Daily Actions/ })).toBeVisible();
+});

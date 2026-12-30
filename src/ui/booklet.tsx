@@ -36,7 +36,7 @@ export function Booklet() {
     const r = row.getBoundingClientRect(), p = page.getBoundingClientRect();
     if (r.top < p.top || r.bottom > p.bottom) page.scrollTop += r.top - p.top - (p.height - r.height) / 2;
   }, [id]);
-  const trail = (review ? [main] : [...new Set([...state.trail, main])]).filter(t => sections[t]);
+  const trail = (review ? [main] : [...new Set([...(state.today.action ? ['r203'] : []), ...state.trail, main])]).filter(t => sections[t]);
   return (
     <article ref={box}>
       <nav class="trail" aria-label="How you got here">

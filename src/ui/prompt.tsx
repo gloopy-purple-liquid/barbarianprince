@@ -8,13 +8,13 @@ import { Manual } from './manual.tsx';
 import { calendar } from './party.tsx';
 import { spot } from './lookup.ts';
 import { Dice } from './dice.tsx';
-import { act, goOn, happened, now, rolling, target, throwDice, thrown } from './store.ts';
+import { act, goOn, happened, now, rolling, takeBack, target, throwDice, thrown } from './store.ts';
 import { NewGame } from './app.tsx';
 
 type Of<K extends Prompt['kind']> = Extract<Prompt, { kind: K }>;
 
 export function PromptPanel() {
-  const { state, prompt: p, promptNo: no, failed, review } = now.value!, box = useRef<HTMLElement>(null), lines = useRef<HTMLUListElement>(null);
+  const { state, prompt: p, promptNo: no, failed, review, canTakeBack } = now.value!, box = useRef<HTMLElement>(null), lines = useRef<HTMLUListElement>(null);
   // Keep the keyboard on the main choice, so the game can be played without a mouse.
   useEffect(() => {
     box.current?.querySelector<HTMLElement>('.main, .controls button:not([disabled])')?.focus({ preventScroll: true });
@@ -36,6 +36,7 @@ export function PromptPanel() {
         {p.kind === 'manual' && <Manual p={p} no={no} />}
         {p.kind === 'over' && <End />}
       </div>}
+      {canTakeBack && !review && !rolling.value && <button class="quiet" onClick={takeBack}>Choose a different action</button>}
     </section>
   );
 }

@@ -31,11 +31,18 @@ export const rolling = signal(false);
 /** The dice the player last threw. */
 export const thrown = signal<number[] | null>(null);
 
-export const now = computed(() => { turn.value; const g = game.value; return g && { state: g.state, prompt: g.prompt, promptNo: g.promptNo, failed: g.failed, review: g.failed ? null : review.value }; });
+/** The last time a daily action was chosen: how many answers and log lines there were before it. */
+let morning: { answers: number; log: number } | null = null;
+const noteMorning = (g: Game) => { if (g.prompt.kind === 'choose' && g.prompt.sectionId === 'r203') morning = { answers: g.save().answers.length, log: g.state.log.length }; };
+
+export const now = computed(() => { turn.value; const g = game.value; return g && { state: g.state, prompt: g.prompt, promptNo: g.promptNo, failed: g.failed, review: g.failed ? null : review.value,
+  // Everything that happens is logged, dice included, so an unchanged log means nothing has been given away.
+  canTakeBack: !g.failed && !!morning && g.save().answers.length > morning.answers && g.state.log.length === morning.log }; });
 
 function parse<T>(text: string | null): T | null { try { return text ? JSON.parse(text) as T : null; } catch { return null; } }
 
 function settled(g: Game, from: number) {
+  noteMorning(g);
   // Bookkeeping rolls need no decision, so they can run by themselves.
   while (autoRoll.value && g.prompt.kind === 'roll' && g.prompt.bookkeeping) g.answer(g.promptNo, null);
   happened.value = g.state.log.slice(from);
@@ -67,6 +74,7 @@ export function newGame(opts: StartOptions = {}) {
   const asked = new URLSearchParams(location.search).get('seed');
   const seed = asked !== null && /^\d+$/.test(asked) ? +asked : crypto.getRandomValues(new Uint32Array(1))[0];
   trouble.value = null;
+  morning = null;
   try {
     const g = Game.start(seed, opts, playGame);
     game.value = g;
@@ -116,6 +124,15 @@ export function throwDice(promptNo: number, event: Event) {
 
 export function goOn(event: Event) { if (tooSoon(event)) return; review.value = null; thrown.value = null; }
 
+/** Back to r203, by replaying the game up to the choice. */
+export function takeBack() {
+  const g = game.value;
+  if (!g || !morning || !now.value!.canTakeBack) return;
+  const save = g.save(), before = Game.load({ ...save, answers: save.answers.slice(0, morning.answers) }, playGame);
+  game.value = before;
+  settled(before, before.state.log.length);
+}
+
 export function setAutoRoll(on: boolean) { autoRoll.value = on; write(AUTO, on ? 'on' : 'off'); }
 
 export function resume() {
@@ -123,7 +140,9 @@ export function resume() {
   if (!text) return;
   try {
     const save = JSON.parse(text) as Save;
-    const g = Game.load(save, playGame);
+    const g = Game.load({ ...save, answers: Array.isArray(save.answers) ? [] : save.answers }, playGame);
+    for (const a of save.answers) { noteMorning(g); g.answer(g.promptNo, a); }
+    noteMorning(g);
     game.value = g;
     happened.value = g.state.log.slice(-3);
     if (!save.answers.length) openStory();
