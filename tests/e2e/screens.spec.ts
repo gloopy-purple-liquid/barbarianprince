@@ -1,0 +1,82 @@
+import { expect, test, type Page } from '@playwright/test';
+import { playGame } from '../../src/engine/day.ts';
+import { Game, type Save } from '../../src/engine/game.ts';
+import type { Answer, GameState, Prompt } from '../../src/engine/types.ts';
+
+/** Play seeds until a prompt matches, and return the save at that point. */
+function find(want: (p: Prompt, s: Readonly<GameState>) => boolean, prefer: string[] = []): { save: Save; state: Readonly<GameState>; prompt: Prompt } {
+  for (let seed = 1; seed < 3000; seed++) {
+    const g = Game.start(seed, {}, playGame);
+    for (let n = 0; n < 150 && g.prompt.kind !== 'over'; n++) {
+      if (want(g.prompt, g.state)) return { save: g.save(), state: g.state, prompt: g.prompt };
+      const p = g.prompt;
+      const a: Answer = p.kind === 'choose' ? (prefer.find(id => p.options.some(o => o.id === id && !o.disabled)) ?? p.options.find(o => !o.disabled)!.id)
+        : p.kind === 'hex' ? p.hexes[n % p.hexes.length].id : p.kind === 'amount' ? p.min : p.kind === 'match' ? p.suggested : p.kind === 'manual' ? {} : null;
+      g.answer(g.promptNo, a);
+    }
+    if (g.prompt.kind === 'over' && want(g.prompt, g.state)) return { save: g.save(), state: g.state, prompt: g.prompt };
+  }
+  throw new Error('no such situation');
+}
+/** Open the app at a saved point, stamped with the version the app itself uses. */
+async function open(page: Page, save: Save) {
+  await page.goto('/');
+  await page.evaluate(() => localStorage.setItem('bp.autoRoll', 'off'));
+  await page.reload();
+  await page.getByRole('button', { name: 'New game' }).click();
+  await page.evaluate(s => { const own = JSON.parse(localStorage['bp.save']); localStorage['bp.save'] = JSON.stringify({ ...s, version: own.version }); }, save as unknown as Record<string, unknown>);
+  await page.reload();
+}
+
+test('a fight shows both sides, takes a matching, and spells out each strike', async ({ page }) => {
+  const { save, state, prompt } = find((p, s) => p.kind === 'match' && p.theirs.length > 1 && p.canEscape && s.party[0].wounds < 5, ['travel', 'fight', 'prince']);
+  await open(page, save);
+  const foes = (prompt as Extract<Prompt, { kind: 'match' }>).theirs;
+  await expect(page.getByRole('table', { name: 'Your enemies' }).locator('tbody tr')).toHaveCount(foes.length);
+  await expect(page.getByRole('table', { name: 'Your side' })).toContainText(`${state.party[0].wounds} of 9`);
+  await page.getByLabel('Cal Arath strikes at').selectOption(foes[1].id);
+  await page.getByRole('button', { name: 'Fight this round' }).click();
+  await page.getByRole('button', { name: /^Roll two dice/ }).click();
+  await expect(page.getByTestId('happened')).toContainText(/\d \+ \d.*= -?\d+/);
+  await expect(page.getByTestId('happened')).toContainText(/a miss|wounds?\./);
+  const mid = await page.locator('.controls').innerText();
+  await page.reload();
+  expect(await page.locator('.controls').innerText()).toBe(mid);
+});
+
+test('the evening shows its costs and risks before you choose', async ({ page }) => {
+  const { save } = find((p, s) => p.sectionId === 'r215' && p.kind === 'choose' && s.party.length > 1, ['travel', 'talk', 'yes', 'eat', 'buy', 'rooms']);
+  await open(page, save);
+  const tonight = page.getByLabel('Tonight');
+  await expect(tonight).toContainText('gold and');
+  await expect(tonight).toContainText('Meals');
+  await expect(tonight).toContainText(/deserts on \d+ or more with two dice \(\d+%\)/);
+});
+
+test('the by-hand panel changes the game, refuses nonsense, and says so in the journey', async ({ page }) => {
+  const { save, state, prompt } = find(p => p.kind === 'manual', ['travel']);
+  await open(page, save);
+  await expect(page.getByRole('heading', { level: 2 }).first()).toContainText(prompt.sectionId);
+  await page.getByLabel('Gold (+ or −)').fill('-999');
+  await page.getByRole('button', { name: /^Done, go on/ }).click();
+  await expect(page.getByRole('alert')).toContainText('gold cannot go below zero');
+  await page.getByLabel('Gold (+ or −)').fill('25');
+  await page.getByText('Someone joins you').click();
+  await page.getByLabel('Name').first().fill('Runa');
+  await page.getByText('A fight', { exact: true }).click();
+  await page.getByRole('button', { name: 'Record the above and fight' }).click();
+  await expect(page.getByRole('table', { name: 'Your side' })).toContainText('Runa');
+  await expect(page.getByLabel('Status')).toContainText(`Gold${state.party[0].gold + 25}`);
+  await page.getByRole('tab', { name: 'Journey' }).click();
+  await expect(page.getByRole('tabpanel')).toContainText('By hand: +25 gold.');
+});
+
+test('the end tells why, how long, and offers another game', async ({ page }) => {
+  const { save, state } = find(p => p.kind === 'over', ['travel', 'fight', 'attack']);
+  await open(page, save);
+  await expect(page.getByRole('heading', { name: state.result!.won ? 'You have won' : 'You have lost' })).toBeVisible();
+  await expect(page.locator('.end')).toContainText(state.result!.reason);
+  await expect(page.locator('.end')).toContainText(`after ${state.day} day`);
+  await page.locator('.end').getByRole('button', { name: 'New game' }).click();
+  await expect(page.getByRole('button', { name: /^Roll/ })).toBeVisible();
+});

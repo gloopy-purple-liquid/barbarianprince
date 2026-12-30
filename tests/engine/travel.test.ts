@@ -133,3 +133,11 @@ test('a starving follower’s own gold does not hold the party up (found by auto
   run(c, travelAction(c), [dry('0704')]);
   expect(c.s.hex).not.toBe('0704');
 });
+
+test('leaving someone behind may cost you the friend who carried you (found by autoplay, seed 84751)', () => {
+  const c = mkCtx();
+  c.s.party[0].wounds = 8; c.s.party[0].gold = 0;
+  c.s.party.push(mk({ terms: { type: 'share', fickle: true } }), mk(), mk({ id: 'down', wounds: 3 }));
+  const r = run(c, travelAction(c), ['leave:down']);
+  expect(r.prompts.filter(p => p.kind === 'hex')).toEqual([]);
+});

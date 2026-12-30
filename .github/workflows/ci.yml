@@ -13,3 +13,5 @@ jobs:
       - run: npm run check
       - run: npm run autoplay -- 20000
       - run: npm run build
+      - run: npx playwright install --with-deps chromium-headless-shell
+      - run: npm run e2e

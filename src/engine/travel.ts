@@ -94,11 +94,12 @@ export function* travelAction(ctx: Ctx): Flow {
   const { s } = ctx;
   const walking = yield* rideInRain(ctx), speed = () => (walking ? 1 : partySpeed(s));
   for (let moved = 0; ; moved++) {
+    // Checked again afterwards, because leaving someone behind can make others go too.
+    if (!stranded(s)) yield* settleLoads(ctx);
     if (stranded(s)) {
       say(ctx, 'r206', 'Nobody can carry you. You stay where you are.');
       return;
     }
-    yield* settleLoads(ctx);
     if (moved && speed() <= moved) return;
     s.today.moreMoves = moved + 1 < speed();
     s.trail = ['r204'];

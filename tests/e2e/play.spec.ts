@@ -1,0 +1,101 @@
+import { expect, test, type Page } from '@playwright/test';
+
+const start = async (page: Page, seed = 1) => {
+  await page.goto(`/?seed=${seed}`);
+  await page.getByRole('button', { name: 'New game' }).click();
+};
+/** Click through dice until the first morning. */
+const toMorning = async (page: Page) => {
+  for (let i = 0; i < 3; i++) await page.getByRole('button', { name: /^Roll/ }).click();
+  await expect(page.getByText('What will you do today?')).toBeVisible();
+};
+const logLines = async (page: Page) => {
+  await page.getByRole('tab', { name: 'Journey' }).click();
+  const n = await page.getByRole('tabpanel').getByRole('listitem').count();
+  await page.getByRole('tab', { name: 'Booklet' }).click();
+  return n;
+};
+
+test('a new game opens on e001 and puts the token on the start hex', async ({ page }) => {
+  await start(page);
+  await expect(page.getByRole('heading', { name: /The Adventure Begins|Your Character/ })).toBeVisible();
+  await toMorning(page);
+  await expect(page.getByTestId('token')).toHaveAttribute('data-hex', /^(0101|0701|0901|1301|1501|1801)$/);
+  await expect(page.getByText(/Reaper Miniatures/).first()).toBeVisible();
+});
+
+test('travel shows the legal hexes with their numbers', async ({ page }) => {
+  await start(page);
+  await toMorning(page);
+  await page.getByRole('button', { name: 'Travel' }).click();
+  const choices = page.getByTestId('destination');
+  const n = await choices.count();
+  expect(n).toBeGreaterThan(1);
+  await expect(page.locator('svg [data-legal]')).toHaveCount(n);
+  await expect(choices.first()).toContainText(/(Lost \d+\+|Road).*Event \d+\+/);
+  const id = await choices.first().getAttribute('data-hex');
+  await page.locator(`svg [data-legal="${id}"]`).focus();
+  await expect(page.getByTestId('hex-info')).toContainText(id!);
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('button', { name: /^Roll/ })).toBeVisible();
+});
+
+test('a roll shows dice, modifiers and total, and a double click counts once', async ({ page }) => {
+  await start(page);
+  const before = await logLines(page);
+  await page.getByRole('button', { name: /^Roll/ }).dblclick();
+  await expect(page.getByTestId('happened').getByTestId('die').first()).toBeVisible();
+  // One roll line and one line saying what it means.
+  expect(await logLines(page)).toBe(before + 2);
+});
+
+test('a reload brings back the same prompt', async ({ page }) => {
+  await start(page);
+  await toMorning(page);
+  await page.getByRole('button', { name: 'Travel' }).click();
+  const hexes = await page.getByTestId('destination').allTextContents();
+  await page.goto('/');
+  await expect(page.getByTestId('destination').first()).toBeVisible();
+  expect(await page.getByTestId('destination').allTextContents()).toEqual(hexes);
+});
+
+test('the first day can be played with the keyboard alone', async ({ page }) => {
+  await page.goto('/?seed=4');
+  await page.getByRole('button', { name: 'New game' }).focus();
+  await page.keyboard.press('Enter');
+  for (let i = 0; i < 60 && !(await page.getByText('Week 1, day 2').isVisible()); i++) {
+    // The main button has the focus; a by-hand panel is confirmed the same way.
+    await expect(page.locator('[data-prompt] :focus')).toHaveCount(1);
+    await page.keyboard.press('Enter');
+  }
+  await expect(page.getByText('Week 1, day 2')).toBeVisible();
+});
+
+test('references open and close without disturbing the game', async ({ page }) => {
+  await start(page);
+  await toMorning(page);
+  await page.getByRole('tabpanel').getByRole('button', { name: 'r204' }).first().click();
+  await expect(page.getByRole('heading', { name: /Travel/ })).toBeVisible();
+  await page.getByRole('button', { name: /^Back to/ }).click();
+  await expect(page.getByRole('heading', { name: /Daily Actions/ })).toBeVisible();
+});
+
+for (const [what, save] of [['damaged', '{oops'], ['old', JSON.stringify({ version: 'old', seed: 1, opts: {}, answers: [] })]] as const)
+  test(`a ${what} save is kept and explained`, async ({ page }) => {
+    await page.addInitScript(s => { if (!sessionStorage.once) { localStorage['bp.save'] = s; sessionStorage.once = '1'; } }, save);
+    await page.goto('/');
+    await expect(page.getByRole('alert')).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Download save' })).toBeVisible();
+    await page.getByRole('button', { name: 'New game' }).click();
+    await expect(page.getByRole('button', { name: /^Roll/ })).toBeVisible();
+  });
+
+test('the last game sets the wit & wiles on offer', async ({ page }) => {
+  await page.addInitScript(() => { localStorage['bp.lastResult'] = JSON.stringify({ won: false, wits: 4 }); });
+  await page.goto('/');
+  await expect(page.getByLabel(/wit & wiles of 5/)).toBeVisible();
+  await page.evaluate(() => 0);
+  await page.addInitScript(() => { localStorage['bp.lastResult'] = JSON.stringify({ won: true, wits: 4 }); });
+  await page.goto('/');
+  await expect(page.getByLabel(/wit & wiles of 3/)).toBeVisible();
+});

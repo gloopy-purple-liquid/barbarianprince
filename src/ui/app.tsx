@@ -1,3 +1,77 @@
 import { render } from 'preact';
+import { useEffect, useState } from 'preact/hooks';
+import notice from '../../sources/NOTICE.md?raw';
+import { Booklet } from './booklet.tsx';
+import { Journey } from './log.tsx';
+import { MapView } from './map.tsx';
+import { PartySheet, Status } from './party.tsx';
+import { PromptPanel } from './prompt.tsx';
+import { autoRoll, cannotSave, download, game, lastResult, newGame, now, reading, resume, setAutoRoll, trouble } from './store.ts';
+import './style.css';
 
-render(<h1>Barbarian Prince</h1>, document.getElementById('app')!);
+/** r202: a returning player may adjust wit & wiles by the last result. */
+export function NewGame() {
+  const last = lastResult.value, offer = last && Math.min(6, Math.max(2, last.wits + (last.won ? -1 : 1)));
+  const [carry, setCarry] = useState(false);
+  return (
+    <div class="new-game">
+      {offer && <label class="check"><input type="checkbox" checked={carry} onChange={() => setCarry(!carry)} />
+        {last!.won ? `You won last time. For a harder game, start with wit & wiles of ${offer} instead of rolling` : `You lost last time. Start with wit & wiles of ${offer} instead of rolling`} (r202)</label>}
+      <button class="main" onClick={() => newGame(carry && offer ? { wits: offer } : {})}>New game</button>
+    </div>
+  );
+}
+
+const TABS = ['Booklet', 'Party', 'Journey'] as const;
+
+function Table() {
+  const [tab, setTab] = useState<(typeof TABS)[number]>('Booklet'), [asking, setAsking] = useState(false);
+  // Opening a section from anywhere turns to the booklet.
+  useEffect(() => { if (reading.value) setTab('Booklet'); }, [reading.value]);
+  return (
+    <main class="table-top">
+      <MapView />
+      <div class="side">
+        <div class="tabs" role="tablist">
+          {TABS.map(t => <button role="tab" aria-selected={tab === t} onClick={() => setTab(t)}>{t}</button>)}
+          <label class="check"><input type="checkbox" checked={autoRoll.value} onChange={e => setAutoRoll(e.currentTarget.checked)} />Roll routine checks for me</label>
+          <button class="quiet" aria-expanded={asking} onClick={() => setAsking(!asking)}>Restart</button>
+        </div>
+        {asking && <div class="restart"><p>This ends your current game.</p><NewGame /><button onClick={() => setAsking(false)}>Keep playing</button></div>}
+        <div class="page" role="tabpanel" tabIndex={0} aria-label={tab} key={tab + (reading.value ?? now.value!.promptNo)}>
+          {tab === 'Booklet' ? <Booklet /> : tab === 'Party' ? <PartySheet /> : <Journey />}
+        </div>
+        <PromptPanel />
+      </div>
+      <Status />
+    </main>
+  );
+}
+
+function Title() {
+  return (
+    <main class="title">
+      <h1>Barbarian<br />Prince</h1>
+      <p>A solo adventure from 1981. You are Cal Arath, rightful heir to the Northlands. Find 500 gold and return north of the Tragoth River within ten weeks.</p>
+      <p>This is the board game as printed, with its map and booklets. The game rolls the dice, keeps the books and finds the right section. Some sections are still played by hand.</p>
+      {!trouble.value && <NewGame />}
+    </main>
+  );
+}
+
+function App() {
+  const t = trouble.value;
+  return (
+    <>
+      {t && <div class="trouble" role="alert"><p>{t.message}</p><div class="buttons"><button onClick={() => download(t.save)}>Download save</button><NewGame /></div></div>}
+      {cannotSave.value && <p class="trouble" role="status">Your browser does not allow this page to save. The game will be lost when you close it.</p>}
+      {game.value ? <Table /> : <Title />}
+      <footer>
+        <details><summary>Barbarian Prince © 1981 Heritage USA, now Reaper Miniatures. Shared free of charge under their permission notice.</summary><pre>{notice}</pre></details>
+      </footer>
+    </>
+  );
+}
+
+resume();
+render(<App />, document.getElementById('app')!);
