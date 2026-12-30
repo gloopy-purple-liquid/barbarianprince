@@ -88,7 +88,7 @@ function settled(g: Game, from: number) {
   happened.value = g.state.log.slice(from);
   path.value = [];
   target.value = null;
-  review.value = null;
+  review.value = lostPage = null;
   thrown.value = null;
   turn.value++;
   write(SAVE, JSON.stringify(g.save()));
@@ -127,6 +127,17 @@ export function newGame(opts: StartOptions = {}) {
 const verdict = (lost: boolean, made: boolean, total: number, need: number) =>
   `${lost ? (made ? 'You lose your way' : 'You keep your way') : made ? 'Something happens' : 'Nothing happens'}: ${total} is ${made ? `${need} or more` : `less than ${need}`}.`;
 
+/** What getting lost means for today (r205). The rules page itself comes up the first time in a game. */
+let lostPage: { section: string; spot: null; note: string } | null = null;
+function gotLost(g: Game, from: number): { note: string; first: boolean } | null {
+  const is = (l: { section: string; text: string }) => l.section === 'r205' && /^You (are lost|find no way over the river)\./.test(l.text);
+  const e = g.state.log.slice(from).find(is);
+  if (!e) return null;
+  const note = e.text.includes('river') ? 'You go no further today, and there is no event.'
+    : g.state.today.flew ? 'You land, and you may drift off course first.' : 'You go no further today. But something may still happen, as if you had reached the hex you were heading for.';
+  return { note, first: g.state.log.filter(is).length === 1 };
+}
+
 let last = -Infinity;
 /** The second half of a double click. A submit event does not say whether it came from one, so there only the time counts. */
 function tooSoon(event?: Event): boolean {
@@ -154,6 +165,12 @@ export function act(promptNo: number, a: Answer, event?: Event) {
     if (at) review.value = { section: tablePage(p as Prompt & { kind: 'roll' }), spot: at, ...(at.need === undefined ? {} : { note: verdict(!!(p as Prompt & { kind: 'roll' }).line, at.made!, e.roll!.total, at.need) }) };
     // The caravan stops: time to look at the map and read on.
     if (p.kind === 'roll' && p.sectionId === 'e001') review.value = { section: 'e001', spot: null, ...(e.roll!.total === 3 ? { note: 'The booklet says 0801, but the map draws the ruins in 0901. You are at the ruins.' } : {}) };
+    const lost = gotLost(g, from);
+    if (lost && review.value) review.value = { ...review.value, note: `${review.value.note ?? ''} ${lost.note}`.trim() };
+    if (lost?.first) {
+      const page = { section: 'r205', spot: null, note: `You are lost. ${lost.note}` };
+      if (review.value) lostPage = page; else review.value = page;
+    }
   } catch (e) { failed(e); }
 }
 
@@ -166,7 +183,7 @@ export function throwDice(promptNo: number, event: Event) {
   setTimeout(() => { rolling.value = false; if (game.value === g) act(promptNo, null); }, 600);
 }
 
-export function goOn(event: Event) { if (tooSoon(event)) return; review.value = null; thrown.value = null; }
+export function goOn(event: Event) { if (tooSoon(event)) return; review.value = lostPage; lostPage = null; thrown.value = null; }
 
 /** Back to r203, by replaying the game up to the choice. */
 export function takeBack() {

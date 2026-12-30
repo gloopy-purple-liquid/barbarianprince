@@ -176,3 +176,27 @@ test('the mounts below the map lead to what a mount does, and from there to the 
   await page.getByRole('tabpanel').getByRole('button', { name: 'r206' }).click();
   await expect(page.locator('article h2')).toContainText('Transport');
 });
+
+for (const auto of ['off', 'on']) test(`the first time you get lost, the rules about it come up (routine checks ${auto})`, async ({ page }) => {
+  const { save } = find((p, s) => s.log.some(l => /^You (are lost|find no way over the river)/.test(l.text)), ['travel']);
+  // Back to the choice of a hex, before the dice that got you lost.
+  const at = (n: number) => Game.load({ ...save, answers: save.answers.slice(0, n) }, playGame);
+  let n = save.answers.length;
+  while (at(n).prompt.kind !== 'hex') n--;
+  const hex = (save.answers[n] as string);
+  await open(page, { ...save, answers: save.answers.slice(0, n) });
+  if (auto === 'on') await page.getByLabel('Roll routine checks').check();
+  await page.waitForTimeout(350);
+  await page.locator(`[data-testid=destination][data-hex="${hex}"]`).click();
+  const title = page.locator('article h2'), panel = page.locator('[data-prompt]');
+  await page.waitForTimeout(350);
+  for (let i = 0; i < 6 && !(await title.innerText()).includes('r205'); i++) {
+    await panel.getByRole('button', { name: /^(Roll|Go on)/ }).click();
+    await page.waitForTimeout(350);
+  }
+  await expect(title).toContainText('r205 Lost');
+  await expect(panel).toContainText('You are lost. You go no further today');
+  await page.waitForTimeout(350);
+  await page.getByRole('button', { name: 'Go on' }).click();
+  await expect(title).not.toContainText('r205');
+});
