@@ -305,13 +305,13 @@ test('following references keeps the way back, one page at a time', async ({ pag
   await expect(page.getByText('What will you do today?')).toBeVisible();
 });
 
-test('dice are blank until thrown, and then show exactly what was rolled', async ({ page }) => {
+test('dice wait with some side up, and once thrown show exactly what was rolled', async ({ page }) => {
   await start(page, 3);
   let rolls = 0;
   for (let i = 0; i < 40 && rolls < 8; i++) {
     const roll = page.getByRole('button', { name: /^Roll/ });
     if (!(await roll.isVisible())) { await page.locator('[data-prompt] :focus').press('Enter'); continue; }
-    await expect(page.locator('.throw .d6:not([data-face="0"])')).toHaveCount(0);
+    await expect(page.getByRole('img', { name: 'Not rolled yet' }).locator('.d6').first()).toHaveAttribute('data-face', /^[1-6]$/);
     await roll.click();
     rolls++;
     const faces = (await page.locator('.thrown .d6').evaluateAll(a => a.map(e => e.getAttribute('data-face')))).join(' + ');
