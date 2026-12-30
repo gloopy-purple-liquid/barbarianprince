@@ -52,7 +52,7 @@ function Title() {
   return (
     <main class="title">
       <h1>Barbarian<br />Prince</h1>
-      <p>A solo adventure from 1981. You are Cal Arath, rightful heir to the Northlands. Find 500 gold and return north of the Tragoth River within ten weeks.</p>
+      <p>A solo adventure from 1981. You are Cal Arath, rightful heir to the Northlands. You win the moment you are north of the Tragoth River with 500 gold of your own. You have ten weeks.</p>
       <p>This is the board game as printed, with its map and booklets. The game rolls the dice, keeps the books and finds the right section. Some sections are still played by hand.</p>
       {!trouble.value && <NewGame />}
     </main>

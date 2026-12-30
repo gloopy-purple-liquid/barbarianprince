@@ -1,7 +1,7 @@
 import type { ComponentChildren } from 'preact';
-import rulings from '../../data/rulings.json';
 import { sections } from '../engine/sections.ts';
 import type { LogEntry } from '../engine/types.ts';
+import { notesFor } from './notes.ts';
 import { now, reading } from './store.ts';
 
 /** Text with its section numbers turned into links. */
@@ -32,7 +32,7 @@ export function Booklet() {
   const { state, prompt } = now.value!, current = state.trail.at(-1) ?? prompt.sectionId;
   // The prompt's own section, unless the trail has gone on to a reference the prompt belongs to.
   const main = sections[prompt.sectionId] ? prompt.sectionId : current, id = reading.value ?? main, s = sections[id];
-  const total = lastRoll(state.log, id), notes = rulings.filter(r => r.sections.includes(id));
+  const total = lastRoll(state.log, id), notes = notesFor(id);
   const trail = [...new Set([...state.trail, main])].filter(t => sections[t]);
   return (
     <article>
@@ -51,7 +51,8 @@ export function Booklet() {
         </table></div>
       ))}
       {s.erratum && <aside><strong>Official correction.</strong> <Linked text={s.erratum} /></aside>}
-      {notes.map(n => <aside><strong>How this game reads it.</strong> <Linked text={n.issue} /> <Linked text={n.ruling} /></aside>)}
+      {notes.length > 0 && <details class="notes" key={id}><summary>{notes.length} note{notes.length === 1 ? '' : 's'} on unclear rules</summary>
+        {notes.map(n => <aside><Linked text={n.issue} /> <strong>In this game:</strong> <Linked text={n.ruling} /></aside>)}</details>}
     </article>
   );
 }

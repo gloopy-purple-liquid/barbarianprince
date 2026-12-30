@@ -123,3 +123,17 @@ test('Find me brings back both the place and the zoom', async ({ page }) => {
   await expect.poll(async () => Math.round((await mapView(page)).w)).toBe(1100);
   await expect(page.getByTestId('token')).toBeInViewport();
 });
+
+test('notes on unclear rules are folded away, and misprints are left out', async ({ page }) => {
+  await page.goto('/?seed=1');
+  await expect(page.locator('.title')).toContainText('You win the moment you are north of the Tragoth River with 500 gold of your own.');
+  await page.getByRole('button', { name: 'New game' }).click();
+  await page.locator('.trail').getByRole('button', { name: 'e001' }).click();
+  const notes = page.locator('article details');
+  await expect(notes.locator('summary')).toHaveText('1 note on unclear rules');
+  await expect(notes.locator('aside')).toBeHidden();
+  await expect(page.locator('article')).not.toContainText('Jakor\'s Keep in hex 0801. The map draws');
+  await notes.locator('summary').click();
+  await expect(notes.locator('aside')).toBeVisible();
+  await expect(notes).toContainText('Going south first is not required');
+});

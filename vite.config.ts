@@ -9,5 +9,5 @@ for (const f of globSync(['src/engine/**/*.ts', 'data/**/*.json']).sort()) hash.
 export default defineConfig({
   base: './',
   define: { __ENGINE_VERSION__: JSON.stringify(hash.digest('hex').slice(0, 12)) },
-  test: { include: ['tests/{data,engine}/**/*.test.ts'] },
+  test: { include: ['tests/{data,engine,ui}/**/*.test.ts'] },
 });

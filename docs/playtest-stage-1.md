@@ -28,7 +28,7 @@ If something goes wrong, use "Download save" in the message, or note the seed an
 
 ## Readings to confirm
 
-Where the booklet is unclear or contradicts itself, `data/rulings.json` records what the game does. Each one is also shown under its section. These matter most:
+Where the booklet is unclear or contradicts itself, `data/rulings.json` records what the game does. Most are also in a folded note under their section. These matter most:
 
 | Ruling | What the game does |
 |---|---|
