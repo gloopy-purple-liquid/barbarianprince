@@ -1,5 +1,5 @@
 // An ivory die with drilled pips. Opposite faces add up to seven.
-uniform mat3 pose; uniform float blank;
+uniform mat3 pose;
 const float HALF = .5;
 int number(vec3 q) { vec3 a = abs(q); return a.y > a.x && a.y > a.z ? (q.y > 0. ? 1 : 6) : a.z > a.x ? (q.z > 0. ? 2 : 5) : (q.x > 0. ? 3 : 4); }
 float pips(vec3 q) {
@@ -9,7 +9,7 @@ float pips(vec3 q) {
   if (f > 1) d = min(d, min(length(u - vec3(-g, -g, 0)), length(u - vec3(g, g, 0))));
   if (f > 3) d = min(d, min(length(u - vec3(-g, g, 0)), length(u - vec3(g, -g, 0))));
   if (f == 6) d = min(d, min(length(u - vec3(0, -g, 0)), length(u - vec3(0, g, 0))));
-  return d - .105 + blank;
+  return d - .105;
 }
 vec3 local(vec3 p) { return transpose(pose) * (p - vec3(0, HALF * (abs(pose[0].y) + abs(pose[1].y) + abs(pose[2].y)) - .06 * (abs(pose[0].y) + abs(pose[1].y) + abs(pose[2].y) - 1.), 0)); }
 vec2 map(vec3 p) { vec3 q = local(p); return vec2(smax(max(box(q, vec3(HALF), .09), length(q) - .765), -pips(q), .015) * .9, 1.); }

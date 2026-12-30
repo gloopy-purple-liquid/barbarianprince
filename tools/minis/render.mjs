@@ -10,8 +10,8 @@ const SHOTS = {
   prince: { model: 'prince', w: 440, h: 480, scale: 2.5, look: [-.02, .98, 0], yaw: -.12, pitch: .46 },
   'caravan-right': { model: 'caravan', w: 640, h: 440, scale: 2.05, look: [.2, .52, 0], yaw: -.3, pitch: .52 },
   'caravan-left': { model: 'caravan', w: 640, h: 440, scale: 2.05, look: [.2, .52, 0], yaw: Math.PI + .3, pitch: .52 },
-  // A row for each face, blank first: one whole turn in 16 steps, which begins and ends with that face up.
-  dice: { model: 'dice', w: 112, h: 112, scale: 2.05, look: [0, .62, 0], yaw: 0, pitch: 1.02, rows: 7, columns: 16 },
+  // A row for each face: one whole turn in 16 steps, which begins and ends with that face up.
+  dice: { model: 'dice', w: 112, h: 112, scale: 2.05, look: [0, .62, 0], yaw: 0, pitch: 1.02, rows: 6, columns: 16 },
   chest: { model: 'chest', w: 360, h: 320, scale: 1.75, look: [0, .38, 0], yaw: .1, pitch: .6 },
 };
 const [only, big] = process.argv.slice(2);
@@ -36,11 +36,11 @@ for (const [name, shot] of Object.entries(SHOTS)) {
     // For dice: 3x3 matrices as lists of columns, the way GLSL wants them.
     const times = (a, b) => [0, 1, 2].flatMap(c => [0, 1, 2].map(r => [0, 1, 2].reduce((n, k) => n + a[k * 3 + r] * b[c * 3 + k], 0)));
     const turn = ([x, y, z], t) => { const c = Math.cos(t), s = Math.sin(t), k = 1 - c; return [c + x * x * k, y * x * k + z * s, z * x * k - y * s, x * y * k - z * s, c + y * y * k, z * y * k + x * s, x * z * k + y * s, y * z * k - x * s, c + z * z * k]; };
-    const q = Math.PI / 2, UP = [turn([1, 0, 0], 0), turn([1, 0, 0], 0), turn([1, 0, 0], -q), turn([0, 0, 1], q), turn([0, 0, 1], -q), turn([1, 0, 0], q), turn([1, 0, 0], 2 * q)];
+    const q = Math.PI / 2, UP = [turn([1, 0, 0], 0), turn([1, 0, 0], -q), turn([0, 0, 1], q), turn([0, 0, 1], -q), turn([1, 0, 0], q), turn([1, 0, 0], 2 * q)];
     for (let row = 0; row < rows; row++) for (let column = 0; column < columns; column++) {
       if (rows > 1) {
-        const lean = row * 1.9, axis = [Math.cos(lean) * .8, .6 * (row % 2 ? 1 : -1), Math.sin(lean) * .8];
-        gl.uniformMatrix3fv(at('pose'), false, times(turn(axis, column / columns * 2 * Math.PI), times(turn([0, 1, 0], .35 + (row % 3) * .22), UP[row]))); gl.uniform1f(at('blank'), row ? 0 : 1);
+        const lean = (row + 1) * 1.9, axis = [Math.cos(lean) * .8, .6 * (row % 2 ? -1 : 1), Math.sin(lean) * .8];
+        gl.uniformMatrix3fv(at('pose'), false, times(turn(axis, column / columns * 2 * Math.PI), times(turn([0, 1, 0], .35 + ((row + 1) % 3) * .22), UP[row])));
       }
       const whole = new OffscreenCanvas(W, H), g = whole.getContext('2d');
       for (let y = 0; y < H; y += tile) for (let x = 0; x < W; x += tile) {
