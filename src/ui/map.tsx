@@ -49,7 +49,8 @@ export function MapView() {
   /** The hex last clicked at this prompt. Keyboard focus also marks a hex, but only a click counts here. */
   const clicked = useRef('');
   const legal = prompt.kind === 'hex' && !review ? prompt.hexes : [];
-  const size = () => { const r = box.current!.getBoundingClientRect(); return { w: r.width || 1, h: r.height || 1 }; };
+  /** The caravan or a change of size can still report in when the map has just been taken away. */
+  const size = () => { const r = box.current?.getBoundingClientRect(); return { w: r?.width || 1, h: r?.height || 1 }; };
   const clamp = (v: View): View => {
     const { w: bw, h: bh } = size(), w = Math.min(Math.max(v.w, 400), Math.max(W, H * bw / bh)), h = w * bh / bw;
     // A strip above the map, so that the buttons need not cover the top row of hexes.

@@ -464,8 +464,8 @@ test('the menu closes when you click beside it, and Report a problem opens a for
   await page.getByRole('button', { name: /^Report a problem/ }).click();
   const url = new URL(await page.evaluate(() => (window as unknown as { opened: string }).opened));
   expect(url.origin + url.pathname).toBe('https://github.com/gloopy-purple-liquid/barbarianprince/issues/new');
-  const saved = await page.evaluate(() => localStorage['bp.save']);
-  expect(url.searchParams.get('body')).toContain(saved);
+  const { seed, answers } = await page.evaluate(() => JSON.parse(localStorage['bp.save']));
+  expect(url.searchParams.get('body')).toContain(JSON.stringify({ seed, opts: {}, answers }).slice(1, -1));
 });
 
 test('a number and its brackets stay on one line', async ({ page }) => {
@@ -502,4 +502,40 @@ test('the title page can be visited during a game, which waits there', async ({ 
   await page.getByRole('button', { name: 'Title page' }).click();
   await page.getByRole('button', { name: 'New game' }).click();
   await expect(page.locator('article')).toContainText('Evil events have overtaken');
+});
+
+test('a game played on in another tab is followed, not overwritten', async ({ page, context }) => {
+  await start(page);
+  const other = await context.newPage(), answers = () => page.evaluate(() => JSON.parse(localStorage['bp.save']).answers.length as number);
+  await other.goto('/');
+  await toMorning(page);
+  const played = await answers();
+  await expect(other.getByText('What will you do today?')).toBeVisible();
+  await other.waitForTimeout(350);
+  await other.getByRole('button', { name: 'Travel' }).click();
+  await expect.poll(answers).toBe(played + 1);
+  await expect(page.getByTestId('destination').first()).toBeVisible();
+});
+
+test('after a change to the rules a saved game goes on, unless it would have gone differently', async ({ page }) => {
+  await start(page);
+  await toMorning(page);
+  const age = (change: string) => page.evaluate(c => { const s = JSON.parse(localStorage['bp.save']); s.version = 'older'; if (c) s.standing = c; localStorage['bp.save'] = JSON.stringify(s); }, change);
+  await age('');
+  await page.reload();
+  await expect(page.getByText('What will you do today?')).toBeVisible();
+  await age('elsewhere');
+  await page.reload();
+  await expect(page.getByRole('alert')).toContainText('earlier version of the rules');
+});
+
+test('if the page breaks, it says so and the game is kept', async ({ page }) => {
+  await start(page);
+  await toMorning(page);
+  const saved = await page.evaluate(() => { (Array.prototype as unknown as Record<string, unknown>).findLast = () => { throw new Error('broken on purpose'); }; return localStorage['bp.save']; });
+  await page.getByRole('button', { name: 'Travel' }).click();
+  await expect(page.getByRole('alert')).toContainText('Your game is saved');
+  await page.getByRole('button', { name: 'Load again' }).click();
+  await expect(page.getByTestId('destination').first()).toBeVisible();
+  expect(saved).toBeTruthy();
 });

@@ -1,5 +1,5 @@
 import { render } from 'preact';
-import { useEffect, useRef, useState } from 'preact/hooks';
+import { useEffect, useErrorBoundary, useRef, useState } from 'preact/hooks';
 import notice from '../../sources/NOTICE.md?raw';
 import { Battle } from './battle.tsx';
 import { Booklet } from './booklet.tsx';
@@ -97,13 +97,20 @@ function Title() {
   );
 }
 
+/** The page itself broke. The game is safe, so say that instead of leaving nothing on the screen. */
+function Broken() {
+  return <div class="trouble" role="alert"><p>Something went wrong on this page. Your game is saved. Try to load it again; if that does not help, please send the save file along with a note of what you were doing.</p>
+    <div class="buttons"><button class="main" onClick={() => location.reload()}>Load again</button>{game.value && <button onClick={() => download(JSON.stringify(game.value!.save()))}>Download save</button>}<a href="https://github.com/gloopy-purple-liquid/barbarianprince/issues" target="_blank" rel="noopener">Report it</a><button onClick={() => { newGame(); location.reload(); }}>New game</button></div></div>;
+}
+
 function App() {
-  const t = trouble.value;
+  const t = trouble.value, [broken] = useErrorBoundary(e => console.error(e));
+  if (broken) return <Broken />;
   return (
     <>
       {t && <div class="trouble" role="alert"><p>{t.message}</p><div class="buttons"><button onClick={() => download(t.save)}>Download save</button><NewGame /></div></div>}
       {cannotSave.value && <p class="trouble" role="status">Your browser does not allow this page to save. The game will be lost when you close it.</p>}
-      {game.value && !atTitle.value ? <Table /> : <Title />}
+      {game.value && !atTitle.value ? <Table key={game.value.save().seed} /> : <Title />}
       <footer class={game.value && !atTitle.value ? 'playing' : ''}>
         <details><summary>Barbarian Prince © 1981 Heritage USA, now Reaper Miniatures. Unofficial, shared free of charge under their permission notice.</summary><pre>{notice}</pre></details>
       </footer>

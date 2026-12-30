@@ -99,6 +99,26 @@ test('Flee rolls for it, and the last roll stays on the table until you go on', 
   await expect(page.locator('[data-prompt]')).toBeVisible();
 });
 
+test('a target chosen in one game is forgotten in the next', async ({ page }) => {
+  const one = twoFoes(), foes = (p: Prompt) => (p as Extract<Prompt, { kind: 'match' }>).theirs;
+  let other: Save | null = null; // another fight at the same step, against others
+  for (let seed = 1; seed < 20000 && !other; seed++) {
+    const g = Game.start(seed, {}, playGame);
+    for (let n = 0, r = seed; n < one.save.answers.length && g.prompt.kind !== 'over'; n++) {
+      const p = g.prompt, free = p.kind === 'choose' ? p.options.filter(o => !o.disabled) : [];
+      r = (r * 1103515245 + 12345) % 2147483648;
+      g.answer(g.promptNo, p.kind === 'choose' ? free[(r >> 8) % free.length].id : p.kind === 'hex' ? p.hexes[(r >> 8) % p.hexes.length].id : p.kind === 'amount' ? p.min : p.kind === 'match' ? p.suggested : p.kind === 'manual' ? {} : null);
+    }
+    if (g.prompt.kind === 'match' && g.save().answers.length === one.save.answers.length && !foes(g.prompt).some(f => foes(one.prompt).some(o => o.id === f.id))) other = g.save();
+  }
+  expect(other).not.toBeNull();
+  await open(page, one.save);
+  await page.locator(`[data-id="${foes(one.prompt)[1].id}"]`).click();
+  await page.evaluate(s => { const own = JSON.parse(localStorage['bp.save']); localStorage['bp.save'] = JSON.stringify({ ...s, version: own.version }); dispatchEvent(new StorageEvent('storage', { key: 'bp.save', newValue: localStorage['bp.save'] })); }, other as unknown as Record<string, unknown>);
+  await expect(page.getByRole('alert')).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Fight', exact: true })).toBeEnabled();
+});
+
 for (const size of [{ width: 1440, height: 900 }, { width: 390, height: 800 }]) test(`every figure in a crowd can be reached at ${size.width} wide`, async ({ page }) => {
   await page.setViewportSize(size);
   const { save, state } = find((p, s) => p.kind === 'match' && s.fight!.foes.length >= 6, ['travel', 'fight', 'prince']);

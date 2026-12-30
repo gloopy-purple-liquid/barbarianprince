@@ -10,6 +10,8 @@ import { spot, tablePage, type Spot } from './lookup.ts';
 const SAVE = 'bp.save', LAST = 'bp.lastResult', AUTO = 'bp.autoRoll', KEY = 'bp.mapKey', SOUND = 'bp.sound';
 /** Earlier versions that play exactly like this one: only the page or the words beside a choice have changed. */
 const SAME_RULES: string[] = ['02a8633058ef'];
+/** How a game stands, in short. After a change to the rules, a save goes on if playing it again ends up in the same place. */
+const standing = (g: Game) => { const { day, hex, food, party, spareMounts, possessions } = g.state; return JSON.stringify([day, hex, food, spareMounts.length, [...possessions].sort(), party.map(c => [c.name, c.gold, c.wounds, c.endurance, c.skill, !!c.mount]), g.prompt.kind, g.prompt.sectionId]); };
 const read = (key: string) => { try { return localStorage.getItem(key); } catch { return null; } };
 /** Shown when the browser refuses to store anything. */
 export const cannotSave = signal(false);
@@ -112,7 +114,7 @@ function settled(g: Game, from: number) {
   toShow = [];
   thrown.value = null;
   turn.value++;
-  write(SAVE, JSON.stringify(g.save()));
+  write(SAVE, JSON.stringify({ ...g.save(), standing: standing(g) }));
   if (g.state.result) {
     lastResult.value = { won: g.state.result.won, wits: g.state.witsBase };
     write(LAST, JSON.stringify(lastResult.value));
@@ -251,13 +253,19 @@ export function showKey(on: boolean) { keyOpen.value = on; write(KEY, on ? 'open
 
 export function resume() {
   visited = [];
+  morning = null;
+  toShow = [];
+  path.value = [];
+  target.value = review.value = fought.value = thrown.value = trouble.value = null;
+  rolling.value = false;
   const text = read(SAVE);
   if (!text) return;
   try {
-    const save = JSON.parse(text) as Save;
-    if (SAME_RULES.includes(save.version)) save.version = ENGINE_VERSION;
+    const save = JSON.parse(text) as Save & { standing?: string }, older = save.version !== ENGINE_VERSION && !SAME_RULES.includes(save.version) && !!save.standing;
+    if (older || SAME_RULES.includes(save.version)) save.version = ENGINE_VERSION;
     const g = Game.load({ ...save, answers: Array.isArray(save.answers) ? [] : save.answers }, playGame);
-    for (const a of save.answers) { note(g); g.answer(g.promptNo, a); }
+    try { for (const a of save.answers) { note(g); g.answer(g.promptNo, a); } } catch (e) { throw older ? new SaveVersionError('The rules have changed.', { cause: e }) : e; }
+    if (older && standing(g) !== save.standing) throw new SaveVersionError('The rules have changed.');
     note(g);
     game.value = g;
     happened.value = g.state.log.slice(-3);
@@ -270,6 +278,9 @@ export function resume() {
     };
   }
 }
+
+/** The game was played on in another tab: this one follows, or it would overwrite that with an older game. */
+addEventListener('storage', e => { if (e.key === SAVE && e.newValue) resume(); });
 
 export function download(text: string) {
   const a = document.createElement('a');
