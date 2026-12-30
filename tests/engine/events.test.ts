@@ -112,6 +112,10 @@ describe('e007 elf', () => {
 
 describe('e008 halfling', () => {
   test('pass by', () => expect(ev('e008', [], ['pass']).value).toBe('done'));
+  test('whatever comes of the talk, he wanders off, and takes no money for it', () => {
+    const r = ev('e008', [3, 4, 4], ['talk']); // r342: hirelings
+    expect([r.s.party.length, r.s.party[0].gold]).toEqual([1, 10]);
+  });
   test('he slips away after a round on 2 or more', () => {
     const r = ev('e008', [1, 1, 1, 1, 2], ['attack', auto]);
     expect(r.value).toBe('done');
@@ -135,7 +139,7 @@ describe('e018 priest and e022', () => {
     const r = kill([5, 5, 4]); // a leaves on a 5, b stays on a 4
     expect(r.s.effects).toMatchObject([{ type: 'markOfCain' }]);
     expect(r.s.party.map(c => c.id)).toEqual(['prince', 'b']);
-    expect(r.s.spareMounts).toHaveLength(1); // his donkey
+    expect(r.s.spareMounts).toHaveLength(0); // his donkey is not yours (r225)
   });
   test('he can be left alone; monks are by hand', () => {
     expect(ev('e018', [], ['pass']).value).toBe('done');

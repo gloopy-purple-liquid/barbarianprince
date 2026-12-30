@@ -204,8 +204,7 @@ export function* e048(ctx: Ctx): Flow<Outcome> {
   else c = make(ctx, 'Army deserter', 'human', 4, 4, 2, yield* more(5, 'Does he have a horse?'));
   if (!c.love) delete c.love;
   const enc: Encounter = { section: 'e048', foes: [c] };
-  const a = yield* choose(ctx, 'e048', `${c.name} is running from justice, and will join you until you reach a town, castle or temple, or meet constables.`, [{ id: 'join', label: 'Welcome' }, { id: 'fight', label: 'Attack' }, { id: 'pass', label: 'Go your own way' }]);
-  if (a === 'pass') return 'done';
+  const a = yield* choose(ctx, 'e048', `${c.name} is running from justice, and will join you until you reach a town, castle or temple, or meet constables.`, [{ id: 'join', label: 'Welcome' }, { id: 'fight', label: 'Attack' }]);
   if (a === 'fight') return yield* runRef(ctx, 'r300', enc);
   const [j] = join(ctx, [{ ...c, fugitive: true }], c.love ? { type: 'free' } : { type: 'free', leavesAtSettlement: true }, 'e048');
   if (j && who === 'priest') { const n = Math.floor((yield* rollWealth(ctx, 10, 'e048', 'The priest’s wealth, half of it for you')) / 2); yield* gainGold(ctx, n, 'e048'); }

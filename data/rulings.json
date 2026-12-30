@@ -185,8 +185,8 @@
   ],
   "issue": "The booklet does not say what happens to the mounts of enemies you kill.",
   "sources": "r225",
-  "ruling": "You take their mounts along with their wealth.",
-  "why": "You may take what the dead owned.",
+  "ruling": "You do not get them. You only take their wealth, by a roll on the Treasure Table.",
+  "why": "r225 lets you take the wealth of the dead and names nothing else.",
   "decidedBy": "project"
  },
  {
@@ -373,8 +373,8 @@
   ],
   "issue": "\"The halfling will wander off\" whatever the conversation, but r341 and r342 can make him join.",
   "sources": "e008, r341, r342",
-  "ruling": "If the reference makes him join, he joins. Otherwise he wanders off.",
-  "why": "You may have paid him; the reference is the more specific result.",
+  "ruling": "He wanders off all the same. You do not pay him anything.",
+  "why": "The booklet says \"regardless of the outcome of the conversation\".",
   "decidedBy": "project"
  },
  {
@@ -518,10 +518,10 @@
   "sections": [
    "r227"
   ],
-  "issue": "A trap is sprung. Who is close enough to be hurt?",
-  "sources": "r227",
-  "ruling": "The Prince opens every chest alone, so traps strike him.",
-  "why": "The Prince does the opening, by his wit & wiles.",
+  "issue": "Someone else opens a chest and the trap kills them. Who gets the contents?",
+  "sources": "r225, r227",
+  "ruling": "You do. Otherwise whoever opened it keeps everything inside.",
+  "why": "r227 gives the contents to whoever opens it, and r225 lets you recover the wealth of a follower who dies.",
   "decidedBy": "project"
  },
  {
@@ -607,17 +607,6 @@
   "sources": "e049",
   "ruling": "Combat skill 2, endurance 3.",
   "why": "They only matter if a talk with him turns into a fight, or he joins you.",
-  "decidedBy": "project"
- },
- {
-  "id": "fugitive",
-  "sections": [
-   "e048"
-  ],
-  "issue": "Must you take the fugitive along?",
-  "sources": "e048",
-  "ruling": "No. You can take them in, attack them, or send them on their way.",
-  "why": "The text says they “will join”, but no other event forces a follower on you.",
   "decidedBy": "project"
  },
  {

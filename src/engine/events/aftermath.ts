@@ -86,10 +86,12 @@ export function* nightfall(ctx: Ctx): Flow {
     dying.data = ids;
     if (!ids.length) s.effects = s.effects.filter(e => e !== dying);
   }
-  const plague = s.effects.find(e => e.type === 'r227');
-  if (plague) {
-    yield* wound(ctx, 'prince', plague.data as number, 'r227');
-    if (yield* atLeast(ctx, 'r227', 4, 'Do you recover from the plague dust?')) { s.effects = s.effects.filter(e => e !== plague); say(ctx, 'r227', 'You recover.'); }
+  for (const plague of s.effects.filter(e => e.type === 'r227')) {
+    const { by, k } = plague.data as { by: string; k: number }, end = () => { s.effects = s.effects.filter(e => e !== plague); };
+    if (find(s, by)) yield* wound(ctx, by, k, 'r227');
+    const c = find(s, by);
+    if (!c) { end(); continue; }
+    if (yield* atLeast(ctx, 'r227', 4, by === 'prince' ? 'Do you recover from the plague dust?' : `Does ${c.name} recover from the plague dust?`)) { end(); say(ctx, 'r227', by === 'prince' ? 'You recover.' : `${c.name} recovers.`); }
   }
   if (s.effects.some(e => e.type === 'falcon' && e.untilDay === s.day)) {
     s.effects = s.effects.filter(e => e.type !== 'falcon');

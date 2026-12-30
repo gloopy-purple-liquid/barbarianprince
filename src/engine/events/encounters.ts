@@ -91,7 +91,9 @@ export function* e007(ctx: Ctx): Flow<Outcome> {
 }
 
 export function* e008(ctx: Ctx): Flow<Outcome> {
-  const { s } = ctx, foes = [make(ctx, 'Halfling', 'halfling', 3, 6, 4)], enc: Encounter = { section: 'e008', foes };
+  const { s } = ctx, foes = [make(ctx, 'Halfling', 'halfling', 3, 6, 4)];
+  // "Regardless of the outcome of the conversation, the halfling will wander off."
+  const enc: Encounter = { section: 'e008', foes, *instead(ctx) { say(ctx, 'e008', 'He likes the idea, but wanders off all the same.'); return 'done'; } };
   const a = yield* choose(ctx, 'e008', 'You meet a halfling.', [{ id: 'attack', label: 'Attack him' }, { id: 'talk', label: 'Talk with him' }, { id: 'pass', label: 'Pass by' }]);
   if (a === 'pass') return 'done';
   if (a === 'attack') return yield* battle(ctx, { ...enc, fightOptions: { *afterRound(ctx, alive) {

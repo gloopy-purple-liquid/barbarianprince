@@ -28,7 +28,7 @@ Where the booklet is unclear or contradicts itself, `data/rulings.json` records 
 | win-500 | You win the moment you are north of the Tragoth with 500 gold (your decision) |
 | enemy-choice | You choose who each enemy strikes when your side is larger |
 | rout-loot | After a rout you still loot the dead |
-| dead-mounts | You take the mounts of enemies you kill |
+| dead-mounts | You do not take the mounts of enemies you kill |
 | e007-bomb | An elf magician who surprises you can kill the Prince outright with his gas bomb |
 | both-down | A fight where everyone is unconscious simply ends |
 

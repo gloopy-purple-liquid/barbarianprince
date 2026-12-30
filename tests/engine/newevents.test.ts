@@ -315,3 +315,21 @@ test('comings and goings are marked in the journey', () => {
   expect(w.s.log.find(l => l.text === 'Magician joins your party.')?.people).toBe(true);
   expect(w.s.log.filter(l => l.people)).toHaveLength(1);
 });
+
+describe('a trap lock (r227)', () => {
+  test('someone else may open the chest: they take the wounds and keep what is inside', () => {
+    const r = ev('e039', [3, 2, 1, 1, 2, 4], ['yes', 'pal'], s => { s.party.push(mk({ id: 'pal' })); });
+    const pal = r.s.party[1];
+    expect([r.prince.wounds, pal.wounds]).toEqual([0, 1]);
+    expect(pal.gold).toBeGreaterThan(0);
+    expect([r.prince.gold, r.s.possessions.length]).toEqual([10, 0]);
+    expect(pal.items).toHaveLength(1);
+  });
+  test('alone, nobody asks who opens it', () => {
+    expect(ev('e039', [1, 6], ['yes']).prompts.filter(p => p.kind === 'choose')).toHaveLength(1);
+  });
+});
+test('e048: you take the fugitive in or you fight, as the booklet says', () => {
+  const p = ev('e048', [6, 4], ['join']).prompts.find(p => p.kind === 'choose') as { options: { id: string }[] };
+  expect(p.options.map(o => o.id)).toEqual(['join', 'fight']);
+});

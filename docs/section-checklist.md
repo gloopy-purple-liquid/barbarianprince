@@ -53,7 +53,7 @@ Read against the booklet text beside the code on 2026-12-29. Every event plays b
 | e045 | Arch of Travel | automated |  |
 | e046 | Gateway to Darkness | automated |  |
 | e047 | Mirror of Reversal | automated | mirror |
-| e048 | Fugitive | automated | fugitive |
+| e048 | Fugitive | automated |  |
 | e049 | Travelling Minstrel | automated | e341, minstrel |
 | e050 | Local Constabulary | automated | attack-attacked |
 | e051 | Bandits | automated |  |
