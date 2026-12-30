@@ -7,7 +7,7 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 const here = new URL('./', import.meta.url), glsl = name => readFileSync(new URL(name + '.glsl', here), 'utf8');
 /** The size in pixels, how much of the model's world fits in the height, where to look, and from which side. */
 const SHOTS = {
-  prince: { model: 'prince', w: 440, h: 480, scale: 2.5, look: [-.02, .98, 0], yaw: -.12, pitch: .46 },
+  prince: { model: 'prince', w: 480, h: 480, scale: 2.5, look: [-.08, 1, 0], yaw: -.08, pitch: .38 },
   'caravan-right': { model: 'caravan', w: 640, h: 440, scale: 2.05, look: [.2, .52, 0], yaw: -.3, pitch: .52 },
   'caravan-left': { model: 'caravan', w: 640, h: 440, scale: 2.05, look: [.2, .52, 0], yaw: Math.PI + .3, pitch: .52 },
   // A row for each face: one whole turn in 16 steps, which begins and ends with that face up.

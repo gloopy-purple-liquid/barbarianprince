@@ -18,7 +18,7 @@ void main() {
   for (int i = 0; i < 420; i++) { vec2 h = map(eye + rd * t); if (h.x < .0006) { m = h.y; break; } t += h.x * .55; if (t > 20.) break; }
   if (m < 0.) { // The table: only the shadow that falls on it.
     float g = -eye.y / rd.y; vec3 p = eye + rd * g; float s = shade(p + vec3(0, .002, 0), l), a = 1. - clamp(map(p + vec3(0, .06, 0)).x / .16, 0., 1.);
-    color = vec4(0, 0, 0, clamp((1. - s) * .5 + a * .3, 0., .72) * smoothstep(.5, .42, abs(uv.x) / scale / size.x * size.y) * smoothstep(.5, .45, abs(uv.y) / scale)); return;
+    color = vec4(0, 0, 0, clamp((1. - s) * .5 + a * .3, 0., .72) * smoothstep(.5, .32, abs(uv.x) / scale / size.x * size.y) * smoothstep(.5, .45, abs(uv.y) / scale)); return;
   }
   vec3 p = eye + rd * t, n = normal(p); Paint q = paint(m, p, n);
   float ao = nook(p, n), sun = max(dot(n, l), 0.) * shade(p + n * .004, l), edge = clamp((map(p + n * .02).x - map(p - n * .02).x) * 25. - .9, 0., 1.);

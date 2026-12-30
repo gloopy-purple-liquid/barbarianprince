@@ -2,7 +2,7 @@
 
 Barbarian Prince is copyright © 1981 Heritage USA. Reaper Miniatures is the current copyright holder. Game design by Arnold Hendrick; map, rule illustrations and graphics by Cynthia Sims Millan; cover painting by Frank Cirocco; figure design by Max Carr.
 
-The files in this folder were downloaded from the Dwarfstar site (https://dwarfstar.brainiac.com/), where they are offered under the statement below. The retyped booklets were provided to that site by David Bate. The photo of the 1981 travel sheet comes from the "Improved Travel Table" PDF by jumbit (2010).
+The files in this folder were downloaded from the Dwarfstar site (https://dwarfstar.brainiac.com/), where they are offered under the statement below. The retyped booklets were provided to that site by David Bate. The scan of the box front comes from the same site. The photo of the 1981 travel sheet comes from the "Improved Travel Table" PDF by jumbit (2010).
 
 ## PERMISSION TO DISTRIBUTE FREE DIGITIZED COPIES OF DWARFSTAR GAMES
 
