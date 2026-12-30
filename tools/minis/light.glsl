@@ -14,8 +14,14 @@ void main() {
   // Nearly parallel, as through a long lens.
   vec3 eye = look - f * 14., rd = normalize(f * 14. + r * uv.x + u * uv.y), l = normalize(vec3(-.55, .95, .5));
   l = normalize(r * -.62 + vec3(0, 1.05, 0) + normalize(vec3(-f.x, 0, -f.z)) * .5);
+#ifdef GRIM
+  l = normalize(r * -.85 + vec3(0, .8, 0) + normalize(vec3(-f.x, 0, -f.z)) * .42); // one torch, high to the side
+#endif
   float t = 9., m = -1.;
   for (int i = 0; i < 420; i++) { vec2 h = map(eye + rd * t); if (h.x < .0006) { m = h.y; break; } t += h.x * .55; if (t > 20.) break; }
+#ifdef GRIM
+  if (m < 0.) { color = vec4(0); return; }
+#endif
   if (m < 0.) { // The table: only the shadow that falls on it.
     float g = -eye.y / rd.y; vec3 p = eye + rd * g; float s = shade(p + vec3(0, .002, 0), l), a = 1. - clamp(map(p + vec3(0, .06, 0)).x / .16, 0., 1.);
     color = vec4(0, 0, 0, clamp((1. - s) * .53 + a * .3 - .035, 0., .72) * smoothstep(.5, .32, abs(uv.x) / scale / size.x * size.y) * smoothstep(.5, .45, abs(uv.y) / scale)); return;
@@ -27,6 +33,9 @@ void main() {
   c *= mix(vec3(.3, .24, .24), vec3(1), smoothstep(.1, .75, ao));
   c = mix(c, min(c * 1.45 + .05, 1.), smoothstep(.75, 1., ao) * .35);
   vec3 sky = mix(vec3(.26, .22, .2), vec3(.46, .5, .58), n.y * .5 + .5), back = vec3(.25) * max(dot(n, normalize(vec3(-l.x, .3, -l.z))), 0.);
+#ifdef GRIM
+  sky *= vec3(.62, .5, .5); back = vec3(.5, .06, .03) * pow(max(dot(n, normalize(r * .9 + vec3(0, .1, 0) + f * .35)), 0.), 1.5);
+#endif
   vec3 lit = c * (sky * (.35 + .65 * ao) + back * ao + vec3(1.32, 1.24, 1.1) * sun);
   float spec = pow(max(dot(n, h), 0.), mix(18., 90., q.gloss)) * (.12 + q.gloss) * sun;
   vec3 shiny = c * ((room(reflect(rd, n)) * 1.25 + .12) * (.3 + .7 * ao) + sun * .6) + spec * 1.6;

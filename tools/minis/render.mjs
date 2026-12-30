@@ -28,7 +28,7 @@ for (const [name, kind] of Object.entries(BEASTS)) {
   SHOTS[name] = { ...view, yaw: Math.PI - .75 };
   if (['griffon', 'eagle'].includes(name)) SHOTS[name + '-friend'] = { ...view, yaw: .75 };
 }
-SHOTS.skull = { model: 'skull', w: 720, h: 720, scale: 2.2, look: [0, .82, 0], yaw: .28, pitch: .04 };
+SHOTS.skull = { model: 'skull', w: 960, h: 1080, scale: 1.92, look: [0, .87, 0], yaw: .42, pitch: .02 };
 SHOTS['prince-friend'] = { ...stage, model: 'prince', yaw: -.55 };
 const [only, big] = process.argv.slice(2);
 const browser = await chromium.launch({ args: ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist'] });
