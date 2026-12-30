@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { allHexes, hexCenter, hexInfo, hexPolygon } from '../engine/board.ts';
 import type { HexId } from '../engine/types.ts';
+import { caravan } from './opening.ts';
 import { act, now, target } from './store.ts';
 
 const W = 2720, H = 3259, NEAR = 1100;
@@ -20,6 +21,8 @@ export function MapView() {
   const [view, setView] = useState<View>({ x: 0, y: 0, w: NEAR });
   const [hover, setHover] = useState<HexId | null>(null);
   const drag = useRef<{ x: number; y: number; view: View; moved: boolean } | null>(null);
+  /** Until the caravan stops you are nowhere yet, so the whole map is shown. */
+  const arrived = caravan(state) !== undefined;
   /** The hex last clicked at this prompt. Keyboard focus also marks a hex, but only a click counts here. */
   const clicked = useRef('');
   const legal = prompt.kind === 'hex' && !review ? prompt.hexes : [];
@@ -36,7 +39,8 @@ export function MapView() {
     return clamp({ w, x: view.x + p.x * k * (view.w - w), y: view.y + p.y * k * (view.w - w) });
   });
   // Back to the Prince when he moves, and when it is time to choose where to go.
-  useEffect(() => { centre(state.hex); }, [state.hex, prompt.kind === 'hex']);
+  useEffect(() => { if (arrived) centre(state.hex); }, [state.hex, prompt.kind === 'hex']);
+  useEffect(() => { arrived ? centre(state.hex, NEAR) : setView(clamp({ x: 0, y: 0, w: W })); }, [arrived]);
   useEffect(() => {
     const el = box.current!;
     const wheel = (e: WheelEvent) => { e.preventDefault(); const r = el.getBoundingClientRect(); zoom(wheelZoom(e), { x: e.clientX - r.left, y: e.clientY - r.top }); };
@@ -80,18 +84,18 @@ export function MapView() {
               } : {})}><title>{hexTitle(s.id)}</title></polygon>
           );
         })}
-        <g class="token" data-testid="token" data-hex={state.hex} transform={`translate(${tx} ${ty + 14})`} aria-label={`You are in ${hexTitle(state.hex)}`}>
+        {arrived && <g class="token" data-testid="token" data-hex={state.hex} transform={`translate(${tx} ${ty + 14})`} aria-label={`You are in ${hexTitle(state.hex)}`}>
           <path d="M-30 -30 H30 V6 C30 28 12 40 0 48 C-12 40 -30 28 -30 6 Z" />
           <path class="sword" d="M0 -22 V30 M-13 -8 H13" />
-        </g>
+        </g>}
       </svg>
       <div class="map-info" data-testid="hex-info">
-        {shown ? <>{hexTitle(shown)}{info && <strong> {info.lost === null ? 'Road: you cannot get lost' : `Lost ${info.lost}+`}, Event {info.event}+</strong>}</> : `You are in ${hexTitle(state.hex)}`}
+        {shown ? <>{hexTitle(shown)}{info && <strong> {info.lost === null ? 'Road: you cannot get lost' : `Lost ${info.lost}+`}, Event {info.event}+</strong>}</> : arrived ? `You are in ${hexTitle(state.hex)}` : 'The caravan has not stopped yet'}
       </div>
       <div class="map-tools">
         <button onClick={() => zoom(1 / 1.3)} aria-label="Zoom in">+</button>
         <button onClick={() => zoom(1.3)} aria-label="Zoom out">−</button>
-        <button onClick={() => centre(state.hex, NEAR)}>Find me</button>
+        <button disabled={!arrived} onClick={() => centre(state.hex, NEAR)}>Find me</button>
       </div>
     </section>
   );

@@ -95,6 +95,8 @@ export function act(promptNo: number, a: Answer, event?: Event) {
     if (p.kind === 'roll' && e?.roll) thrown.value = e.roll.dice;
     const at = p.kind === 'roll' && g.prompt.sectionId !== p.sectionId && e?.roll ? spot(e.section, e.text, hex, e.roll.total) : null;
     if (at) review.value = { section: p.sectionId, spot: at };
+    // The caravan stops: time to look at the map and read on.
+    if (p.kind === 'roll' && p.sectionId === 'e001') review.value = { section: 'e001', spot: null, ...(e.roll!.total === 3 ? { note: 'The booklet says 0801, but the map draws the ruins in 0901. You are at the ruins.' } : {}) };
   } catch (e) { failed(e); }
 }
 

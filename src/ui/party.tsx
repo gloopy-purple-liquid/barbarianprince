@@ -3,6 +3,7 @@ import { allMounts, capacity, effectiveSkill, isSerious, isUnconscious, load, mo
 import { itemName, sections } from '../engine/sections.ts';
 import type { Character } from '../engine/types.ts';
 import { now, reading } from './store.ts';
+import { caravan } from './opening.ts';
 
 export const calendar = (day: number) => `Week ${Math.ceil(day / 7)}, day ${((day - 1) % 7) + 1}`;
 
@@ -23,7 +24,7 @@ export function Status() {
       <div><dt>Party</dt><dd>{s.party.length}</dd></div>
       <div><dt>Mounts</dt><dd>{allMounts(s).length}</dd></div>
       <div class={over ? 'warn' : ''}><dt>Loads</dt><dd>{load(s)} of {capacity(s)}{over && ' (too many)'}</dd></div>
-      <div><dt>Hex</dt><dd>{s.hex} {hexInfo(s.hex).name ?? hexInfo(s.hex).terrain}</dd></div>
+      {caravan(s) !== undefined && <div><dt>Hex</dt><dd>{s.hex} {hexInfo(s.hex).name ?? hexInfo(s.hex).terrain}</dd></div>}
     </dl>
   );
 }

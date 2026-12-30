@@ -55,7 +55,7 @@ th, td { text-align: left; vertical-align: top; padding: .22em .5em .22em 0; bor
 caption { text-align: left; font-weight: bold; }
 tr.rolled { background: var(--pale); font-weight: bold; }
 tr.aim { outline: 2px solid var(--purple); outline-offset: -2px; }
-td.hit, tr.rolled { animation: glow 1.1s ease-out 2; }
+td.hit, tr.rolled, mark { animation: glow 1.1s ease-out 2; }
 @keyframes glow { 0%, 100% { box-shadow: 0 0 0 0 transparent; } 40% { box-shadow: 0 0 14px 5px #a779d6; } }
 .dice { display: flex; gap: .5em; }
 .dice svg { width: 2.8rem; height: 2.8rem; } .dice rect { fill: #fff; stroke: var(--ink); stroke-width: 2; } .dice circle { fill: var(--ink); }
@@ -65,8 +65,9 @@ td.hit, tr.rolled { animation: glow 1.1s ease-out 2; }
 .prompt.waiting > .dice, .prompt.waiting > .happened { visibility: hidden; }
 td:first-child, th:first-child { padding-left: .4em; }
 .buttons.throw { align-items: center; }
-@media (prefers-reduced-motion: reduce) { td.hit, tr.rolled { animation: none; } }
-td.hit { background: var(--purple); color: #fff; } td.hit .ref { color: #fff; }
+@media (prefers-reduced-motion: reduce) { td.hit, tr.rolled, mark { animation: none; } }
+mark { padding: .05em .25em; }
+td.hit, mark { background: var(--purple); color: #fff; } td.hit .ref { color: #fff; }
 article .notes summary { font-size: .85rem; color: #555; cursor: pointer; }
 aside { border-left: 4px solid var(--purple); padding-left: .8em; margin: .8em 0; font-size: .9rem; }
 .log { list-style: none; margin: 0; padding: 0; font-size: .9rem; } .log li { margin: .25em 0; }

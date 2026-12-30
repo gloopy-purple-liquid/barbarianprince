@@ -3,6 +3,7 @@ import { useEffect, useRef } from 'preact/hooks';
 import { sections } from '../engine/sections.ts';
 import { spot } from './lookup.ts';
 import { notesFor } from './notes.ts';
+import { caravan, choices, paragraphsTold } from './opening.ts';
 import { happened, now, reading } from './store.ts';
 
 /** Text with its section numbers turned into links. */
@@ -25,6 +26,7 @@ export function Booklet() {
   const rolled = happened.value.findLast(l => l.section === id && l.roll);
   const landed = review?.section === id ? review.spot : rolled ? spot(id, rolled.text, state.hex, rolled.roll!.total) : null;
   const aim = !review && prompt.kind === 'roll' && prompt.sectionId === id ? spot(id, prompt.purpose, state.hex) : null;
+  const told = id === 'e001' ? s.body.slice(0, paragraphsTold(state, prompt)) : s.body, landing = id === 'e001' ? caravan(state) : undefined;
   const notes = notesFor(id);
   let tables = 0;
   // Long tables: bring the marked row into view.
@@ -42,7 +44,8 @@ export function Booklet() {
           : trail.length > 1 && trail.map((t, i) => <>{i > 0 && ' › '}<button class="ref" aria-current={t === main ? 'page' : undefined} onClick={() => { reading.value = t === main ? null : t; }}>{t}</button></>)}
       </nav>
       <h2><span class="no">{id}</span> {s.title}</h2>
-      {s.body.map(b => {
+      {told.map((b, i) => {
+        if ('p' in b && i === 1 && landing) return <p>{choices(b.p, landing).map(c => (c.chosen ? <mark>{c.text}</mark> : c.text))}</p>;
         if ('p' in b) return <p><Linked text={b.p} /></p>;
         const n = tables++, hit = landed?.table === n ? landed : null, next = aim?.table === n ? aim.row : undefined;
         const mark = <span aria-label="Rolled">▸ </span>;
@@ -60,7 +63,7 @@ export function Booklet() {
         );
       })}
       {s.erratum && <aside><strong>Official correction.</strong> <Linked text={s.erratum} /></aside>}
-      {notes.length > 0 && <details class="notes" key={id}><summary>{notes.length} note{notes.length === 1 ? '' : 's'} on unclear rules</summary>
+      {notes.length > 0 && told.length === s.body.length && <details class="notes" key={id}><summary>{notes.length} note{notes.length === 1 ? '' : 's'} on unclear rules</summary>
         {notes.map(n => <aside><Linked text={n.issue} /> <strong>In this game:</strong> <Linked text={n.ruling} /></aside>)}</details>}
     </article>
   );

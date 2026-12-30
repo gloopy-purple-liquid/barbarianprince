@@ -8,7 +8,7 @@ const start = async (page: Page, seed = 1) => {
 /** Click through dice until the first morning. */
 const toMorning = async (page: Page) => {
   // Wit & wiles, the purse (read off a table, so it waits), and the starting place.
-  for (const name of [/^Roll/, /^Roll/, 'Go on', /^Roll/]) await page.getByRole('button', { name }).click();
+  for (const name of [/^Roll/, /^Roll/, 'Go on', /^Roll/, 'Go on']) await page.getByRole('button', { name }).click();
   await expect(page.getByText('What will you do today?')).toBeVisible();
 };
 const logLines = async (page: Page) => {
@@ -105,8 +105,8 @@ test('the last game sets the wit & wiles on offer', async ({ page }) => {
 const mapView = (page: Page) => page.locator('.map svg').evaluate(e => { const [x, y, w, h] = e.getAttribute('viewBox')!.split(' ').map(Number); return { x, y, w, h }; });
 
 test('a trackpad swipe zooms the map gently', async ({ page }) => {
-  await page.goto('/?seed=1');
-  await page.getByRole('button', { name: 'New game' }).click();
+  await start(page);
+  await toMorning(page);
   const before = (await mapView(page)).w;
   await page.locator('.map svg').hover();
   for (let i = 0; i < 20; i++) await page.mouse.wheel(0, 8);
@@ -116,8 +116,8 @@ test('a trackpad swipe zooms the map gently', async ({ page }) => {
 });
 
 test('Find me brings back both the place and the zoom', async ({ page }) => {
-  await page.goto('/?seed=1');
-  await page.getByRole('button', { name: 'New game' }).click();
+  await start(page);
+  await toMorning(page);
   await page.locator('.map svg').hover();
   for (let i = 0; i < 12; i++) await page.mouse.wheel(0, 100);
   await expect.poll(async () => (await mapView(page)).w).toBeGreaterThan(1800);
@@ -131,7 +131,7 @@ test('notes on unclear rules are folded away, and misprints are left out', async
   await expect(page.locator('.title')).toContainText('You win the moment you are north of the Tragoth River with 500 gold of your own.');
   await page.getByRole('button', { name: 'New game' }).click();
   await page.getByRole('button', { name: 'Go on' }).click();
-  await page.locator('.trail').getByRole('button', { name: 'e001' }).click();
+  for (const name of [/^Roll/, /^Roll/, 'Go on', /^Roll/]) await page.getByRole('button', { name }).click();
   const notes = page.locator('article details');
   await expect(notes.locator('summary')).toHaveText('1 note on unclear rules');
   await expect(notes.locator('aside')).toBeHidden();
@@ -203,4 +203,25 @@ test('the opening follows the booklet: e001, then your character, then back to e
   await expect(title).toContainText('e001');
   await expect(panel).toContainText(/You are Cal Arath: combat skill 8, endurance 9, wit & wiles [2-6], \d+ gold\./);
   await expect(panel).toContainText('Where does the caravan take you?');
+});
+
+test('the caravan roll waits, shows where you land, and only then tells the rest', async ({ page }) => {
+  await page.goto('/?seed=1');
+  await page.getByRole('button', { name: 'New game' }).click();
+  const story = page.locator('article');
+  await expect(story).toContainText('Evil events have overtaken');
+  await expect(story).not.toContainText('your loyal body servant Ogab');
+  await expect(page.getByTestId('token')).toHaveCount(0);
+  for (const name of ['Go on', /^Roll/, /^Roll/, 'Go on']) await page.getByRole('button', { name }).click();
+  await expect(story).toContainText('your loyal body servant Ogab');
+  await expect(story).not.toContainText('Now, at dawn');
+  await expect(page.getByTestId('token')).toHaveCount(0);
+  await expect(page.getByLabel('Status')).not.toContainText('Hex');
+  await page.getByRole('button', { name: /^Roll/ }).click();
+  const hex = await page.getByTestId('token').getAttribute('data-hex');
+  await expect(story.locator('mark')).toContainText(hex === '0901' ? '0801' : hex!);
+  await expect(page.getByTestId('token')).toBeInViewport();
+  await expect(story).toContainText('Now, at dawn');
+  await page.getByRole('button', { name: 'Go on' }).click();
+  await expect(page.locator('article h2')).toContainText('r203');
 });
