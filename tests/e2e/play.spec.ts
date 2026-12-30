@@ -460,3 +460,21 @@ test('the box stands on the title page, and New game is in view', async ({ page 
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   }
 });
+
+test('the title page can be visited during a game, which waits there', async ({ page }) => {
+  await start(page);
+  await toMorning(page);
+  const hex = await page.getByTestId('token').getAttribute('data-hex');
+  await page.getByRole('button', { name: 'Restart' }).click();
+  await page.getByRole('button', { name: 'Title page' }).click();
+  await expect(page.getByAltText(/The box of Barbarian Prince/)).toBeVisible();
+  await expect(page.getByRole('button', { name: 'New game' })).toBeInViewport();
+  await page.getByRole('button', { name: 'Continue your game' }).click();
+  await expect(page.getByText('What will you do today?')).toBeVisible();
+  await expect(page.getByTestId('token')).toHaveAttribute('data-hex', hex!);
+  await expect(page.getByTestId('token')).toBeInViewport();
+  await page.getByRole('button', { name: 'Restart' }).click();
+  await page.getByRole('button', { name: 'Title page' }).click();
+  await page.getByRole('button', { name: 'New game' }).click();
+  await expect(page.locator('article')).toContainText('Evil events have overtaken');
+});

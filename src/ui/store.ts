@@ -1,5 +1,5 @@
 import { clatter } from './sound.ts';
-import { computed, signal } from '@preact/signals';
+import { computed, signal, effect } from '@preact/signals';
 import { playGame } from '../engine/day.ts';
 import { ENGINE_VERSION, EngineError, Game, SaveVersionError, type Save, type StartOptions } from '../engine/game.ts';
 import type { Answer, GameState, LogEntry, Prompt } from '../engine/types.ts';
@@ -18,6 +18,8 @@ const write = (key: string, value: string) => { try { localStorage.setItem(key, 
 export const game = signal<Game | null>(null);
 /** Goes up with every answer: the game object itself changes in place. */
 export const turn = signal(0);
+/** The player went back to the title page. The game waits. */
+export const atTitle = signal(false);
 export const trouble = signal<{ message: string; save: string } | null>(null);
 export const autoRoll = signal(read(AUTO) !== 'off');
 export const sound = signal(read(SOUND) !== 'off');
@@ -117,6 +119,7 @@ export function newGame(opts: StartOptions = {}) {
   const asked = new URLSearchParams(location.search).get('seed');
   const seed = asked !== null && /^\d+$/.test(asked) ? +asked : crypto.getRandomValues(new Uint32Array(1))[0];
   trouble.value = null;
+  atTitle.value = false;
   morning = null;
   visited = [];
   try {
@@ -202,7 +205,16 @@ export function throwDice(promptNo: number, event: Event) {
   setTimeout(() => { rolling.value = false; if (game.value === g) act(promptNo, null); }, 700);
 }
 
-export function goOn(event: Event) { if (tooSoon(event)) return; review.value = toShow.shift() ?? null; thrown.value = null; }
+const turnPage = () => { review.value = toShow.shift() ?? null; thrown.value = null; };
+export function goOn(event: Event) { if (!tooSoon(event)) turnPage(); }
+/** The roll sends you to another section, and there is nothing more to read here: after a look at the result, the page turns by itself. */
+export const turning = computed(() => (leadsOn.value && !now.value!.review!.note ? leadsOn.value : null));
+effect(() => {
+  // It waits while the player is reading something else.
+  if (!turning.value || reading.value || atTitle.value) return;
+  const t = setTimeout(turnPage, 1600);
+  return () => clearTimeout(t);
+});
 
 /** Back to r203, by replaying the game up to the choice. */
 export function takeBack() {

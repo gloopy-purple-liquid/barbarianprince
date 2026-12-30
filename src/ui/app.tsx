@@ -7,7 +7,7 @@ import { Journey } from './log.tsx';
 import { MapView } from './map.tsx';
 import { PartySheet, Status } from './party.tsx';
 import { PromptPanel } from './prompt.tsx';
-import { autoRoll, cannotSave, download, game, lastResult, newGame, now, path, reading, resume, setAutoRoll, setSound, sound, trouble } from './store.ts';
+import { atTitle, autoRoll, cannotSave, download, game, lastResult, newGame, now, path, reading, resume, setAutoRoll, setSound, sound, trouble } from './store.ts';
 import './style.css';
 
 /** r202: a returning player may adjust wit & wiles by the last result. */
@@ -40,7 +40,7 @@ function Table() {
           <label class="check sound"><input type="checkbox" checked={sound.value} onChange={e => setSound(e.currentTarget.checked)} />Sound</label>
           <button class="quiet" aria-expanded={asking} onClick={() => setAsking(!asking)}>Restart</button>
         </div>
-        {asking && <div class="restart"><p>This ends your current game.</p><NewGame /><button onClick={() => setAsking(false)}>Keep playing</button></div>}
+        {asking && <div class="restart"><p>This ends your current game.</p><NewGame /><div class="buttons"><button onClick={() => setAsking(false)}>Keep playing</button><button onClick={() => { atTitle.value = true; }}>Title page</button></div><p class="mods">The title page keeps your game.</p></div>}
         <div class="page" role="tabpanel" tabIndex={0} aria-label={tab} key={tab + (reading.value ?? now.value!.promptNo) + (now.value!.review ? 'review' : '')}>
           {tab === 'Booklet' ? <Booklet /> : tab === 'Party' ? <PartySheet /> : tab === 'Journey' ? <Journey /> : <Help />}
         </div>
@@ -62,6 +62,7 @@ function Title() {
         <h1>Barbarian<br />Prince</h1>
         <p>A solo adventure from 1981. You are Cal Arath, rightful heir to the Northlands. You win the moment you are north of the Tragoth River with 500 gold of your own. You have ten weeks.</p>
         <p>This is the board game as printed, with its map and booklets. The game rolls the dice, keeps the books and finds the right section.</p>
+        {game.value && !game.value.state.result && <div class="continue"><button class="main" onClick={() => { atTitle.value = false; }}>Continue your game</button><p class="mods">A new game ends it.</p></div>}
         {!trouble.value && <NewGame />}
         <details class="first"><summary>New to the game? How to play</summary><Help /></details>
       </div>
@@ -75,8 +76,8 @@ function App() {
     <>
       {t && <div class="trouble" role="alert"><p>{t.message}</p><div class="buttons"><button onClick={() => download(t.save)}>Download save</button><NewGame /></div></div>}
       {cannotSave.value && <p class="trouble" role="status">Your browser does not allow this page to save. The game will be lost when you close it.</p>}
-      {game.value ? <Table /> : <Title />}
-      <footer class={game.value ? 'playing' : ''}>
+      {game.value && !atTitle.value ? <Table /> : <Title />}
+      <footer class={game.value && !atTitle.value ? 'playing' : ''}>
         <details><summary>Barbarian Prince © 1981 Heritage USA, now Reaper Miniatures. Shared free of charge under their permission notice.</summary><pre>{notice}</pre></details>
       </footer>
     </>
