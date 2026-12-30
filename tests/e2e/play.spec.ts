@@ -385,12 +385,12 @@ test('gold hidden in a cache is marked on the map', async ({ page }) => {
   await page.waitForTimeout(350); // quicker than that counts as a double click
   await page.getByRole('button', { name: 'OK' }).click();
   const mark = page.getByTestId('mark');
-  await expect(mark).toHaveAttribute('data-sign', 'cache');
+  await expect(mark).toHaveAttribute('data-pieces', 'chest');
   await expect(mark).toHaveAttribute('data-hex', hex!);
   await expect(mark.locator('image')).toHaveAttribute('href', 'minis/chest.webp');
   await expect(page.getByTestId('hex-info')).toContainText(/your cache: \d+ gold/);
-  // The sign lies wholly inside its own hex.
-  const inside = await mark.evaluate(m => { const box = (e: Element) => e.getBoundingClientRect(), h = box(m.querySelector('polygon')!), c = box(m.querySelector('image')!); return c.left >= h.left && c.right <= h.right && c.top >= h.top && c.bottom <= h.bottom; });
+  // The chest stands in its own hex, beside the Prince.
+  const inside = await mark.evaluate(m => { const box = (e: Element) => e.getBoundingClientRect(), c = box(m.querySelector('image')!), x = c.left + c.width / 2, y = c.top + c.height / 2; return [...document.querySelectorAll('.map polygon')].filter(p => { const h = box(p); return x > h.left && x < h.right && y > h.top && y < h.bottom; }).some(p => p.textContent!.startsWith(m.getAttribute('data-hex')!)); });
   expect(inside).toBe(true);
 });
 

@@ -176,6 +176,26 @@ test('the last blow is seen before the skull, and a new game sends it away', asy
   await expect(page.getByRole('img', { name: 'A skull' })).toHaveCount(0);
 });
 
+test('the raft lies on the map at the river, and in the key', async ({ page }) => {
+  // Raftsmen are met by chance, so this plays at random until some are hired.
+  let save: Save | null = null;
+  for (let seed = 1; seed < 9000 && !save; seed++) {
+    const g = Game.start(seed, {}, playGame);
+    for (let n = 0, r = seed; n < 60 && g.prompt.kind !== 'over' && !save; n++) {
+      const p = g.prompt, free = p.kind === 'choose' ? p.options.filter(o => !o.disabled) : [];
+      r = (r * 1103515245 + 12345) % 2147483648;
+      if (g.state.raft && p.kind === 'choose') save = g.save();
+      else g.answer(g.promptNo, p.kind === 'choose' ? free[(r >> 8) % free.length].id : p.kind === 'hex' ? p.hexes[(r >> 8) % p.hexes.length].id : p.kind === 'amount' ? p.min : p.kind === 'match' ? p.suggested : p.kind === 'manual' ? {} : null);
+    }
+  }
+  await open(page, save!);
+  const raft = page.getByTestId('raft');
+  await expect(raft.locator('image')).toHaveAttribute('href', 'minis/raft.webp');
+  await page.getByRole('button', { name: 'Key', exact: true }).click();
+  await expect(page.getByRole('region', { name: 'Map key' })).toContainText('Your raft');
+  if (process.env.SHOT) await page.locator('.map').screenshot({ path: process.env.SHOT });
+});
+
 test('a double click on OK answers only one number prompt', async ({ page }) => {
   const { save } = find(p => p.kind === 'amount' && p.text.startsWith('Porters'), ['hire', 'travel']);
   await open(page, save);

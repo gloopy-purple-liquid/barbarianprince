@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { allHexes, hexCenter, hexInfo, hexPolygon } from '../engine/board.ts';
 import type { HexId } from '../engine/types.ts';
 import { caravan } from './opening.ts';
-import { marks, type Sign } from './marks.ts';
+import { marks, PIECES, type Piece } from './marks.ts';
 import { act, keyOpen, now, showKey, target } from './store.ts';
 
 const W = 2720, H = 3259, NEAR = 1100;
@@ -11,20 +11,23 @@ export const hexTitle = (h: HexId) => { const { name, terrain, oasis } = hexInfo
 const points = (h: HexId) => hexPolygon(h).map(p => p.map(n => n.toFixed(1)).join(',')).join(' ');
 const shapes = allHexes.map(id => ({ id, points: points(id) }));
 
-const SIGNS: Record<Exclude<Sign, 'cache'>, string> = { clue: 'M-16 -16 L16 16 M16 -16 L-16 16', place: 'M-18 18 V-6 L0 -22 L18 -6 V18 Z', barred: 'M-18 0 A18 18 0 1 1 18 0 A18 18 0 1 1 -18 0 M-13 -13 L13 13' };
-/** What lies on the map: the chest for gold and goods you left, a cardboard counter for the rest. */
-const Piece = ({ sign }: { sign: Sign }) => sign === 'cache' ? <image href="minis/chest.webp" x={-72} y={-76} width={144} height={128} />
-  : <><rect class="under" x={-31} y={-28} width={68} height={68} rx={9} /><rect x={-34} y={-34} width={68} height={68} rx={9} /><path d={SIGNS[sign]} /></>;
+/** How wide each picture is on the map, and how far its middle is above the foot of the model. The tall ones were taken from further away, so that all bases come out alike. */
+const tall = (p: Piece) => ['elf-town', 'elf-castle', 'wizard-tower'].includes(p);
+const shape = (p: Piece) => p === 'chest' ? { w: 116, h: 103, up: 18 } : p === 'raft' ? { w: 104, h: 104, up: 8 } : tall(p) ? { w: 160, h: 160, up: 48 } : { w: 130, h: 130, up: 36 };
+/** A model on the map, with its foot at the origin. */
+const Model = ({ piece }: { piece: Piece }) => { const { w, h, up } = shape(piece); return <image href={`minis/${piece}.webp`} x={-w / 2} y={-h / 2 - up} width={w} height={h} />; };
+/** Where they stand in their hex: in the middle, or together, or behind the Prince. */
+const SPOTS: [number, number, number][][] = [[[0, 14, 1]], [[-34, 2, .72], [32, 24, .72]], [[-38, -4, .6], [38, -4, .6], [0, 32, .6]]];
+const BEHIND: [number, number, number][] = [[-46, -4, .62], [46, -8, .62], [-46, 40, .5]];
 /** The key printed at the edge of the map, cut into pieces: where each picture is in map.webp, and what it means. */
 const KEY: [string, number, number, number, number][] = [
   ['Temple', 30, 822, 205, 116], ['Ruins', 30, 986, 205, 64], ['Castle', 60, 1115, 165, 104], ['Town', 35, 1272, 170, 34], ['Road', 28, 1359, 205, 36], ['River', 28, 1438, 205, 70], ['Oasis', 58, 1522, 52, 50],
   ['Countryside', 40, 1576, 176, 160], ['Farmland', 40, 1784, 176, 160], ['Forest', 40, 1998, 176, 160], ['Hills', 40, 2214, 176, 160], ['Mountains', 40, 2426, 176, 160], ['Desert', 40, 2638, 176, 160], ['Swamp', 40, 2860, 176, 160],
 ];
-function MapKey({ signs }: { signs: Set<Sign> }) {
-  const yours: [Sign, string][] = [['cache', 'Your cache'], ['clue', 'Something to look for'], ['place', 'A place you found'], ['barred', 'No way back']];
+function MapKey({ yours }: { yours: Piece[] }) {
   return <div class="map-key" id="map-key" role="region" aria-label="Map key">
     {KEY.map(([name, x, y, w, h]) => <figure><svg viewBox={`0 0 ${w} ${h}`} aria-hidden="true"><svg width={w} height={h} viewBox={`${x} ${y} ${w} ${h}`}><image href="map.webp" width={W} height={H} /></svg></svg><figcaption>{name}</figcaption></figure>)}
-    {yours.filter(([s]) => signs.has(s)).map(([s, name]) => <figure><svg viewBox={s === 'cache' ? '-72 -76 144 128' : '-40 -40 80 80'} aria-hidden="true"><g class="mark"><Piece sign={s} /></g></svg><figcaption>{name}</figcaption></figure>)}
+    {yours.map(p => <figure><img src={`minis/${p}.webp`} alt="" /><figcaption>{PIECES[p]}</figcaption></figure>)}
   </div>;
 }
 
@@ -98,8 +101,8 @@ export function MapView() {
   });
 
   const { w: bw, h: bh } = box.current ? size() : { w: 780, h: 700 };
-  const shown = hover ?? target.value, signs = marks(state), notesAt = (h: HexId) => signs.find(m => m.hex === h)?.notes.map(n => `; ${n}`).join('') ?? '', info = shown && legal.find(l => l.id === shown);
-  const [tx, ty] = hexCenter(state.hex);
+  const shown = hover ?? target.value, signs = marks(state).sort((a, b) => hexCenter(a.hex)[1] - hexCenter(b.hex)[1]), notesAt = (h: HexId) => signs.find(m => m.hex === h)?.notes.map(n => `; ${n}`).join('') ?? '', info = shown && legal.find(l => l.id === shown);
+  const [tx, ty] = hexCenter(state.hex), raft = state.raft && [0, 1].map(k => (hexCenter(state.raft![0])[k] + hexCenter(state.raft![1])[k]) / 2);
   /** The first click picks a hex, the second sets out. */
   const pick = (id: HexId, e: Event) => {
     if (clicked.current === promptNo + id) act(promptNo, id, e);
@@ -134,14 +137,13 @@ export function MapView() {
           );
         })}
         {signs.map(m => {
-          // Always inside its own hex: in the middle, or small beside the Prince when he stands there.
-          const [x, y] = hexCenter(m.hex), here = arrived && m.hex === state.hex;
-          return <g class="mark" data-testid="mark" data-hex={m.hex} data-sign={m.sign} role="img" aria-label={`${m.hex}: ${m.notes.join('; ')}`}>
-            <polygon points={points(m.hex)} />
-            <g transform={here ? `translate(${x - 44} ${y + 20}) scale(.5)` : `translate(${x} ${y + (m.gold ? 2 : 12)}) scale(.75)`}><Piece sign={m.sign} /></g>
-            {m.gold > 0 && !here && <text x={x} y={y + 50}>{m.gold} gold</text>}
+          const [x, y] = hexCenter(m.hex), here = arrived && m.hex === state.hex, pieces = m.pieces.slice(0, 3), spots = here ? BEHIND : SPOTS[pieces.length - 1];
+          return <g class="mark" key={m.hex} data-testid="mark" data-hex={m.hex} data-pieces={m.pieces.join(' ')} role="img" aria-label={`${m.hex}: ${m.notes.join('; ')}`}>
+            {pieces.map((p, i) => [p, spots[i]] as const).sort((a, b) => a[1][1] - b[1][1]).map(([p, [dx, dy, k]]) => <g key={p} transform={`translate(${x + dx} ${y + dy}) scale(${k})`}><g class="set-down"><Model piece={p} /></g></g>)}
+            {m.gold > 0 && !here && <text x={x} y={y + 56}>{m.gold} gold</text>}
           </g>;
         })}
+        {raft && <g class="mark" key={raft.join()} data-testid="raft" role="img" aria-label="Your raft" transform={`translate(${raft[0]} ${raft[1]})`}><g class="set-down"><Model piece="raft" /></g></g>}
         {trip && <g ref={wagon} class="wagon" data-testid="wagon" aria-hidden="true"><g class="jolt"><image href={`minis/caravan-${hexCenter(state.hex)[0] < W / 2 ? 'left' : 'right'}.webp`} x={-239} y={-259} width={478} height={418} /></g></g>}
         {arrived && !trip && <g class="token" data-testid="token" data-hex={state.hex} transform={`translate(${tx} ${ty})`} role="img" aria-label={`You are in ${hexTitle(state.hex)}`}>
           <g ref={piece}><image href="minis/prince.webp" x={-90} y={-133} width={180} height={180} /></g>
@@ -150,7 +152,7 @@ export function MapView() {
       <div class="map-info" data-testid="hex-info">
         {shown ? <>{hexTitle(shown)}{notesAt(shown)}{info && info.event > 0 && <strong> {info.lost === null ? (info.note ?? 'Road: you cannot get lost') : `Lost ${info.lost}+`}, Event {info.event}+</strong>}</> : trip ? 'The caravan is on its way' : arrived ? `You are in ${hexTitle(state.hex)}${notesAt(state.hex)}` : 'The caravan has not stopped yet'}
       </div>
-      {keyOpen.value && <MapKey signs={new Set(signs.map(m => m.sign))} />}
+      {keyOpen.value && <MapKey yours={[...new Set([...signs.flatMap(m => m.pieces), ...(raft ? ['raft' as const] : [])])]} />}
       <div class="map-tools">
         <button aria-expanded={keyOpen.value} aria-controls="map-key" onClick={() => showKey(!keyOpen.value)}>Key</button>
         <button onClick={() => zoom(1 / 1.3)} aria-label="Zoom in">+</button>
