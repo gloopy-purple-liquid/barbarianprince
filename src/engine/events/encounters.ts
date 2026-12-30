@@ -1,8 +1,9 @@
 // Events about meeting people: e002 to e008, e018, e022, e050 to e052 and e128.
 import { hexInfo, nearestSettlement, neighbor } from '../board.ts';
 import { amount, choose, confirm, roll, say, type Ctx } from '../flow.ts';
-import { allMounted, allWinged, anyMount, followers, newHorse, pay, prince, removeFromParty, wits } from '../party.ts';
-import { battle, encounter, runRef, type Encounter } from '../refs.ts';
+import { sellTrophies } from '../evening.ts';
+import { allMounted, allWinged, anyMount, cost, followers, newHorse, pay, prince, removeFromParty, wits } from '../party.ts';
+import { battle, encounter, onto, runRef, type Encounter } from '../refs.ts';
 import { buyMounts } from '../town.ts';
 import { escape, follow, memory } from '../travel.ts';
 import { DIRS, type Character, type Flow, type GameState, type HexId, type Outcome } from '../types.ts';
@@ -138,10 +139,14 @@ export function* e050(ctx: Ctx): Flow<Outcome> {
   const mounted = (yield* roll(ctx, 1, 'Are the constables mounted? 5 or more: yes', { section: 'e050' })).total >= 5;
   const { total: n } = yield* roll(ctx, 1, 'How many constables?', { section: 'e050', mods: [mod(mounted ? 'mounted' : 'on foot', mounted ? 1 : 3)] });
   say(ctx, 'e050', mounted ? `${n} mounted constables stop you.` : `${n} constables on foot stop you.`);
-  const standing = known.escaped ? mod('wanted', 0) : known.visited ? mod('known at the nearest settlement', 2) : mod('never been there', 1);
-  return yield* encounter(ctx, { section: 'e050', foes: makeMany(n, i => make(ctx, `Constable ${i}`, 'human', 5, 4, 4, mounted)) }, {
+  const standing = known.escaped || s.wanted ? mod('wanted', 0) : known.visited ? mod('known at the nearest settlement', 2) : mod('never been there', 1);
+  let beaten = false;
+  const enc: Encounter = { section: 'e050', *onKilled() { beaten = true; }, foes: makeMany(n, i => make(ctx, `Constable ${i}`, 'human', 5, 4, 4, mounted)) };
+  const o = yield* encounter(ctx, enc, {
     shortcuts: [...(anyMount(s) && !mounted ? [ride] : []), ...fly(s)], dieMods: () => [standing, mod('caught hunting', s.today.pursued ? 2 : 0)],
   });
+  if (!beaten) for (const c of followers(s).filter(c => c.fugitive && !c.love)) yield* removeFromParty(ctx, c.id, 'deserted', 'e048');
+  return o;
 }
 
 export function* e051(ctx: Ctx): Flow<Outcome> {
@@ -159,7 +164,7 @@ export function* e052(ctx: Ctx): Flow<Outcome> {
   if ((yield* roll(ctx, 1, `Do they discover you? More than ${w}: yes`, { section: 'e052' })).total > w) yield* battle(ctx, { section: 'e052', foes }, 'weFirst');
   else {
     say(ctx, 'e052', `You follow them unseen: ${n} goblins (combat skill 3, endurance 3, wealth 1) and a hobgoblin (6, 5, 5).`);
-    yield* runSection(ctx, (yield* roll(ctx, 1, 'Where do they lead you?', { section: 'e052' })).total === 1 ? 'e054' : 'e053');
+    yield* onto(ctx, (yield* roll(ctx, 1, 'Where do they lead you?', { section: 'e052' })).total === 1 ? 'e054' : 'e053', { section: 'e052', foes });
   }
   return 'dayOver';
 }
@@ -168,12 +173,14 @@ export function* e128(ctx: Ctx): Flow<Outcome> {
   const { s } = ctx, p = prince(s);
   if (!(yield* choose(ctx, 'e128', 'You meet a friendly merchant.', [{ id: 'stop', label: 'Stop to chat and barter' }, { id: 'pass', label: 'Pass by' }])).startsWith('stop')) return 'done';
   const visit = function* (text: string, id: string): Flow<Outcome> { return (yield* confirm(ctx, 'e128', text, 'Go and look', 'Move on')) ? yield* runSection(ctx, id) : 'done'; };
-  const buyItem = function* (what: string, id: string, price: number): Flow<Outcome> {
+  const buyItem = function* (what: string, id: string, full: number): Flow<Outcome> {
+    const price = cost(s, full);
     const n = yield* amount(ctx, 'e128', `Buy how many ${what}, at ${price} gold each? You have ${p.gold} gold.`, 0, Math.floor(p.gold / price));
     pay(ctx, n * price, 'e128', `for ${n} ${what}`);
     for (let i = 0; i < n; i++) s.possessions.push(id);
     return 'done';
   };
+  yield* sellTrophies(ctx);
   const { total } = yield* roll(ctx, 2, 'What does the merchant have?', { section: 'e128' });
   switch (total) {
     case 2:

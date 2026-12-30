@@ -8,7 +8,7 @@ export interface Mount { id: string; kind: 'horse' | 'pegasus'; starvedDays: num
 
 export interface Terms {
   /** free: stays at no cost. wage: paid daily. share: wants an equal share of new gold. escapee: leaves at any settlement. */
-  type: 'prince' | 'free' | 'wage' | 'share' | 'escapee';
+  type: 'prince' | 'free' | 'wage' | 'share' | 'escapee' | 'slave';
   wage?: number;
   groupId?: string;
   paidThroughDay?: number;
@@ -37,7 +37,48 @@ export interface Character {
   calling?: 'magician' | 'priest'; // for someone whose kind is something else, such as an elf
   items?: string[]; // possessions of their own
   love?: boolean; // r228
+  /** How far from guideNear they still know the way. One hex unless given. */
+  guideWithin?: number;
+  /** Goes without a mount: walks on air (e101), or carries someone too (e100). */
+  flies?: boolean;
+  steed?: boolean;
+  /** Too big for any mount (e118). */
+  noMount?: boolean;
+  /** Food units a day, when not one. */
+  eats?: number;
+  /** Helpless with sunstroke until the evening (e121). */
+  sunstruck?: boolean;
+  /** Joined south of the Tragoth, and so knows the black portals (e046). */
+  south?: boolean;
+  /** Runs from constables (e048). */
+  fugitive?: boolean;
+  /** Halves what you pay (e048). */
+  haggles?: boolean;
+  /** Can sing once to keep everyone from deserting (e049). */
+  song?: boolean;
+  /** Raised from a hydra's tooth for one fight (e141). */
+  tooth?: boolean;
+  /** A slave girl who can be given away as a Gift of Charm (e163). */
+  charm?: boolean;
+  /** Wearing an Endurance Sash (e183), already counted in endurance. */
+  sash?: boolean;
+  /** The true heir to Huldra Castle (e144). */
+  heir?: boolean;
+  /** The mayor's assistant (e156), and the town he comes from. */
+  assistantOf?: HexId;
 }
+
+/** A town, castle, temple or ruin that is not on the printed map. */
+export interface Hidden {
+  site: Site;
+  /** The section that describes it. */
+  id: string;
+  /** Guarded places let you in anew each time (e066, e165, e166). */
+  open: boolean;
+}
+export type Clue = 'e026' | 'e147';
+/** Why no audience can be sought here for now (r211). */
+export interface Barrier { until?: number; needs?: 'clothes' | 'offering' | 'offeringHere' | 'letter' | 'kills' | 'clergy' | 'used' | 'assistant'; at?: HexId }
 
 export interface HexMemory {
   visited?: boolean;
@@ -52,6 +93,26 @@ export interface HexMemory {
   abandoned?: boolean;
   /** Something you were told about, found on arrival (e006, e008). */
   secret?: 'mines' | 'halflings';
+  hidden?: Hidden;
+  clues?: Clue[];
+  caches?: { gold: number; items: string[] }[];
+  /** The farmer's youngest son may come along when you leave (e011). */
+  farmSon?: boolean;
+  /** The Goblin King's keep: coming back means capture (e054). */
+  keep?: boolean;
+  /** Halflings (e070) or guardians (e066) who remember bloodshed. */
+  shunned?: boolean;
+  /** These ruins are full of loose walls (e134). */
+  unstable?: boolean;
+  arch?: boolean; // e045
+  portal?: boolean; // e046
+  lair?: boolean; // e115
+  audience?: Barrier;
+  /** Coming audience rolls here: a letter (e157), or a purified pilgrim (e159). */
+  letter?: boolean;
+  purified?: boolean;
+  /** Lady Aeravir's standing invitation (e160). */
+  welcome?: boolean;
 }
 
 /** Active through the end of untilDay. */
@@ -84,7 +145,49 @@ export interface Today {
   byRoad: boolean;
   /** Another move is possible after this one. */
   moreMoves: boolean;
+  /** Everybody has been fed (e070, e115). */
+  fed: boolean;
+  /** Tonight costs what it does in a town (e013). */
+  asTown: boolean;
+  /** Nothing can be hunted today (e093, e121). */
+  noHunt: boolean;
+  /** Eagles hunt with you, whatever the terrain (e114). */
+  eagles: boolean;
+  /** Nobody deserts today (e049). */
+  loyal: boolean;
+  /** Nothing can be buried in this weather (e086). */
+  noCache: boolean;
+  /** Surrounded by water (e092). */
+  stranded: boolean;
+  /** The Falcon or the eagles act as a guide (e107, e114). */
+  scouted: boolean;
+  /** You cannot get lost (e107). */
+  sure: boolean;
+  /** Trying to enter a hex, but lost on its edge (r205). */
+  lost: boolean;
+  /** The hexside of the river being crossed. */
+  crossing: [HexId, HexId] | null;
+  /** Storm clouds ahead (e105). */
+  storm: boolean;
+  /** An escort kills whatever you fight (e151). */
+  escorted: boolean;
+  /** Just before the evening meal (e084, e133). */
+  beforeMeal: string[];
+  /** The meal is about to begin. */
+  supper: boolean;
+  /** In the air now, and at some time today. */
+  flying: boolean;
+  flew: boolean;
+  /** Hexes that can be flown today (e103, e104). */
+  range: number;
+  /** In someone's hall by magic: nobody can come back with you (e042). */
+  elsewhere: boolean;
 }
+
+/** Days when you are not your own master. */
+export interface Captive { how: 'e024' | 'e035' | 'e061' | 'e062' | 'e063'; days: number; left?: number }
+/** A hex that can only be left the way you came, or over a high pass (e086, e087, e089). */
+export interface Dead { hex: HexId; from: HexId; id: string }
 
 export interface GameState {
   day: number;
@@ -101,6 +204,25 @@ export interface GameState {
   today: Today;
   trail: string[]; // sections that led to the current prompt
   log: LogEntry[];
+  cameFrom: HexId | null;
+  blocked: Dead | null;
+  captive: Captive | null;
+  /** Your true love, parted from you and looking for you (r228). */
+  lostLove: Character | null;
+  /** Enemies the Prince has killed himself (e161). */
+  kills: number;
+  /** Hydra's teeth in the box (e141). */
+  teeth: number;
+  /** Times you have entered a Gateway to Darkness (e046). */
+  portals: number;
+  /** Secrets you have learned: e143 to e146. */
+  secrets: string[];
+  /** Back from the dead, and it shows (e192). */
+  ghoulish: boolean;
+  /** Wanted in every town, castle and temple south of the river (e154). */
+  wanted: boolean;
+  /** On a raft: the hexside it lies at (r213). */
+  raft: [HexId, HexId] | null;
   result: null | { won: boolean; reason: string };
   nextId: number;
 }
@@ -129,7 +251,7 @@ export interface Option { id: string; label: string; disabled?: string }
 export type Prompt = { sectionId: string } & (
   | { kind: 'choose'; text: string; options: Option[] }
   | { kind: 'roll'; dice: 1 | 2 | 3; purpose: string; bookkeeping: boolean; mods: Mod[]; /** The line of the Travel Table a lost roll is read from. */ line?: string }
-  | { kind: 'hex'; text: string; hexes: { id: HexId; lost: number | null; event: number; note?: string }[]; canStop: boolean }
+  | { kind: 'hex'; text: string; /** Not only the hexes around you (e045, e110). */ anywhere?: boolean; hexes: { id: HexId; lost: number | null; event: number; note?: string }[]; canStop: boolean }
   | { kind: 'amount'; text: string; min: number; max: number; suggested?: number }
   | { kind: 'match'; ours: Character[]; theirs: Character[]; suggested: Record<string, string>; canEscape: boolean }
   | { kind: 'manual' }

@@ -1,16 +1,18 @@
 import { confirm, roll, say, type Ctx } from './flow.ts';
-import { addWounds, afterWounds, effectiveSkill, isDead, isSerious, isUp, prince, removeFromParty, wound } from './party.ts';
+import { carries, loseItem, shed } from './items.ts';
+import { afterWounds, effectiveSkill, find, followers, hurt, isA, isDead, isSerious, isUp, newId, prince, removeFromParty, wound } from './party.ts';
 import { tables } from './tables.ts';
 import { loot } from './treasure.ts';
 import type { Character, FightStart, Flow, Mod } from './types.ts';
 
-export function strikeMods(striker: Character, target: Character): Mod[] {
+export function strikeMods(striker: Character, target: Character, extra: Mod[] = []): Mod[] {
   return [
     { label: `${striker.name}'s combat skill`, value: effectiveSkill(striker) },
     { label: `${target.name}'s combat skill`, value: -effectiveSkill(target) },
     { label: 'target badly wounded', value: isSerious(target) ? 2 : 0 },
     { label: 'striker wounded', value: striker.wounds > 0 ? -1 : 0 },
     { label: 'striker badly wounded', value: isSerious(striker) ? -1 : 0 },
+    ...extra,
   ];
 }
 export const woundsFor = (total: number) => tables.combat[total] ?? 0;
@@ -29,7 +31,29 @@ export interface FightOptions {
   noLoot?: boolean;
   /** They strike only at the prince (r340, r341). */
   onlyPrince?: boolean;
-  afterRound?: (ctx: Ctx, foes: Character[]) => Flow;
+  /** Which of your party take part. Everyone, unless given. */
+  ours?: (c: Character) => boolean;
+  /** They all strike at this one of yours: a hunting cat, a boar or a bear picks its victim. */
+  prey?: { id: string };
+  /** The prey is dragged away when it dies, with all it carries (e076). */
+  carriesOff?: boolean;
+  /** Runs before each of their strikes. True if it replaces the strike (e023). */
+  beforeStrike?: (ctx: Ctx, foe: Character) => Flow<boolean>;
+  /** Runs before each of your strikes. True if it goes wrong (e047). */
+  misled?: (ctx: Ctx, striker: Character) => Flow<boolean>;
+  /** Changes to the total of your strikes, and of theirs in the round of surprise. */
+  ourMod?: Mod;
+  surpriseMod?: Mod;
+  /** Their wounds are poison (e074). */
+  venom?: boolean;
+  /** Only poison and magic hurt them (e034). */
+  ghostly?: boolean;
+  /** Runs before each round. Says who strikes first in it (e123). */
+  beforeRound?: (ctx: Ctx) => Flow<boolean>;
+  /** Ends the fight early, as neither won nor lost (e123). */
+  over?: () => boolean;
+  /** Runs after each round. 'theyFirst' gives them the first strike from now on (e012). */
+  afterRound?: (ctx: Ctx, foes: Character[]) => Flow<void | 'theyFirst'>;
 }
 
 /** Spread both sides evenly, in order. */
@@ -42,25 +66,54 @@ export function suggest(ours: Character[], theirs: Character[]): Record<string, 
 
 /**
  * Combat (r220). 'escaped' means the party got away from the fight; the caller moves it (r218).
- * 'routed' means the survivors ran.
+ * 'routed' means the survivors ran, 'over' that the fight stopped for another reason.
  */
-export function* fight(ctx: Ctx, o: FightOptions): Flow<'won' | 'escaped' | 'routed'> {
-  const { s } = ctx, alive = () => o.foes.filter(f => !isDead(f));
-  const ourStart = [...s.party], weFirst = o.start === 'weSurprise' || o.start === 'weFirst';
+export type FightResult = 'won' | 'escaped' | 'routed' | 'over';
+export function* fight(ctx: Ctx, o: FightOptions): Flow<FightResult> {
+  const { s } = ctx, able = o.ours ?? (() => true);
   s.today.fought = true;
+  if (s.today.escorted) {
+    say(ctx, 'e151', 'Your escort rides them down.');
+    for (const f of o.foes) f.wounds = f.endurance;
+    if (!o.noLoot) yield* loot(ctx, o.foes, o.section);
+    return won(ctx, o);
+  }
   say(ctx, o.section, { weSurprise: 'You surprise them.', weFirst: 'You strike first.', theyFirst: 'They strike first.', theySurprise: 'They surprise you.' }[o.start]);
+  const gear = yield* prepare(ctx, o);
+  const result = yield* rounds(ctx, o, able, gear);
+  yield* putAway(ctx, gear);
+  return result === 'won' ? won(ctx, o) : result;
+}
+/** Killing in a hidden town or temple is not forgotten (e066, e070). */
+function won(ctx: Ctx, o: FightOptions): FightResult {
+  const hidden = ctx.s.hexMemory[ctx.s.hex]?.hidden;
+  if (hidden && o.foes.some(isDead)) ctx.s.hexMemory[ctx.s.hex].shunned = true;
+  return 'won';
+}
 
-  if (o.start === 'theySurprise' && (yield* theirBomb(ctx, o))) return 'escaped';
+function* rounds(ctx: Ctx, o: FightOptions, able: (c: Character) => boolean, gear: Gear): Flow<FightResult> {
+  const { s } = ctx, alive = () => o.foes.filter(f => !isDead(f)), here = () => s.party.filter(able);
+  const ourStart = here();
+  let weFirst = o.start === 'weSurprise' || o.start === 'weFirst', bombed = false;
+  if (o.start === 'theySurprise') {
+    const b = yield* theirBomb(ctx, o);
+    if (b === 'fled') return 'escaped';
+    bombed = b === 'thrown';
+  }
+  if (o.start === 'weSurprise') bombed = yield* ourBomb(ctx, o);
 
-  for (let round = o.start === 'theySurprise' && bombed(o.foes) ? 1 : o.start === 'weSurprise' || o.start === 'theySurprise' ? 0 : 1; ; round++) {
+  for (let round = !bombed && (o.start === 'weSurprise' || o.start === 'theySurprise') ? 0 : 1; ; round++) {
     const free = round === 0; // only the side with surprise strikes
-    const theirs = alive(), up = s.party.filter(isUp), ours = up.length ? up : [...s.party];
+    const theirs = alive(), up = here().filter(isUp), ours = up.length ? up : here();
     if (!theirs.length) break;
-    if (!up.length && !theirs.some(isUp)) return 'routed'; // nobody is left standing
-    const a = yield { kind: 'match', sectionId: 'r220', ours: [...ours], theirs, suggested: suggest(ours, theirs), canEscape: !free && !o.noEscape && up.length > 0 };
+    if (!ours.length || (!up.length && !theirs.some(isUp))) return 'routed'; // nobody is left standing
+    if (o.over?.()) return 'over';
+    const canEscape = !free && !o.noEscape && up.length > 0 && !s.today.stranded;
+    const a = yield { kind: 'match', sectionId: 'r220', ours: [...ours], theirs, suggested: suggest(ours, theirs), canEscape };
     const fleeing = a === 'escape', targets = a as Record<string, string>;
     // When fleeing nobody is matched up again: they strike whoever is in front of them.
     const pick = (c: Character) => (fleeing ? suggest(ours, theirs) : targets)[c.id];
+    if (!free && o.beforeRound) weFirst = yield* o.beforeRound(ctx);
 
     for (const side of free ? [weFirst] : [weFirst, !weFirst]) {
       if (side) {
@@ -72,10 +125,11 @@ export function* fight(ctx: Ctx, o: FightOptions): Flow<'won' | 'escaped' | 'rou
           }
           continue;
         }
-        const before = alive().length;
-        yield* strikes(ctx, ours.filter(c => s.party.includes(c)), theirs, pick);
+        const before = alive().length, wasUp = isUp(prince(s));
+        yield* strikes(ctx, ours.filter(c => s.party.includes(c)), theirs, pick, o, gear, true);
+        if (o.misled) yield* afterWounds(ctx, o.section, wasUp);
         const left = alive(), killed = before - left.length;
-        if (!left.length) break;
+        if (!left.length || o.over?.()) break;
         if (killed && !left.some(f => f.skill >= 9 || f.endurance >= 9)
           && (yield* confirm(ctx, 'r220', 'You have killed one of them. Try to frighten the rest into running? Those who run take their wealth with them.', 'Try to frighten them', 'Fight on'))) {
           for (let k = 0; k < killed; k++)
@@ -86,27 +140,68 @@ export function* fight(ctx: Ctx, o: FightOptions): Flow<'won' | 'escaped' | 'rou
             }
         }
       } else {
-        const wasUp = isUp(prince(s));
-        yield* strikes(ctx, alive(), [...s.party], o.onlyPrince ? () => 'prince' : pick);
+        const wasUp = isUp(prince(s)), prey = o.prey && find(s, o.prey.id) ? o.prey.id : null;
+        yield* strikes(ctx, alive(), here(), prey ? () => prey : o.onlyPrince ? () => 'prince' : pick, o, gear, false, free);
+        const dragged = o.carriesOff && prey && prey !== 'prince' ? find(s, prey) : null;
+        if (dragged && isDead(dragged)) yield* removeFromParty(ctx, dragged.id, 'lost', o.section);
         yield* afterWounds(ctx, 'r220', wasUp);
+        if (o.over?.()) break;
       }
     }
-    if (!free && o.afterRound) yield* o.afterRound(ctx, alive());
+    if (!free && o.afterRound && (yield* o.afterRound(ctx, alive())) === 'theyFirst') weFirst = false;
   }
   if (o.foes.some(isDead)) say(ctx, o.section, 'You have won the fight.');
   if (!o.noLoot) yield* loot(ctx, o.foes, o.section);
   return 'won';
 }
 
-/** Someone who surprises you with a nerve gas bomb throws it instead of striking (e190). True if the Prince flees. */
+// ---- Special possessions in combat
+
+/** What is in use in this fight. */
+interface Gear { shield: boolean; drugged: Set<string> }
+const MAGICAL = ['priest', 'monk', 'magician', 'wizard', 'witch'];
+
+/** Choices made as the fight begins: the Shield of Light (e193) and hydra's teeth (e141). */
+function* prepare(ctx: Ctx, o: FightOptions): Flow<Gear> {
+  const { s } = ctx, p = prince(s), able = !o.ours || o.ours(p);
+  const shield = able && isUp(p) && s.possessions.includes('e193') && (yield* confirm(ctx, 'e193', `You face ${o.foes.length === 1 ? o.foes[0].name : `${o.foes.length} enemies`}. The Shield of Light takes 1 from the combat skill of whoever strikes at you, but may break.`, 'Use the shield', 'Keep it safe'));
+  if (s.teeth && isUp(p) && !o.ours && (yield* confirm(ctx, 'e141', `You face ${o.foes.length === 1 ? o.foes[0].name : `${o.foes.length} enemies`}. Scatter the hydra’s teeth? ${s.teeth} undead warriors would fight for you, this once.`, 'Scatter the teeth', 'Keep them'))) {
+    for (let i = 1; i <= s.teeth; i++)
+      s.party.push({ id: newId(s, 'tooth'), name: `Tooth warrior ${i}`, kind: 'undead', skill: 5, endurance: 4, wounds: 0, poison: 0, wealth: 0, gold: 0, mount: null, starvedDays: 0, terms: { type: 'free' }, guide: false, tooth: true });
+    say(ctx, 'e141', `${s.teeth} undead warriors rise from the ground.`);
+    s.teeth = 0;
+    loseItem(s, 'e141');
+  }
+  return { shield, drugged: new Set() };
+}
+function* putAway(ctx: Ctx, gear: Gear): Flow {
+  const { s } = ctx;
+  s.party = s.party.filter(c => !c.tooth);
+  const p = prince(s);
+  if (gear.shield && s.possessions.includes('e193') && (yield* roll(ctx, 1, 'Is the Shield of Light ruined? 6: yes', { section: 'e193' })).total === 6) { loseItem(s, 'e193'); say(ctx, 'e193', 'The shield is battered beyond use.'); }
+  for (const c of [p, ...followers(s)])
+    if (gear.drugged.has(c.id) && (yield* roll(ctx, 1, `Has the poison on ${c.id === 'prince' ? 'your' : c.name + '’s'} weapon worn off? 6: yes`, { section: 'e185' })).total === 6) { shed(s, c, 'e185'); say(ctx, 'e185', 'The poison has worn off.'); }
+}
+
+/** Hurl a nerve gas bomb instead of the first strike when you surprise them (e190). */
+function* ourBomb(ctx: Ctx, o: FightOptions): Flow<boolean> {
+  const { s } = ctx;
+  if (!s.possessions.includes(BOMB) || !(yield* confirm(ctx, BOMB, `You have surprised ${o.foes.length === 1 ? o.foes[0].name : `${o.foes.length} enemies`}. Throw the nerve gas bomb instead of striking?`, 'Throw the bomb', 'Strike'))) return false;
+  loseItem(s, BOMB);
+  for (const f of [...o.foes]) {
+    const { total } = yield* roll(ctx, 1, `The gas reaches ${f.name}. 1 to 4: killed, 5: flees, 6: unharmed`, { section: BOMB });
+    if (total <= 4) { f.wounds = f.endurance; say(ctx, BOMB, `${f.name} dies.`); }
+    else if (total === 5) { o.foes.splice(o.foes.indexOf(f), 1); say(ctx, BOMB, `${f.name} flees.`); }
+  }
+  return true;
+}
+
+/** Someone who surprises you with a nerve gas bomb throws it instead of striking (e190). */
 const BOMB = 'e190';
-const thrown = new WeakSet<Character[]>();
-const bombed = (foes: Character[]) => thrown.has(foes);
-function* theirBomb(ctx: Ctx, o: FightOptions): Flow<boolean> {
+function* theirBomb(ctx: Ctx, o: FightOptions): Flow<'thrown' | 'fled' | null> {
   const { s } = ctx, thrower = o.foes.find(f => f.items?.includes(BOMB));
-  if (!thrower) return false;
+  if (!thrower) return null;
   thrower.items = thrower.items!.filter(i => i !== BOMB);
-  thrown.add(o.foes);
   say(ctx, BOMB, `${thrower.name} throws a nerve gas bomb.`);
   let fled = false;
   for (const c of [...s.party].reverse()) {
@@ -116,22 +211,39 @@ function* theirBomb(ctx: Ctx, o: FightOptions): Flow<boolean> {
     else if (total === 5 && c.id === 'prince') fled = true;
     else if (total === 5) yield* removeFromParty(ctx, c.id, 'deserted', BOMB);
   }
-  return fled;
+  return fled ? 'fled' : 'thrown';
 }
 
 /** One side strikes; the wounds count only after everyone on it has struck. */
-function* strikes(ctx: Ctx, strikers: Character[], targets: Character[], pick: (c: Character) => string): Flow {
-  const hits: [Character, number][] = [];
+function* strikes(ctx: Ctx, strikers: Character[], targets: Character[], pick: (c: Character) => string, o: FightOptions, gear: Gear, ours: boolean, surprise = false): Flow {
+  const { s } = ctx, hits: { by: Character; at: Character; n: number; poison: number }[] = [];
   for (const c of strikers) {
-    if (!isUp(c)) continue;
-    const t = targets.find(t => t.id === pick(c));
-    if (!t || isDead(t)) continue;
-    const { total } = yield* roll(ctx, 2, `${c.name} strikes at ${t.name}`, { section: 'r220', mods: strikeMods(c, t) });
-    const n = woundsFor(total);
-    say(ctx, 'r220', n ? `${total}: ${t.name} takes ${n} wound${n === 1 ? '' : 's'}.` : `${total}: a miss.`);
-    hits.push([t, n]);
+    if (!isUp(c) || isDead(c)) continue;
+    if (!ours && o.beforeStrike && (yield* o.beforeStrike(ctx, c))) continue;
+    let t = targets.find(t => t.id === pick(c));
+    if (ours && o.misled && t && (yield* o.misled(ctx, c))) t = prince(s);
+    if (!t || (isDead(t) && t.id !== 'prince')) continue;
+    const sword = ours ? carries(s, c, 'e186') : !!c.items?.includes('e186'), drug = ours && carries(s, c, 'e185');
+    const extra: Mod[] = [
+      ...(sword ? [{ label: 'magic sword', value: 1 }] : []),
+      ...(ours && o.ourMod ? [o.ourMod] : []),
+      ...(!ours && surprise && o.surpriseMod ? [o.surpriseMod] : []),
+      ...(t.id === 'prince' && gear.shield ? [{ label: 'Shield of Light', value: -1 }] : []),
+    ];
+    const { total } = yield* roll(ctx, 2, `${c.name} strikes at ${t.name}`, { section: 'r220', mods: strikeMods(c, t, extra) });
+    let n = woundsFor(total), poison = sword || (!ours && o.venom) || (ours && isA(c, MAGICAL) && o.ghostly) ? n : 0;
+    if (drug && n) { gear.drugged.add(c.id); poison += n; n += n; }
+    if (ours && o.ghostly) n = poison;
+    say(ctx, 'r220', n ? `${total}: ${t.name} takes ${n} ${poison === n ? 'poison ' : ''}wound${n === 1 ? '' : 's'}.` : woundsFor(total) ? `${total}: a hit, but ordinary weapons cannot hurt ${t.name}.` : `${total}: a miss.`);
+    hits.push({ by: c, at: t, n, poison: Math.min(poison, n) });
   }
-  for (const [t, n] of hits) addWounds(t, n);
+  for (const h of hits) {
+    if (h.n > 0 && !isDead(h.at)) {
+      if (s.party.includes(h.at)) yield* hurt(ctx, h.at, h.n, h.poison);
+      else { h.at.wounds += h.n; h.at.poison += h.poison; }
+      if (ours && h.by.id === 'prince' && isDead(h.at)) s.kills++;
+    }
+  }
 }
 
 /** What a dead friend carried is lost if you flee from where they fell (r225). */

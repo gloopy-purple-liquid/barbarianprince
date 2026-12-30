@@ -1,13 +1,13 @@
 // Plays random legal choices and checks the state after every one. Usage: npm run autoplay -- <games> [first seed]
 import { allHexes } from '../src/engine/board.ts';
 import { playGame } from '../src/engine/day.ts';
-import { Game, type Save } from '../src/engine/game.ts';
+import { Game, type Root, type Save } from '../src/engine/game.ts';
 import { capacity, load, partySpeed } from '../src/engine/party.ts';
 import { seededRng } from '../src/engine/rng.ts';
 import type { Answer, GameState, ManualEdit, Prompt } from '../src/engine/types.ts';
 
 /** Choices that keep a party alive, so that long games are tested too. */
-const CAREFUL = ['pass', 'eat', 'double', 'share', 'mix', 'buy', 'pay', 'rooms', 'stables', 'halt', 'walk', 'escape', 'evade', 'ride', 'yes', 'prince'];
+const CAREFUL = ['pass', 'eat', 'double', 'share', 'mix', 'buy', 'pay', 'rooms', 'stables', 'halt', 'walk', 'escape', 'evade', 'ride', 'cross', 'run', 'no', 'yes', 'prince'];
 
 function answer(p: Prompt, next: () => number, s: Readonly<GameState>, careful: boolean): Answer {
   const pick = <T>(xs: T[]) => xs[Math.floor(next() * xs.length)];
@@ -53,8 +53,8 @@ function problems(s: Readonly<GameState>, p: Prompt): string[] {
   return out;
 }
 
-export function autoplay(seed: number, maxAnswers = 20_000): { save: Save; result: GameState['result']; state: Readonly<GameState>; sectionsSeen: string[] } {
-  const rng = seededRng(seed ^ 0x5bd1e995), game = Game.start(seed, {}, playGame), seen = new Set<string>();
+export function autoplay(seed: number, maxAnswers = 20_000, root: Root = playGame): { save: Save; result: GameState['result']; state: Readonly<GameState>; sectionsSeen: string[] } {
+  const rng = seededRng(seed ^ 0x5bd1e995), game = Game.start(seed, {}, root), seen = new Set<string>();
   for (let n = 0; game.prompt.kind !== 'over' && n < maxAnswers; n++) {
     seen.add(game.prompt.sectionId);
     game.state.trail.forEach(s => seen.add(s));

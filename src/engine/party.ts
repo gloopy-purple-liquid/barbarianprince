@@ -1,4 +1,8 @@
-import { choose, amount, finish, roll, say, type Ctx } from './flow.ts';
+import { hexInfo, isNorth } from './board.ts';
+import { choose, amount, DayEnds, finish, roll, say, type Ctx } from './flow.ts';
+import { loseItem, soak, wearSashes } from './items.ts';
+import { memory } from './places.ts';
+import { HEAVY, itemName } from './sections.ts';
 import type { Character, Flow, GameState, Mount, Terms } from './types.ts';
 
 export const prince = (s: GameState) => s.party[0];
@@ -10,12 +14,12 @@ export const newHorse = (s: GameState, kind: Mount['kind'] = 'horse'): Mount => 
 export const isDead = (c: Character) => c.wounds >= c.endurance;
 export const isUnconscious = (c: Character) => !isDead(c) && c.wounds >= c.endurance - 1;
 export const isSerious = (c: Character) => c.wounds * 2 >= c.endurance;
-export const isUp = (c: Character) => c.wounds < c.endurance - 1;
+export const isUp = (c: Character) => c.wounds < c.endurance - 1 && !c.sunstruck;
 export const effectiveSkill = (c: Character) => (isUp(c) ? Math.max(0, c.skill - c.starvedDays) : 0);
 
-/** The prince's wit & wiles, with help from an elf (e007) and his true love (r228). */
+/** The prince's wit & wiles, with help from an elf (e007), his true love (r228) and the Royal Helm (e194). */
 export function wits(s: GameState): number {
-  return s.witsBase + (s.party.some(c => c.kind === 'elf' && c.id !== 'prince') ? 1 : 0) + (trueLove(s) ? 1 : 0);
+  return s.witsBase + (s.possessions.includes('e194') ? 1 : 0) + (s.party.some(c => c.kind === 'elf' && c.id !== 'prince') ? 1 : 0) + (trueLove(s) ? 1 : 0);
 }
 
 /** Your one true love, if there is no rival (r228). */
@@ -29,29 +33,40 @@ export const isA = (c: Character, kinds: string[]) => kinds.includes(c.kind) || 
 export const allMounts = (s: GameState): Mount[] => [...s.party.flatMap(c => (c.mount ? [c.mount] : [])), ...s.spareMounts];
 const halved = (n: number, days: number) => Math.floor(n / 2 ** days);
 const mountCarries = (m: Mount) => halved(30, m.starvedDays);
+/** Worn out by the desert: no riding, and half loads (e120). */
+export const exhausted = (s: GameState) => s.effects.some(e => e.type === 'e120');
+const parched = (s: GameState) => exhausted(s) && hexInfo(s.hex).terrain === 'desert';
+/** Everyone who needs something to ride. */
+export const riders = (s: GameState) => s.party.filter(c => !c.flies);
+const steeds = (s: GameState) => s.party.filter(c => c.steed && isUp(c)).length;
+const tooBig = (s: GameState) => s.party.some(c => c.noMount);
 
 /** What the party can carry on foot, leading its mounts. */
 export const capacity = (s: GameState) =>
-  s.party.filter(isUp).reduce((n, c) => n + halved(10, c.starvedDays), 0) + allMounts(s).reduce((n, m) => n + mountCarries(m), 0);
+  Math.floor((s.party.filter(isUp).reduce((n, c) => n + halved(10, c.starvedDays), 0) + allMounts(s).reduce((n, m) => n + mountCarries(m), 0)) / (parched(s) ? 2 : 1));
 
 /** What it can carry with everyone riding; a rider takes up 20. Null when there are not enough fit mounts. */
-export function ridingCapacity(s: GameState): number | null {
-  const fit = allMounts(s).map(mountCarries).sort((a, b) => b - a);
-  const riders = s.party.length;
-  if (fit.length < riders || fit[riders - 1] < 20) return null;
-  return fit.reduce((n, c) => n + c, 0) - 20 * riders;
+export function ridingCapacity(s: GameState, mounts = allMounts(s)): number | null {
+  if (tooBig(s) || exhausted(s)) return null;
+  const fit = [...mounts.map(mountCarries), ...Array(steeds(s)).fill(30)].sort((a, b) => b - a), n = riders(s).length;
+  if (fit.length < n || (n && fit[n - 1] < 20)) return null;
+  return fit.reduce((a, c) => a + c, 0) - 20 * n;
 }
 export const anyMount = (s: GameState) => allMounts(s).length > 0;
-export const allWinged = (s: GameState) => allMounts(s).filter(m => m.kind === 'pegasus').length >= s.party.length;
-export const allMounted = (s: GameState) => allMounts(s).length >= s.party.length;
+/** Winged mounts that have been fed (r216). */
+const winged = (s: GameState) => allMounts(s).filter(m => m.kind === 'pegasus' && !m.starvedDays);
+export const allWinged = (s: GameState) => !tooBig(s) && !exhausted(s) && winged(s).length + steeds(s) >= riders(s).length;
+export const allMounted = (s: GameState) => !tooBig(s) && !exhausted(s) && allMounts(s).length + steeds(s) >= riders(s).length;
+/** What an all-winged party can carry through the air, or null if it cannot fly. */
+export const flyingCapacity = (s: GameState) => (allWinged(s) ? ridingCapacity(s, winged(s)) : null);
 /** Who has something to ride: owners first, then spare mounts go to the prince and on down the line. */
 export function mountedIds(s: GameState): string[] {
-  let spare = s.spareMounts.length;
-  return s.party.filter(c => c.mount || spare-- > 0).map(c => c.id);
+  let spare = s.spareMounts.length + steeds(s);
+  return s.party.filter(c => c.flies || (!c.noMount && (c.mount || spare-- > 0))).map(c => c.id);
 }
 
 /** Followers look after their own gold; only yours counts as a load. */
-const goods = (s: GameState) => s.food + Math.ceil(prince(s).gold / 100);
+export const goods = (s: GameState) => s.food + Math.ceil(prince(s).gold / 100) + s.possessions.filter(i => HEAVY.includes(i)).length;
 export const load = (s: GameState) => goods(s) + 20 * s.party.filter(c => !isUp(c)).length;
 
 export function partySpeed(s: GameState): 1 | 2 {
@@ -71,7 +86,8 @@ export function* settleLoads(ctx: Ctx, mayStay = false): Flow<boolean> {
     const out = followers(s).filter(c => !isUp(c)), love = trueLove(s);
     const options = [
       ...(s.food > 0 ? [{ id: 'food', label: 'Leave some food' }] : []),
-      ...(prince(s).gold > 0 ? [{ id: 'gold', label: 'Leave some gold' }] : []),
+      ...(prince(s).gold > 0 ? [{ id: 'gold', label: s.today.noCache ? 'Leave some gold' : 'Bury some gold here' }] : []),
+      ...HEAVY.filter(i => s.possessions.includes(i)).map(i => ({ id: 'item:' + i, label: `${s.today.noCache ? 'Leave' : 'Bury'} the ${itemName(i)}` })),
       ...out.filter(c => c !== love).map(c => ({ id: 'leave:' + c.id, label: `Leave ${c.name} behind` })),
     ];
     if (!options.length && !out.length) return true; // only the prince himself is left to carry
@@ -88,11 +104,22 @@ export function* settleLoads(ctx: Ctx, mayStay = false): Flow<boolean> {
       say(ctx, 'r206', `Left ${n} food behind.`);
     } else if (a === 'gold') {
       const n = yield* amount(ctx, 'r206', `Leave how much gold? You have ${prince(s).gold}.`, 0, prince(s).gold);
-      prince(s).gold -= n;
-      say(ctx, 'r206', `Left ${n} gold behind.`);
-    } else yield* removeFromParty(ctx, a.slice(6), 'abandoned', 'r206');
+      bury(ctx, n, []);
+    } else if (a.startsWith('item:')) bury(ctx, 0, [a.slice(5)]);
+    else yield* removeFromParty(ctx, a.slice(6), 'abandoned', 'r206');
   }
   return true;
+}
+
+/** Hide gold and possessions here (r214). In a blizzard they are simply lost (e086). */
+export function bury(ctx: Ctx, gold: number, items: string[]) {
+  const { s } = ctx, what = [...(gold ? [`${gold} gold`] : []), ...items.map(itemName)].join(', ');
+  if (!what) return;
+  prince(s).gold -= gold;
+  for (const i of items) loseItem(s, i);
+  if (s.today.noCache) { say(ctx, 'e086', `Left behind in the snow: ${what}.`); return; }
+  (memory(s).caches ??= []).push({ gold, items });
+  say(ctx, 'r214', `Hidden in a cache in hex ${s.hex}: ${what}.`);
 }
 
 // ---- Joining and leaving
@@ -101,20 +128,21 @@ export function* settleLoads(ctx: Ctx, mayStay = false): Flow<boolean> {
 export function join(ctx: Ctx, cs: Character[], terms: Terms, section: string): Character[] {
   const { s } = ctx;
   const marked = s.effects.some(e => e.type === 'markOfCain');
+  if (s.today.elsewhere) { if (cs.length) say(ctx, 'e042', 'Nobody can come back with you.'); return []; }
   return cs.flatMap(c => {
     if (marked && isA(c, ['priest', 'monk'])) {
       say(ctx, section, `${c.name} sees the mark of Cain and will not join you.`);
       return [];
     }
-    const joined = { ...c, terms: { ...terms } };
+    const joined: Character = { ...c, terms: { ...terms }, ...(isNorth(s.hex) ? {} : { south: true }) };
     s.party.push(joined);
     say(ctx, section, `${c.name} joins your party.`);
     return [joined];
   });
 }
 
-export type Why = 'dead' | 'deserted' | 'abandoned' | 'left' | 'dismissed';
-const verbs: Record<Why, string> = { dead: 'is dead', deserted: 'deserts you', abandoned: 'is left behind', left: 'leaves your party', dismissed: 'is sent away' };
+export type Why = 'dead' | 'lost' | 'deserted' | 'abandoned' | 'left' | 'dismissed';
+const verbs: Record<Why, string> = { dead: 'is dead', lost: 'is lost', deserted: 'deserts you', abandoned: 'is left behind', left: 'leaves your party', dismissed: 'is sent away' };
 
 export function* removeFromParty(ctx: Ctx, id: string, why: Why, section: string): Flow {
   const { s } = ctx;
@@ -125,47 +153,81 @@ export function* removeFromParty(ctx: Ctx, id: string, why: Why, section: string
   if (why === 'dead') {
     if (c.gold) { prince(s).gold += c.gold; say(ctx, 'r225', `You take back ${c.gold} gold.`); }
     if (c.mount) s.spareMounts.push(c.mount);
-  } else if (c.terms.groupId) {
+    for (const i of c.items ?? []) { s.possessions.push(i); say(ctx, 'r225', `You take back: ${itemName(i)}.`); }
+  } else if (c.terms.groupId && why !== 'lost') {
     for (const o of s.party.filter(o => o.terms.groupId === c.terms.groupId)) yield* removeFromParty(ctx, o.id, why, section);
   }
-  if (why === 'dead' || why === 'abandoned' || why === 'dismissed')
+  if (why === 'dead' || why === 'lost' || why === 'abandoned' || why === 'dismissed')
     for (const o of s.party.filter(o => o.terms.fickle)) yield* removeFromParty(ctx, o.id, 'left', 'r331');
+}
+
+/** Everyone else is gone. Your true love will look for you (r228). */
+export function scatter(ctx: Ctx, section: string, how: string) {
+  const { s } = ctx, love = trueLove(s);
+  if (!followers(s).length) return;
+  say(ctx, section, how);
+  if (love) { s.lostLove = { ...love, mount: null, gold: 0 }; say(ctx, 'r228', `${love.name} will look for you.`); }
+  s.party = [prince(s)];
+}
+/** Lose every coin, mount and possession. */
+export function strip(s: GameState) {
+  const p = prince(s);
+  p.gold = 0; p.mount = null; s.spareMounts = []; s.food = 0; s.possessions = []; s.teeth = 0;
+  wearSashes(s);
 }
 
 // ---- Wounds (r221)
 
 /** Mark wounds without working out what follows. Combat uses this between strikes. */
-export function addWounds(c: Character, n: number, poison = false) {
-  c.wounds += n;
-  if (poison) c.poison += n;
+export function* hurt(ctx: Ctx, c: Character, n: number, poison: number): Flow<number> {
+  const left = yield* soak(ctx, c, n, poison);
+  c.wounds += left.n;
+  c.poison += left.poison;
+  return left.n;
 }
 
 export function* wound(ctx: Ctx, id: string, n: number, section: string, poison = false): Flow {
   const c = find(ctx.s, id);
   if (!c || n <= 0) return;
   const before = isUp(prince(ctx.s));
-  addWounds(c, n, poison);
-  say(ctx, section, `${c.id === 'prince' ? 'You suffer' : c.name + ' suffers'} ${n} ${poison ? 'poison ' : ''}wound${n === 1 ? '' : 's'}.`);
+  const took = yield* hurt(ctx, c, n, poison ? n : 0);
+  if (took <= 0) return;
+  say(ctx, section, `${c.id === 'prince' ? 'You suffer' : c.name + ' suffers'} ${took} ${poison ? 'poison ' : ''}wound${took === 1 ? '' : 's'}.`);
   yield* afterWounds(ctx, section, before);
 }
 
 /** Deaths, and what the followers do if the prince goes down. */
 export function* afterWounds(ctx: Ctx, section: string, princeWasUp: boolean): Flow {
   const { s } = ctx, p = prince(s);
-  if (isDead(p)) finish(ctx, false, 'The Barbarian Prince is dead.');
+  if (isDead(p)) princeDies(ctx, 'The Barbarian Prince is dead.');
   for (const c of followers(s)) if (isDead(c)) yield* removeFromParty(ctx, c.id, 'dead', section);
   if (princeWasUp && !isUp(p) && followers(s).some(isUp)) {
     say(ctx, 'r221', 'You fall unconscious.');
     const r = yield* roll(ctx, 1, 'Do your followers carry you? 4 or more: yes', { section: 'r221' });
     if (r.total <= 3) {
-      for (const c of followers(s)) yield* removeFromParty(ctx, c.id, 'deserted', 'r221');
-      p.gold = 0; s.food = 0; s.possessions = []; s.spareMounts = []; p.mount = null;
-      say(ctx, 'r221', 'They leave you for dead and take everything you own.');
+      scatter(ctx, 'r221', 'They leave you for dead and take everything you own.');
+      strip(s);
     }
   }
 }
 
+/** The end, unless the Resurrection Necklace brings you back (e192). */
+export function princeDies(ctx: Ctx, reason: string): never {
+  const { s } = ctx, p = prince(s);
+  if (!s.possessions.includes('e192')) finish(ctx, false, reason);
+  say(ctx, 'e192', `${reason} But as the day ends the necklace crumbles, and you rise again: alone, with nothing, and a little weaker.`);
+  scatter(ctx, 'e192', 'Your party has scattered.');
+  strip(s);
+  Object.assign(p, { endurance: p.endurance - 1, wounds: 0, poison: 0, starvedDays: 0, sunstruck: false });
+  s.ghoulish = true;
+  throw new DayEnds();
+}
+
 // ---- Gold (r225)
+
+/** What something costs you. A merchant in the party halves it (e048). */
+export const cost = (s: GameState, n: number) => (haggling(s) ? Math.ceil(n / 2) : n);
+export const haggling = (s: GameState) => s.party.some(c => c.haggles && isUp(c));
 
 export function* gainGold(ctx: Ctx, n: number, section: string): Flow {
   const { s } = ctx;

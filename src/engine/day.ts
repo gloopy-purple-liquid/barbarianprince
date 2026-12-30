@@ -1,18 +1,25 @@
-import { hexInfo, isNorth, isSettlement } from './board.ts';
+import { hexInfo, isNorth } from './board.ts';
 import { evening } from './evening.ts';
 import { wakeUp } from './events/hazards.ts';
+import { dawn, mountsAfter, nightfall } from './events/aftermath.ts';
+import { heldDay } from './events/captivity.ts';
+import { archAction, openBox, portalAction } from './events/delves.ts';
+import { audienceAction, barrier, coup, elvesAction, heirAction, jewels } from './events/lords.ts';
+import { wearSashes } from './items.ts';
+import { settled, siteOf } from './places.ts';
+import { anyOf, MAGIC, morningUses, usePossession } from './possessions.ts';
+import { raftAction } from './raft.ts';
 import { runSection } from './events/index.ts';
-import { choose, finish, roll, say, type Ctx } from './flow.ts';
+import { choose, DayEnds, finish, passDays, roll, say, type Ctx } from './flow.ts';
 import type { StartOptions } from './game.ts';
-import { isUp, prince } from './party.ts';
+import { followers, isUp, prince } from './party.ts';
 import { manualSection } from './manual.ts';
 import { newDay } from './state.ts';
-import { audienceAction, cacheAction, hireAction, newsAction, offeringAction, ruinsAction } from './town.ts';
+import { cacheAction, hireAction, newsAction, offeringAction, ruinsAction } from './town.ts';
 import { travelAction, travelEvent } from './travel.ts';
 import { rollWealth } from './treasure.ts';
 import type { Answer, Flow, GameState, Option } from './types.ts';
 
-export const LAST_DAY = 70;
 const START = ['0101', '0701', '0901', '1301', '1501', '1801'];
 
 /** e001 and r202: who you are and where you begin. */
@@ -32,19 +39,29 @@ export function* setUp(ctx: Ctx, opts: StartOptions): Flow {
   say(ctx, 'e001', `You begin in hex ${s.hex}${hexInfo(s.hex).name ? ', ' + hexInfo(s.hex).name : ''}.`);
 }
 
-export type Action = Option & { id: 'rest' | 'travel' | 'cache' | 'news' | 'hire' | 'audience' | 'offering' | 'ruins' };
+export type Action = Option & { id: 'rest' | 'travel' | 'cache' | 'news' | 'hire' | 'audience' | 'offering' | 'ruins' | 'raft' | 'arch' | 'portal' | 'elves' | 'heir' | 'coup' | 'jewels' };
 export function legalActions(s: GameState): Action[] {
-  const site = hexInfo(s.hex).site, memory = s.hexMemory[s.hex] ?? {};
+  const site = siteOf(s), here = s.hexMemory[s.hex] ?? {}, town = settled(s);
   const helpless = !s.party.some(isUp) ? { disabled: 'You are unconscious and alone.' } : {};
-  const actions: Action[] = [{ id: 'rest', label: 'Rest' }, { id: 'travel', label: 'Travel', ...helpless }, { id: 'cache', label: 'Search for a cache', ...helpless }];
-  if (isSettlement(s.hex)) actions.push({ id: 'news', label: 'Seek news and information', ...helpless });
-  if (site === 'town' || site === 'castle') actions.push({ id: 'hire', label: 'Seek to hire followers', ...helpless, ...(memory.noHire ? { disabled: 'Nobody here will follow you.' } : {}) });
-  if (isSettlement(s.hex)) {
+  const actions: Action[] = [{ id: 'rest', label: 'Rest' }, { id: 'travel', label: 'Travel', ...helpless, ...(s.today.stranded ? { disabled: 'There is water all around.' } : {}) }];
+  if (here.caches?.length || here.clues?.length) actions.push({ id: 'cache', label: here.clues?.length ? 'Search for hidden treasure' : 'Search for your cache', ...helpless });
+  if (town) actions.push({ id: 'news', label: 'Seek news and information', ...helpless, ...(s.hexMemory[s.hex]?.hidden?.id === 'e065' ? { disabled: 'Nobody here knows anything of the world.' } : {}) });
+  if (site === 'town' || site === 'castle') actions.push({ id: 'hire', label: 'Seek to hire followers', ...helpless, ...(here.noHire ? { disabled: 'Nobody here will follow you.' } : {}) });
+  if (town) {
     const cursed = site === 'temple' && s.effects.some(e => e.type === 'markOfCain');
-    actions.push({ id: 'audience', label: 'Seek an audience', ...helpless, ...(cursed ? { disabled: 'You bear the mark of Cain.' } : memory.noAudience ? { disabled: 'You have been refused for good.' } : {}) });
+    actions.push({ id: 'audience', label: 'Seek an audience', ...helpless, ...(cursed ? { disabled: 'You bear the mark of Cain.' } : here.noAudience ? { disabled: 'You have been refused for good.' } : barrier(s) ? { disabled: barrier(s)! } : {}) });
   }
-  if (site === 'temple') actions.push({ id: 'offering', label: 'Make an offering', ...helpless, ...(memory.abandoned ? { disabled: 'The temple is abandoned.' } : {}) });
+  if (site === 'temple') actions.push({ id: 'offering', label: 'Make an offering', ...helpless, ...(here.abandoned ? { disabled: 'The temple is abandoned.' } : {}) });
   if (site === 'ruins') actions.push({ id: 'ruins', label: 'Search the ruins', ...helpless });
+  if (s.raft?.includes(s.hex)) actions.push({ id: 'raft', label: 'Travel by raft', ...helpless, ...(s.today.stranded ? { disabled: 'There is water all around.' } : {}) });
+  if (here.arch && anyOf(s, MAGIC)) actions.push({ id: 'arch', label: 'Travel through the arch', ...helpless });
+  if (here.portal && (s.portals || followers(s).some(c => c.south))) actions.push({ id: 'portal', label: 'Enter the Gateway to Darkness', ...helpless });
+  if (s.effects.some(e => e.type === 'elves' && e.untilDay === s.day)) actions.push({ id: 'elves', label: 'Follow the elves', ...helpless });
+  if (s.secrets.includes('e144')) {
+    if (s.hex === '1611' && !s.party.some(c => c.heir)) actions.push({ id: 'heir', label: 'Free the heir of Huldra', ...helpless });
+    if (s.hex === '1212' && s.party.some(c => c.heir)) actions.push({ id: 'coup', label: 'Attack the Baron by night', ...helpless });
+  }
+  if (s.secrets.includes('e146') && s.hex === '0323' && s.possessions.includes('foulbane')) actions.push({ id: 'jewels', label: 'Steal the Count’s jewels', ...helpless });
   return actions;
 }
 
@@ -58,33 +75,69 @@ function* act(ctx: Ctx, a: string): Flow<'stayed' | void> {
     case 'audience': return yield* audienceAction(ctx);
     case 'offering': return yield* offeringAction(ctx);
     case 'ruins': return yield* ruinsAction(ctx);
+    case 'raft': return yield* raftAction(ctx);
+    case 'arch': return yield* archAction(ctx);
+    case 'portal': yield* portalAction(ctx); return;
+    case 'elves': return yield* elvesAction(ctx);
+    case 'heir': return yield* heirAction(ctx);
+    case 'coup': return yield* coup(ctx);
+    case 'jewels': return yield* jewels(ctx);
   }
 }
 
 export function* day(ctx: Ctx): Flow {
   const { s } = ctx;
   s.today = newDay(s.hex);
+  try { yield* daytime(ctx); } catch (e) {
+    if (!(e instanceof DayEnds)) throw e;
+    // An event may have cut a fight or a visit short.
+    s.party = s.party.filter(c => !c.tooth);
+    ctx.band = undefined;
+  }
+  passDays(ctx, 1);
+}
+
+function* daytime(ctx: Ctx): Flow {
+  const { s } = ctx;
+  if (s.captive) {
+    const held = yield* heldDay(ctx);
+    if (held === 'held') return;
+    if (held === 'evening') return yield* night(ctx);
+  }
+  if (!s.raft?.includes(s.hex)) s.raft = null;
   yield* wakeUp(ctx);
+  yield* dawn(ctx);
   s.trail = ['r203'];
   let a: string;
   for (;;) {
-    a = yield* choose(ctx, 'r203', `Day ${s.day}. What will you do today?`, [...legalActions(s), { id: 'hand', label: 'Use a possession or change something by hand' }]);
-    if (a === 'hand') yield* manualSection(ctx, 'e195');
+    a = yield* choose(ctx, 'r203', `Day ${s.day}. What will you do today?`, [...legalActions(s), ...(morningUses(s).length ? [{ id: 'items', label: 'Use or hide what you carry' }] : []), { id: 'hand', label: 'Fix something by hand' }]);
+    if (a === 'hand') yield* manualSection(ctx, 'r203');
+    else if (a === 'items') yield* usePossession(ctx, openBox);
     else {
       s.today.action = a;
-      if ((yield* act(ctx, a)) !== 'stayed') break;
+      const escort = s.effects.find(e => e.type === 'escort' && e.data === s.hex);
+      if (escort && a === 'travel') s.today.escorted = s.today.scouted = true;
+      if ((yield* act(ctx, a)) !== 'stayed') {
+        if (escort && a === 'travel') s.effects = s.effects.filter(e => e !== escort);
+        break;
+      }
       s.today.action = null;
+      s.today.escorted = false;
     }
     s.trail = ['r203'];
   }
+  yield* mountsAfter(ctx, a);
   if (isNorth(s.hex)) { s.trail = []; yield* runSection(ctx, 'e002'); }
-  yield* evening(ctx);
+  yield* night(ctx);
   if (a === 'rest' && !s.today.fought && !s.today.escaped) heal(ctx);
-  if (s.day >= LAST_DAY) finish(ctx, false, 'Ten weeks have passed. The usurpers keep your throne.');
-  s.day++;
+}
+function* night(ctx: Ctx): Flow {
+  yield* evening(ctx);
+  yield* nightfall(ctx);
 }
 
 function heal(ctx: Ctx) {
+  if (ctx.s.effects.some(e => e.type === 'e120')) return; // worn out by the desert
   const healed = ctx.s.party.filter(c => c.wounds > c.poison);
   for (const c of healed) c.wounds--;
   if (healed.length) say(ctx, 'r222', `A day of rest heals one wound: ${healed.map(c => (c.id === 'prince' ? 'you' : c.name)).join(', ')}.`);
@@ -96,6 +149,9 @@ export function* watch(ctx: Ctx, flow: Flow): Flow {
   for (;;) {
     const r = flow.next(a);
     if (r.done) return;
+    wearSashes(ctx.s);
+    if (isNorth(ctx.s.hex) && ctx.s.effects.some(e => e.type === 'e044' && e.untilDay >= ctx.s.day)) finish(ctx, true, 'You return to the Northlands with the gods behind you. The usurpers fall, and the throne is yours.');
+    if (['0101', '1501'].includes(ctx.s.hex) && ctx.s.possessions.includes('e194')) finish(ctx, true, 'You stand in the north with the Royal Helm on your head, and are hailed as the rightful King of the Northlands.');
     if (isNorth(ctx.s.hex) && ctx.s.possessions.includes('staff')) finish(ctx, true, 'You raise the Staff of Command. The whole Northlands obeys, and the throne is yours.');
     if (isNorth(ctx.s.hex) && prince(ctx.s).gold >= 500) finish(ctx, true, 'You stand north of the Tragoth with 500 gold. You raise your force and take back your throne.');
     a = yield r.value;

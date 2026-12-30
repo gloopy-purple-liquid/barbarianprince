@@ -16,6 +16,7 @@
     "check-data": "node tools/check-data.ts",
     "check": "npm run typecheck && npm run check-data && npm run test",
     "autoplay": "node tools/autoplay.ts",
+    "stress": "node tools/stress.ts",
     "e2e": "playwright test"
   },
   "dependencies": {

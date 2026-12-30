@@ -5,7 +5,7 @@ import { runSection } from '../../src/engine/events/index.ts';
 import { wits } from '../../src/engine/party.ts';
 import { travelAction } from '../../src/engine/travel.ts';
 import type { Answer, Character, GameState, Prompt } from '../../src/engine/types.ts';
-import { mk, mkCtx, run } from './script.ts';
+import { leadsTo, mk, mkCtx, run } from './script.ts';
 
 const horse = (id = 'h') => ({ id, kind: 'horse' as const, starvedDays: 0 });
 type A = Answer | ((p: Prompt) => Answer);
@@ -21,6 +21,12 @@ function ev(id: string, dice: number[], answers: A[] = [], set: (s: GameState) =
   const mods = r.prompts.filter(p => p.kind === 'roll').map(p => (p as { mods: { value: number }[] }).mods.map(m => m.value));
   return { ...r, s: c.s, foes, mods, byHand: r.prompts.filter(p => p.kind === 'manual').map(p => p.sectionId), log: c.s.log.map(l => l.text).join('\n') };
 }
+/** Where an event sends you on to. */
+const to = (id: string, dice: number[], answers: Answer[] = [], set: (s: GameState) => void = () => {}) => {
+  const c = mkCtx(dice, { hex: '0704' });
+  set(c.s);
+  return leadsTo(c, runSection(c, id), answers);
+};
 const stats = (c: Character) => [c.skill, c.endurance, c.wealth];
 const optionIds = (p: Prompt) => (p as Choose).options.filter(o => !o.disabled).map(o => o.id);
 /** Fight option that strikes first, then flee: escape on 4, go north. */
@@ -73,7 +79,7 @@ describe('e006 dwarf', () => {
   test('friends', () => {
     expect(ev('e006', [4, 6, ...flee], ['fight', 'escape']).foes.map(stats)).toEqual([[6, 7, 21], [5, 6, 12]]);
     expect(ev('e006', [5, 3, 6, ...flee], ['fight', 'escape']).foes).toHaveLength(4);
-    expect(ev('e006', [6], ['fight', {}]).byHand).toEqual(['e058']);
+    expect(to('e006', [6], ['fight'])).toBe('e058');
   });
   test('an ally tells you of mines, which you find on arrival', () => {
     const r = ev('e006', [1, 6, 4, 2], ['talk']); // 7: ally; mines two hexes south
@@ -90,7 +96,7 @@ describe('e007 elf', () => {
     expect(ev('e007', [1, 6, 4], ['talk']).s.party).toHaveLength(1);
   });
   test('what he brings', () => {
-    expect(ev('e007', [2], ['talk', {}]).byHand).toEqual(['e071']);
+    expect(to('e007', [2], ['talk'])).toBe('e071');
     expect(ev('e007', [3, 6, 3], ['talk']).s.party[1]).toMatchObject({ calling: 'magician', items: ['e190'] });
     expect(ev('e007', [4, 6, 3], ['talk']).s.party.slice(1).map(stats)).toEqual([[5, 5, 15], [3, 3, 2]]);
     expect(ev('e007', [5, 6, 3], ['talk']).s.party[1]).toMatchObject({ calling: 'priest', items: ['e180'] });
@@ -113,8 +119,8 @@ describe('e008 halfling', () => {
   });
   test('talking takes the day', () => {
     expect(ev('e008', [1], ['talk']).value).toBe('dayOver');
-    expect(ev('e008', [6, 2], ['talk', {}]).byHand).toEqual(['e147']);
-    expect(ev('e008', [6, 4], ['talk', {}]).byHand).toEqual(['e162']);
+    expect(to('e008', [6, 2], ['talk'])).toBe('e147');
+    expect(to('e008', [6, 4], ['talk'])).toBe('e162');
     expect(ev('e008', [2, 4], ['talk']).s.hexMemory['0705'].secret).toBe('halflings');
   });
 });
@@ -133,7 +139,7 @@ describe('e018 priest and e022', () => {
   });
   test('he can be left alone; monks are by hand', () => {
     expect(ev('e018', [], ['pass']).value).toBe('done');
-    expect(ev('e022', [3], [{}]).byHand).toEqual(['e020']);
+    expect(to('e022', [3], [])).toBe('e020');
   });
 });
 
@@ -167,8 +173,8 @@ describe('e051 and e052', () => {
   });
   test('goblins: escape, or follow and risk discovery', () => {
     expect(ev('e052', [1, 1, 4], ['escape']).value).toBe('dayOver');
-    expect(ev('e052', [1, 1, 4, 4, 2], ['follow', {}]).byHand).toEqual(['e053']);
-    expect(ev('e052', [1, 1, 4, 4, 1], ['follow', {}]).byHand).toEqual(['e054']);
+    expect(to('e052', [1, 1, 4, 4, 2], ['follow'])).toBe('e053');
+    expect(to('e052', [1, 1, 4, 4, 1], ['follow'])).toBe('e054');
     const r = ev('e052', [1, 1, 4, 5, ...flee.slice(0, 1), 4], ['follow', 'escape']);
     expect(r.foes.map(stats)).toEqual([[6, 5, 5], [3, 3, 1], [3, 3, 1]]);
     expect(r.log).toContain('You strike first.');
@@ -269,12 +275,14 @@ describe('e128 merchant', () => {
   ])('result %i', (_n, dice, a, f, want) => expect(f(m(dice, ['stop', ...a]).s)).toEqual(want));
   test('outwitted with less than 10 gold you lose it all', () => expect(m([3, 4, 6], ['stop'], 4).s.party[0].gold).toBe(0));
   test('leads to other sections', () => {
-    expect(m([1, 2], ['stop', 'yes', {}]).byHand).toEqual(['e028']);
-    expect(m([1, 2], ['stop', 'no']).byHand).toEqual([]);
-    expect(m([2, 3], ['stop', 'yes', {}]).byHand).toEqual(['e009']);
-    expect(m([5, 5], ['stop', {}]).byHand).toEqual(['e163']);
-    expect(m([5, 6], ['stop', {}]).byHand).toEqual(['e147']);
-    expect(m([6, 6], ['stop', {}]).byHand).toEqual(['e162']);
+    const rich = (s: GameState) => { s.party[0].gold = 100; };
+    const go = (dice: number[], ...a: Answer[]) => to('e128', dice, ['stop', ...a], rich);
+    expect(go([1, 2], 'yes')).toBe('e028');
+    expect(m([1, 2], ['stop', 'no']).s.trail).not.toContain('e028');
+    expect(go([2, 3], 'yes')).toBe('e009');
+    expect(go([5, 5])).toBe('e163');
+    expect(go([5, 6])).toBe('e147');
+    expect(go([6, 6])).toBe('e162');
   });
 });
 

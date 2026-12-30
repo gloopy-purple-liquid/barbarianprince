@@ -10,7 +10,7 @@ export const calendar = (day: number) => `Week ${Math.ceil(day / 7)}, day ${((da
 export function condition(c: Character): string {
   return [isUnconscious(c) ? 'unconscious' : isSerious(c) && c.wounds > 0 ? 'badly wounded' : '', c.poison ? `${c.poison} poison` : '', c.starvedDays ? `hungry ${c.starvedDays}` : '', c.caughtCold ? 'cold' : ''].filter(Boolean).join(', ');
 }
-const terms = (c: Character) => ({ prince: '', free: 'follows freely', wage: `${c.terms.wage} gold a day`, share: 'wants a share', escapee: 'leaves at a settlement' })[c.terms.type];
+const terms = (c: Character) => ({ prince: '', free: 'follows freely', wage: `${c.terms.wage} gold a day`, share: 'wants a share', escapee: 'leaves at a settlement', slave: 'slave' })[c.terms.type];
 
 export function Status() {
   const { state: s } = now.value!, p = prince(s), over = load(s) > capacity(s) && partySpeed(s) === 1;

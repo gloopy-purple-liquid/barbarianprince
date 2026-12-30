@@ -16,6 +16,12 @@ export function mkCtx(dice: number[] = [], state: Partial<GameState> = {}): Ctx 
   return { s, left, rng: { die: () => { const d = left.shift(); if (d === undefined) throw new Error('script ran out of dice'); return d; } } };
 }
 
+/** The page a flow has turned to when the dice or answers run out: which section something leads to. */
+export function leadsTo(ctx: Ctx & { left: number[] }, flow: Flow<unknown>, answers: Answer[] = []): string | undefined {
+  try { run(ctx, flow, answers); } catch (e) { if (!/ran out/.test(String(e))) throw e; }
+  return ctx.s.trail.at(-1);
+}
+
 /** Runs a flow. Rolls are acknowledged automatically; other prompts take the next answer. */
 export function run<T>(ctx: Ctx & { left: number[] }, flow: Flow<T>, answers: (Answer | ((p: Prompt) => Answer))[] = []): { value: T; prompts: Prompt[] } {
   const queue = [...answers], prompts: Prompt[] = [];

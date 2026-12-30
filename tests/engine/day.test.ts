@@ -5,7 +5,7 @@ import { evening } from '../../src/engine/evening.ts';
 import { choose } from '../../src/engine/flow.ts';
 import { Game } from '../../src/engine/game.ts';
 import type { Answer, GameState, Prompt } from '../../src/engine/types.ts';
-import { mk, mkCtx, run } from './script.ts';
+import { leadsTo, mk, mkCtx, run } from './script.ts';
 
 const horse = (id = 'h') => ({ id, kind: 'horse' as const, starvedDays: 0 });
 const hexWith = (terrain: string, extra: (h: string) => boolean = () => true) => allHexes.find(h => hexInfo(h).terrain === terrain && !hexInfo(h).site && !hexInfo(h).oasis && extra(h))!;
@@ -35,8 +35,8 @@ describe('hunting (r215b)', () => {
   });
   test('farmland: a 5 brings the peasants, a 6 the constabulary', () => {
     expect(eve([4, 4, 4], { hex: farmland }, ['prince', 'eat']).prompts.some(p => p.kind === 'manual')).toBe(false);
-    const { prompts } = eve([4, 4, 5], { hex: farmland }, ['prince', {}, 'eat']);
-    expect(prompts.find(p => p.kind === 'manual')!.sectionId).toBe('e017');
+    const c = mkCtx([4, 4, 5], { hex: farmland });
+    expect(leadsTo(c, evening(c), ['prince'])).toBe('e017');
   });
 });
 
@@ -122,7 +122,8 @@ describe('the day', () => {
   });
   test('actions depend on the hex', () => {
     const ids = (hex: string) => legalActions(mkCtx([], { hex }).s).filter(a => !a.disabled).map(a => a.id);
-    expect(ids('0704')).toEqual(['rest', 'travel', 'cache']);
+    expect(ids('0704')).toEqual(['rest', 'travel']);
+    expect(legalActions(mkCtx([], { hex: '0704', hexMemory: { '0704': { caches: [{ gold: 9, items: [] }] } } }).s).map(a => a.id)).toContain('cache');
     expect(ids('0101')).toEqual(expect.arrayContaining(['news', 'hire', 'audience']));
     expect(ids('2018')).toEqual(expect.arrayContaining(['news', 'audience', 'offering']));
     expect(ids('2018')).not.toContain('hire');
@@ -136,8 +137,8 @@ describe('the day', () => {
   test('postponed events come after the meal', () => {
     const c = mkCtx([], { hex: mountains, food: 5 });
     c.s.today.afterMeal.push('e017');
-    const r = run(c, evening(c), ['eat', {}]);
-    expect(r.prompts.map(p => p.sectionId)).toEqual(['r215', 'e017']);
+    expect(leadsTo(c, evening(c), ['eat'])).toBe('e017');
+    expect(c.s.food).toBe(4);
   });
 });
 

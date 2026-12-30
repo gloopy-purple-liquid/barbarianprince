@@ -80,9 +80,9 @@ test('a mounted party may go on, a walking one may not', () => {
 });
 
 test('an event that takes the day stops the move', () => {
-  const c = mkCtx([1, 1, 6, 6, 6, 6]); // event 12, column 6, then 6 on that table
+  const c = mkCtx([1, 1, 6, 6, 2, 4]); // event 12 in the forest: r241, then the farm (e009)
   c.s.party[0].mount = horse('a');
-  const r = run(c, travelAction(c), [dry('0704'), { endDay: true }]);
+  const r = run(c, travelAction(c), ['0705', 'detour']);
   expect(r.prompts.filter(p => p.kind === 'hex')).toHaveLength(1);
 });
 
