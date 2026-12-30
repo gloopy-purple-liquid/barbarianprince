@@ -232,5 +232,39 @@
   "ruling": "The fight ends and you take nothing.",
   "why": "Nobody can strike.",
   "decidedBy": "project"
+ },
+ {
+  "id": "no-options-left",
+  "sections": [
+   "r314"
+  ],
+  "issue": "What if every option of an event has failed?",
+  "sources": "r314 to r320",
+  "ruling": "Turn to r330 and fight.",
+  "why": "The characters are still in front of you.",
+  "decidedBy": "project"
+ },
+ {
+  "id": "follow-river",
+  "sections": [
+   "r219"
+  ],
+  "issue": "Can you follow someone across a river or off the map?",
+  "sources": "r218, r219",
+  "ruling": "No. Roll again, as for an escape.",
+  "why": "Same roll, same limits.",
+  "decidedBy": "project"
+ },
+ {
+  "id": "bribe-amount",
+  "sections": [
+   "r331",
+   "r332"
+  ],
+  "issue": "Refusing a bribe can lead to another bribe section that needs an amount.",
+  "sources": "r331, r332",
+  "ruling": "Use the amount you just refused.",
+  "why": "No other amount is given.",
+  "decidedBy": "project"
  }
 ]

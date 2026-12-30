@@ -82,6 +82,9 @@ for (const f of ['sources/rules.html', 'sources/travel.html', 'sources/events.ht
     if (all.has(s.id)) { console.warn('duplicate heading', s.id, s.title); all.get(s.id)!.body.push({ p: s.title }, ...s.body); }
     else all.set(s.id, s);
   }
+// The rules file ends with its page footer.
+const last = all.get('r343')!;
+last.body = last.body.slice(0, last.body.findIndex(b => 'p' in b && b.p.startsWith('Barbarian Prince Copyright')));
 useTravelPhoto();
 applyFixes(all, JSON.parse(read('data/text-fixes.json')));
 for (const e of JSON.parse(read('data/errata.json')) as { section: string; text: string; status: string }[])

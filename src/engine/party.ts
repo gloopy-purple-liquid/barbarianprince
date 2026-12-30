@@ -84,14 +84,15 @@ export function* settleLoads(ctx: Ctx): Flow {
 export function join(ctx: Ctx, cs: Character[], terms: Terms, section: string): Character[] {
   const { s } = ctx;
   const marked = s.effects.some(e => e.type === 'markOfCain');
-  return cs.filter(c => {
+  return cs.flatMap(c => {
     if (marked && ['priest', 'monk'].includes(c.kind)) {
       say(ctx, section, `${c.name} sees the mark of Cain and will not join you.`);
-      return false;
+      return [];
     }
-    s.party.push({ ...c, terms: { ...terms } });
+    const joined = { ...c, terms: { ...terms } };
+    s.party.push(joined);
     say(ctx, section, `${c.name} joins your party.`);
-    return true;
+    return [joined];
   });
 }
 

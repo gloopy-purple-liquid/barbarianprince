@@ -1,0 +1,269 @@
+// The encounter references r300 to r343.
+import { fight, type FightOptions } from './combat.ts';
+import { runSection } from './events/index.ts';
+import { amount, choose, confirm, roll, say, turnTo, type Ctx } from './flow.ts';
+import { followers, join, mountedIds, newId, onRefusedShare, pay, prince, removeFromParty, wits } from './party.ts';
+import { tables } from './tables.ts';
+import { escape, hide } from './travel.ts';
+import type { Character, FightStart, Flow, Mod, Option, Outcome, Terms } from './types.ts';
+
+export interface Encounter {
+  section: string;
+  foes: Character[];
+  /** Changes wit & wiles while this encounter lasts. */
+  witsMod?: Mod;
+  fightOptions?: Partial<FightOptions>;
+  /** After every one of them has been killed. */
+  onKilled?: (ctx: Ctx) => Flow;
+  onJoined?: (ctx: Ctx, joined: Character[]) => Flow;
+}
+export interface RefOptions { amount?: number; dieMod?: number }
+
+/** Roll one die against wit & wiles. Returns how far wit & wiles exceeds the die. */
+function* witsMargin(ctx: Ctx, ref: string, enc: Encounter, need: number, purpose: string): Flow<number> {
+  const w = wits(ctx.s) + (enc.witsMod?.value ?? 0);
+  const note = enc.witsMod ? `, ${enc.witsMod.label}` : '';
+  return w - (yield* roll(ctx, 1, `${purpose} ${w - need} or less: yes (wit & wiles ${w}${note})`, { section: ref })).total;
+}
+function* witsRoll(ctx: Ctx, ref: string, enc: Encounter, how: 'equal' | 'exceed', purpose: string): Flow<boolean> {
+  const need = how === 'equal' ? 0 : 1;
+  return (yield* witsMargin(ctx, ref, enc, need, purpose)) >= need;
+}
+
+function* battle(ctx: Ctx, enc: Encounter, start: FightStart, extra: Partial<FightOptions> = {}): Flow<Outcome> {
+  const result = yield* fight(ctx, { section: enc.section, foes: enc.foes, start, ...enc.fightOptions, ...extra });
+  if (result === 'escaped') return yield* escape(ctx);
+  if (result === 'won' && enc.onKilled) yield* enc.onKilled(ctx);
+  return 'done';
+}
+
+function* joinAll(ctx: Ctx, enc: Encounter, cs: Character[], terms: Terms): Flow<Outcome> {
+  const joined = join(ctx, cs, terms, enc.section);
+  if (joined.length && enc.onJoined) yield* enc.onJoined(ctx, joined);
+  return joined.length ? 'joined' : 'done';
+}
+
+/** Offer to pay. Someone who cannot afford it can only refuse. */
+function* offer(ctx: Ctx, ref: string, n: number, text: string, yes: string): Flow<boolean> {
+  const short = prince(ctx.s).gold < n;
+  const a = yield* choose(ctx, ref, text, [{ id: 'yes', label: `${yes} (${n} gold)`, ...(short ? { disabled: 'You do not have enough gold.' } : {}) }, { id: 'no', label: 'Refuse' }]);
+  if (a === 'yes') pay(ctx, n, ref, yes === 'Pay' ? 'to be left alone' : 'to win them over');
+  return a === 'yes';
+}
+
+/** Hire any number of them, paying today's wages now. */
+function* hireSome(ctx: Ctx, ref: string, enc: Encounter, wage: number): Flow<Outcome | null> {
+  const { s } = ctx, most = Math.min(enc.foes.length, Math.floor(prince(s).gold / wage));
+  if (!most) say(ctx, ref, 'You cannot pay the first day’s wages.');
+  const n = yield* amount(ctx, ref, `Hire how many, at ${wage} gold a day each? Today's pay is due now.`, 0, most);
+  if (!n) return null;
+  pay(ctx, n * wage, ref, 'in wages');
+  return yield* joinAll(ctx, enc, enc.foes.slice(0, n), { type: 'wage', wage, paidThroughDay: s.day });
+}
+
+/** Leave behind whoever cannot keep up, or stand and fight (r312, r313). */
+function* rideAway(ctx: Ctx, ref: string, enc: Encounter, flying: boolean): Flow<Outcome> {
+  const { s } = ctx;
+  const winged = [...s.party.map(c => c.mount), ...s.spareMounts].filter(m => m?.kind === 'pegasus').length;
+  let spare = winged - s.party.filter(c => c.mount?.kind === 'pegasus').length;
+  const able = flying ? s.party.filter(c => c.mount?.kind === 'pegasus' || spare-- > 0).map(c => c.id) : mountedIds(s);
+  const left = s.party.filter(c => !able.includes(c.id));
+  if (!left.length) return yield* escape(ctx);
+  if (!able.includes('prince')) {
+    say(ctx, ref, `You have nothing to ${flying ? 'fly' : 'ride'} away on.`);
+    return yield* runRef(ctx, 'r330', enc);
+  }
+  if (!(yield* confirmLeave(ctx, ref, left))) return yield* runRef(ctx, 'r330', enc);
+  for (const c of left) yield* removeFromParty(ctx, c.id, 'abandoned', ref);
+  return yield* escape(ctx);
+}
+function* confirmLeave(ctx: Ctx, ref: string, left: Character[]): Flow<boolean> {
+  return (yield* choose(ctx, ref, `${left.map(c => c.name).join(', ')} cannot keep up.`, [{ id: 'leave', label: 'Leave them behind and escape' }, { id: 'stay', label: 'Stay together and face them' }])) === 'leave';
+}
+
+function* hideIfFew(ctx: Ctx, ref: string, spare: 0 | 1): Flow<Outcome> {
+  const n = ctx.s.party.length + spare;
+  return (yield* roll(ctx, 1, `Room to hide? ${n} or more: yes`, { section: ref })).total >= n ? yield* hide(ctx) : 'retry';
+}
+
+const BATTLE = ['r310', 'r309', 'r308', 'r307', 'r306', 'r305', 'r304', 'r303', 'r302', 'r301', 'r300'];
+
+type Handler = (ctx: Ctx, enc: Encounter, o: RefOptions, ref: string) => Flow<Outcome>;
+const surprise = (how: 'equal' | 'exceed'): Handler => function* (ctx, enc, _o, ref) {
+  return yield* battle(ctx, enc, (yield* witsRoll(ctx, ref, enc, how, 'Do you surprise them?')) ? 'weSurprise' : 'weFirst');
+};
+const attack = (how: 'equal' | 'exceed'): Handler => function* (ctx, enc, _o, ref) {
+  return yield* battle(ctx, enc, (yield* witsRoll(ctx, ref, enc, how, 'Do you strike first?')) ? 'weFirst' : 'theyFirst');
+};
+const surprised = (how: 'equal' | 'exceed'): Handler => function* (ctx, enc, _o, ref) {
+  return yield* battle(ctx, enc, (yield* witsRoll(ctx, ref, enc, how, 'Do you sense danger?')) ? 'theyFirst' : 'theySurprise');
+};
+const start = (how: FightStart): Handler => (ctx, enc) => battle(ctx, enc, how);
+const escapeIf = (how: 'equal' | 'exceed'): Handler => function* (ctx, enc, _o, ref) {
+  return (yield* witsRoll(ctx, ref, enc, how, 'Do you talk your way out?')) ? yield* escape(ctx) : 'retry';
+};
+const hideIf = (how: 'equal' | 'exceed'): Handler => function* (ctx, enc, _o, ref) {
+  return (yield* witsRoll(ctx, ref, enc, how, 'Do you find a hiding place?')) ? yield* hide(ctx) : 'retry';
+};
+const bribe = (dieMod: number): Handler => function* (ctx, enc, o, ref) {
+  return (yield* offer(ctx, ref, o.amount ?? 10, 'They want gold to let you pass.', 'Pay')) ? 'done' : yield* runRef(ctx, 'r330', enc, { dieMod });
+};
+const pass = (how: 'equal' | 'exceed', dieMod: number): Handler => function* (ctx, enc, _o, ref) {
+  return (yield* witsRoll(ctx, ref, enc, how, 'Do they let you pass?')) ? 'done' : yield* runRef(ctx, 'r330', enc, { dieMod });
+};
+/** Roll a die and turn to the section listed for it. */
+function* onward(ctx: Ctx, enc: Encounter, ref: string, purpose: string, six: string[], o: RefOptions = {}): Flow<Outcome> {
+  return yield* runRef(ctx, six[(yield* roll(ctx, 1, purpose, { section: ref })).total - 1], enc, o);
+}
+
+const refs: Record<string, Handler> = {
+  r300: start('weSurprise'), r301: surprise('equal'), r302: surprise('exceed'),
+  *r303(ctx, enc) {
+    const n = ctx.s.party.length;
+    return yield* battle(ctx, enc, (yield* roll(ctx, 1, `Do you surprise them? ${n + 1} or more: yes`, { section: 'r303' })).total > n ? 'weSurprise' : 'weFirst');
+  },
+  r304: start('weFirst'), r305: attack('equal'), r306: attack('exceed'), r307: start('theyFirst'),
+  r308: surprised('equal'), r309: surprised('exceed'), r310: start('theySurprise'),
+  r311: ctx => escape(ctx),
+  r312: (ctx, enc, _o, ref) => rideAway(ctx, ref, enc, false),
+  r313: (ctx, enc, _o, ref) => rideAway(ctx, ref, enc, true),
+  r314: escapeIf('equal'), r315: escapeIf('exceed'),
+  r316: ctx => hide(ctx), r317: hideIf('equal'), r318: hideIf('exceed'),
+  r319: ctx => hideIfFew(ctx, 'r319', 0), r320: ctx => hideIfFew(ctx, 'r320', 1),
+  r321: bribe(1), r322: bribe(0), r323: bribe(-1),
+  *r324(ctx, enc, o) {
+    return (yield* offer(ctx, 'r324', o.amount ?? 10, 'They have their weapons drawn and want gold.', 'Pay')) ? 'done' : yield* battle(ctx, enc, 'theyFirst');
+  },
+  *r325(ctx, enc) { say(ctx, enc.section, 'They lose interest in you.'); return 'done'; },
+  r326: pass('equal', 1), r327: pass('equal', 0), r328: pass('exceed', 0), r329: pass('exceed', -1),
+  *r330(ctx, enc, o) {
+    const { total } = yield* roll(ctx, 2, 'How does the battle start?', { section: 'r330', mods: [{ label: 'the way you came here', value: o.dieMod ?? 0 }] });
+    return yield* runRef(ctx, BATTLE[Math.min(12, Math.max(2, total)) - 2], enc);
+  },
+  *r331(ctx, enc, o) {
+    if (yield* offer(ctx, 'r331', o.amount ?? 10, 'They will join you for gold, and a share of all you find.', 'Take them on')) return yield* joinAll(ctx, enc, enc.foes, { type: 'share', fickle: true });
+    return yield* onward(ctx, enc, 'r331', 'How do they take it?', ['r325', 'r325', 'r325', 'r321', 'r322', 'r323'], o);
+  },
+  *r332(ctx, enc, o) {
+    if (yield* offer(ctx, 'r332', o.amount ?? 5, `They will serve you for 2 gold a day each from tomorrow, and a bonus now.`, 'Hire them'))
+      return yield* joinAll(ctx, enc, enc.foes, { type: 'wage', wage: 2, groupId: newId(ctx.s, 'g'), paidThroughDay: ctx.s.day });
+    return yield* onward(ctx, enc, 'r332', 'How do they take it?', ['r325', 'r325', 'r321', 'r322', 'r323', 'r324'], o);
+  },
+  *r333(ctx, enc, o) {
+    return (yield* hireSome(ctx, 'r333', enc, 2)) ?? (yield* onward(ctx, enc, 'r333', 'How do they take it?', ['r325', 'r325', 'r325', 'r325', 'r326', 'r327'], o));
+  },
+  r334: (ctx, enc) => joinAll(ctx, enc, enc.foes, { type: 'free' }),
+  *r335(ctx, enc) {
+    if (!(yield* confirm(ctx, 'r335', 'They are running from someone and ask to travel with you. They will slip away at the first town, castle or temple.', 'Let them come', 'Send them on'))) return 'done';
+    return yield* joinAll(ctx, enc, enc.foes, { type: 'escapee', leavesAtSettlement: true });
+  },
+  *r336(ctx, enc) {
+    if (yield* witsRoll(ctx, 'r336', enc, 'equal', 'Do they join you?')) return yield* joinAll(ctx, enc, enc.foes, { type: 'free' });
+    say(ctx, enc.section, 'They go their own way.');
+    return 'done';
+  },
+  *r337(ctx, enc, o) {
+    if (yield* witsRoll(ctx, 'r337', enc, 'exceed', 'Do they join you?')) return yield* joinAll(ctx, enc, enc.foes, { type: 'free' });
+    return yield* onward(ctx, enc, 'r337', 'What do they do?', ['r325', 'r330', 'r340', 'r341', 'r341', 'r342'], o);
+  },
+  *r338(ctx, enc) {
+    const margin = yield* witsMargin(ctx, 'r338', enc, 0, 'Will they work for you?');
+    return (margin >= 0 ? yield* hireSome(ctx, 'r338', enc, margin > 0 ? 1 : 2) : null) ?? 'done';
+  },
+  *r339(ctx, enc) {
+    if (!(yield* confirm(ctx, 'r339', 'They look at you askance, and will pass by unless you stop to talk.', 'Talk to them', 'Let them pass'))) return 'done';
+    if (yield* witsRoll(ctx, 'r339', enc, 'exceed', 'Will they work for you?')) return (yield* hireSome(ctx, 'r339', enc, 2)) ?? 'done';
+    return yield* onward(ctx, enc, 'r339', 'How do they take it?', ['r325', 'r325', 'r325', 'r330', 'r330', 'r330']);
+  },
+  *r340(ctx, enc) {
+    if (!(yield* confirm(ctx, 'r340', 'They look in need of money.', 'Ask them to join you', 'Let them pass'))) return 'done';
+    if (yield* witsRoll(ctx, 'r340', enc, 'equal', 'Do they join you?')) return yield* joinAll(ctx, enc, enc.foes, { type: 'share' });
+    return yield* hostile(ctx, enc);
+  },
+  *r341(ctx, enc) {
+    const { total } = yield* roll(ctx, 2, 'Where does the talk lead?', { section: 'r341' });
+    if (total === 2) yield* battle(ctx, enc, 'theySurprise', { onlyPrince: true });
+    else if (total === 5) {
+      yield* runRef(ctx, 'r331', { ...enc, *onJoined(c, joined) {
+        for (const j of joined) j.terms.leavesAtSettlement = true;
+        if (enc.onJoined) yield* enc.onJoined(c, joined);
+      } }, { amount: 10 });
+    } else yield* runRef(ctx, { 3: 'r308', 4: 'r305', 6: 'r332', 7: 'r333', 8: 'r338', 9: 'r335', 10: 'r336', 11: 'r340', 12: 'r334' }[total]!, enc, { amount: 5 });
+    say(ctx, 'r341', 'The rest of the day is gone.');
+    return 'dayOver';
+  },
+  *r342(ctx, enc) {
+    const { total } = yield* roll(ctx, 2, 'What are they after?', { section: 'r342' });
+    if (total === 7) return (yield* confirm(ctx, 'r342', 'They open up a little.', 'Talk further (r341)', 'Let them pass')) ? yield* runRef(ctx, 'r341', enc) : 'done';
+    return yield* runRef(ctx, { 2: 'r309', 3: 'r330', 4: 'r340', 5: 'r306', 6: 'r325', 8: 'r333', 9: 'r339', 10: 'r337', 11: 'r338', 12: 'r336' }[total]!, enc);
+  },
+};
+
+/** The table at the end of r340. */
+function* hostile(ctx: Ctx, enc: Encounter): Flow<Outcome> {
+  const { total } = yield* roll(ctx, 1, 'How do they take it?', { section: 'r340' });
+  if (total <= 2) return yield* battle(ctx, enc, 'theyFirst', { onlyPrince: true });
+  if (total <= 4) return yield* runRef(ctx, 'r330', enc);
+  say(ctx, enc.section, 'They leave angry, but without a fight.');
+  return 'done';
+}
+
+onRefusedShare(function* (ctx, sharers) {
+  const looters = sharers.filter(c => !c.terms.fickle);
+  for (const c of sharers) yield* removeFromParty(ctx, c.id, 'left', c.terms.fickle ? 'r331' : 'r340');
+  if (looters.length) yield* hostile(ctx, { section: 'r340', foes: looters });
+});
+
+export function* runRef(ctx: Ctx, ref: string, enc: Encounter, o: RefOptions = {}): Flow<Outcome> {
+  turnTo(ctx, ref);
+  return refs[ref] ? yield* refs[ref](ctx, enc, o, ref) : yield* runSection(ctx, ref);
+}
+
+export interface EncounterOptions {
+  dieMods?: (option: string) => Mod[];
+  /** Options that skip the die roll, such as riding away. */
+  shortcuts?: { id: string; label: string; ref: string }[];
+  /** Highest result reachable, when the booklet limits it. */
+  max?: number;
+}
+const labels: Record<string, string> = { talk: 'Talk', negotiate: 'Negotiate', evade: 'Evade', avoid: 'Avoid', fight: 'Fight', follow: 'Follow' };
+
+/** Offer an event's options and roll on its table. A failed option returns you to the others. */
+export function* encounter(ctx: Ctx, enc: Encounter, o: EncounterOptions = {}): Flow<Outcome> {
+  const table = tables.options[enc.section], tried = new Set<string>(), trail = [...ctx.s.trail];
+  for (;;) {
+    const options: Option[] = [
+      ...Object.keys(table).map(id => ({ id, label: labels[id] ?? id, ...(tried.has(id) ? { disabled: 'You tried that already.' } : {}) })),
+      ...(o.shortcuts ?? []).filter(x => !tried.has(x.id)).map(({ id, label }) => ({ id, label })),
+    ];
+    if (options.every(x => x.disabled)) return yield* runRef(ctx, 'r330', enc);
+    ctx.s.trail = [...trail];
+    const names = enc.foes.length > 1 ? `${enc.foes[0].name} and ${enc.foes.length - 1} more` : enc.foes[0].name;
+    const pick = yield* choose(ctx, enc.section, `You face ${names}. What do you do?`, options);
+    tried.add(pick);
+    const short = o.shortcuts?.find(x => x.id === pick);
+    let out: Outcome;
+    if (short) out = yield* runRef(ctx, short.ref, enc);
+    else {
+      const col = table[pick], rolls = Object.keys(col).map(Number);
+      const { total } = yield* roll(ctx, 1, labels[pick] ?? pick, { section: enc.section, mods: o.dieMods?.(pick) });
+      const row = col[Math.min(o.max ?? 99, Math.max(...rolls), Math.max(Math.min(...rolls), total))];
+      out = yield* runRef(ctx, row.ref, enc, { amount: row.amount });
+    }
+    if (out !== 'retry') return out;
+    say(ctx, enc.section, 'That did not work.');
+  }
+}
+
+/** r343: pick characters one at a time until a 6 comes up. */
+export function* victim(ctx: Ctx, section: string): Flow<Character> {
+  const { s } = ctx;
+  turnTo(ctx, 'r343');
+  for (let left = [...s.party]; ; left = left.length ? left : [...s.party]) {
+    if (!followers(s).length) return prince(s);
+    const id = left.length === 1 ? left[0].id : yield* choose(ctx, 'r343', 'Someone is about to be struck. Who do you roll for next?', left.map(c => ({ id: c.id, label: c.name })));
+    const c = left.find(c => c.id === id)!;
+    if ((yield* roll(ctx, 1, `Is it ${c.name}? 6: yes`, { section: 'r343' })).total === 6) { say(ctx, section, `The victim is ${c.name}.`); return c; }
+    left = left.filter(x => x !== c);
+  }
+}

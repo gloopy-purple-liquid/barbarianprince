@@ -27,6 +27,8 @@ export interface FightOptions {
   start: FightStart;
   noEscape?: boolean;
   noLoot?: boolean;
+  /** They strike only at the prince (r340, r341). */
+  onlyPrince?: boolean;
   afterRound?: (ctx: Ctx, foes: Character[]) => Flow;
 }
 
@@ -83,7 +85,7 @@ export function* fight(ctx: Ctx, o: FightOptions): Flow<'won' | 'escaped' | 'rou
         }
       } else {
         const wasUp = isUp(prince(s));
-        yield* strikes(ctx, alive(), ours, pick);
+        yield* strikes(ctx, alive(), [...s.party], o.onlyPrince ? () => 'prince' : pick);
         yield* afterWounds(ctx, 'r220', wasUp);
       }
     }
