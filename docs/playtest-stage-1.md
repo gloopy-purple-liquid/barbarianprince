@@ -38,3 +38,18 @@ Where the booklet is unclear or contradicts itself, `data/rulings.json` records 
 | dead-mounts | You take the mounts of enemies you kill |
 | e007-bomb | An elf magician who surprises you can kill the Prince outright with his gas bomb |
 | both-down | A fight where everyone is unconscious simply ends |
+
+## Known gaps
+
+The review of 2026-12-29 found these. They are left for stage 2.
+
+- Gold you shared with a looter is not recovered if you later kill them (r225).
+- The possessions of a follower who dies are lost.
+- You can escape into a hex you may never return to (r209, r212).
+- The guild may bar the wrong hex if you flee from a fight over its gold (r209).
+- A party on winged mounts cannot escape over a river (r218).
+- An event met while lost uses the terrain of the hex you left (r205, e007).
+- A second day of rain skips anyone who already has a cold (e079).
+- In towns, mounts are fed all or none (r216).
+- Escaping a fight started from the morning by-hand panel still leaves a full action that day.
+- A true love you were parted from does not search for you and return (r228).
