@@ -1,3 +1,7 @@
+node_modules/
+dist/
+.DS_Store
+.superpowers/
 .claude/
-coverage.out
-barbarianprince
+test-results/
+playwright-report/

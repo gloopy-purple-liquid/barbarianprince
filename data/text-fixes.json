@@ -1,0 +1,86 @@
+[
+ {
+  "section": "r211",
+  "from": "el56",
+  "to": "e156",
+  "why": "Typing error in the retyped file; the intended reference is unambiguous."
+ },
+ {
+  "section": "e156",
+  "from": "he hears your pleas with favour, and gives you a letter recommendation to the Lord of the nearest castle (el57)",
+  "to": "he hears your pleas with favour, and gives you a letter recommendation to the Lord of the nearest castle (e157)",
+  "why": "Typing error in the retyped file; the intended reference is unambiguous."
+ },
+ {
+  "section": "e156",
+  "from": "nearest castle (el57) and 50",
+  "to": "nearest castle (e157) and 50",
+  "why": "Typing error in the retyped file; the intended reference is unambiguous."
+ },
+ {
+  "section": "e129",
+  "from": "el62",
+  "to": "e162",
+  "why": "Typing error in the retyped file; the intended reference is unambiguous."
+ },
+ {
+  "section": "e016",
+  "from": "el84",
+  "to": "e184",
+  "why": "Typing error in the retyped file; the intended reference is unambiguous."
+ },
+ {
+  "section": "e050",
+  "from": "hider318",
+  "to": "hide r318",
+  "why": "Typing error in the retyped file; the intended reference is unambiguous."
+ },
+ {
+  "section": "e100",
+  "from": "i309",
+  "to": "r309",
+  "why": "Typing error in the retyped file; the intended reference is unambiguous."
+ },
+ {
+  "section": "e008",
+  "from": "4-&",
+  "to": "4-S",
+  "why": "Typing error in the retyped file; the intended reference is unambiguous."
+ },
+ {
+  "section": "e060",
+  "from": "2-e06 2",
+  "to": "2-e062",
+  "why": "Typing error in the retyped file; the intended reference is unambiguous."
+ },
+ {
+  "section": "e060",
+  "from": "3,4-e06 3",
+  "to": "3,4-e063",
+  "why": "Typing error in the retyped file; the intended reference is unambiguous."
+ },
+ {
+  "section": "e123",
+  "from": "r21 7",
+  "to": "r217",
+  "why": "Typing error in the retyped file; the intended reference is unambiguous."
+ },
+ {
+  "section": "r340",
+  "from": "it is ^s if",
+  "to": "it is as if",
+  "why": "Typing error in the retyped file; the intended reference is unambiguous."
+ },
+ {
+  "section": "e071",
+  "from": "passr325",
+  "to": "pass r325",
+  "why": "Typing error in the retyped file; the intended reference is unambiguous."
+ },
+ {
+  "section": "e105",
+  "from": "into the final Rex,",
+  "to": "into the final hex,",
+  "why": "Typing error in the retyped file; the intended reference is unambiguous."
+ }
+]
