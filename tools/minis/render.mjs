@@ -29,6 +29,11 @@ for (const [name, kind] of Object.entries(BEASTS)) {
   SHOTS[name] = { ...view, yaw: Math.PI - .75 };
   if (['griffon', 'eagle'].includes(name)) SHOTS[name + '-friend'] = { ...view, yaw: .75 };
 }
+/** What stands on the map. */
+['elf-town', 'elf-castle', 'halfling-town', 'temple', 'wizard-tower', 'goblin-keep', 'arch', 'gateway', 'eagle-lair', 'mines', 'treasure', 'barred', 'raft', 'ruins', 'town'].forEach((name, i) => {
+  const flat = name === 'raft';
+  SHOTS[name] = { model: 'place', kind: i + 1, w: 360, h: 360, scale: ['elf-town', 'elf-castle', 'wizard-tower'].includes(name) ? 2.15 : 1.75, look: [0, flat ? .15 : ['elf-town', 'elf-castle', 'wizard-tower'].includes(name) ? .74 : .56, 0], yaw: flat ? .5 : .32, pitch: .5 };
+});
 SHOTS['prince-friend'] = { ...stage, model: 'prince', yaw: -.55 };
 const [only, big] = process.argv.slice(2);
 const browser = await chromium.launch({ args: ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist'] });
@@ -36,7 +41,7 @@ const page = await browser.newPage();
 mkdirSync(new URL('../../public/minis/', here), { recursive: true });
 for (const [name, shot] of Object.entries(SHOTS)) {
   if (only && !only.split(',').includes(name)) continue;
-  const started = Date.now(), code = glsl('common').replace('precision highp float;', `precision highp float;\n#define KIND ${shot.kind ?? 0}`) + [...(['prince', 'person', 'beast'].includes(shot.model) ? ['body'] : []), shot.model, 'light'].map(glsl).join('');
+  const started = Date.now(), code = glsl('common').replace('precision highp float;', `precision highp float;\n#define KIND ${shot.kind ?? 0}`) + [...(['prince', 'person', 'beast', 'place'].includes(shot.model) ? ['body'] : []), shot.model, 'light'].map(glsl).join('');
   const url = await page.evaluate(async ({ code, shot, more }) => {
     const over = 3, W = shot.w * more * over, H = shot.h * more * over, tile = 240;
     const c = Object.assign(document.createElement('canvas'), { width: tile, height: tile }), gl = c.getContext('webgl2', { premultipliedAlpha: false, preserveDrawingBuffer: true });

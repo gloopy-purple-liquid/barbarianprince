@@ -50,8 +50,9 @@ input[type=number] { width: 6em; }
 
 .map-key { position: absolute; left: .6em; top: .6em; max-width: calc(100% - 16rem); max-height: calc(100% - 4rem); overflow: auto; display: grid; grid-template-columns: repeat(2, 6.2rem); gap: .3em .5em; padding: .6em; background: #fff; border: 1px solid var(--ink); }
 .map-key figure { margin: 0; text-align: center; font-size: .8rem; } .map .map-key figure > svg { height: 3rem; cursor: default; } .map .map-key svg svg { width: auto; height: auto; overflow: hidden; }
-.mark { pointer-events: none; } .mark rect { fill: #f3ead2; stroke: var(--ink); stroke-width: 2.5; } .mark .under { fill: #0006; stroke: none; } .mark path { fill: none; stroke: var(--purple); stroke-width: 6; stroke-linecap: round; stroke-linejoin: round; }
-.mark polygon { fill: none; stroke: var(--purple); stroke-width: 6; stroke-dasharray: 14 9; }
+.mark { pointer-events: none; } .set-down { animation: set-down .45s cubic-bezier(.4, 0, .9, .6); } @keyframes set-down { from { transform: translateY(-60px); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .set-down { animation: none; } }
+.map .map-key figure > img { height: 3.4rem; width: 3.4rem; object-fit: contain; }
 .mark text { font: bold 24px Charter, Cambria, serif; text-anchor: middle; fill: var(--purple); stroke: #fff; stroke-width: 7; paint-order: stroke; stroke-linejoin: round; }
 .wagon { pointer-events: none; } .jolt { animation: jolt .22s ease-in-out infinite alternate; } @keyframes jolt { from { transform: translateY(0) rotate(-.4deg); } to { transform: translateY(-3px) rotate(.4deg); } }
 /* All in one place, as high as the longest, so that nothing moves under the mouse. */
