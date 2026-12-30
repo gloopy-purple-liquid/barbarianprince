@@ -99,3 +99,27 @@ test('the last game sets the wit & wiles on offer', async ({ page }) => {
   await page.goto('/');
   await expect(page.getByLabel(/wit & wiles of 3/)).toBeVisible();
 });
+
+const mapView = (page: Page) => page.locator('.map svg').evaluate(e => { const [x, y, w, h] = e.getAttribute('viewBox')!.split(' ').map(Number); return { x, y, w, h }; });
+
+test('a trackpad swipe zooms the map gently', async ({ page }) => {
+  await page.goto('/?seed=1');
+  await page.getByRole('button', { name: 'New game' }).click();
+  const before = (await mapView(page)).w;
+  await page.locator('.map svg').hover();
+  for (let i = 0; i < 20; i++) await page.mouse.wheel(0, 8);
+  await expect.poll(async () => (await mapView(page)).w).toBeGreaterThan(before * 1.05);
+  await page.waitForTimeout(200);
+  expect((await mapView(page)).w).toBeLessThan(before * 1.6);
+});
+
+test('Find me brings back both the place and the zoom', async ({ page }) => {
+  await page.goto('/?seed=1');
+  await page.getByRole('button', { name: 'New game' }).click();
+  await page.locator('.map svg').hover();
+  for (let i = 0; i < 12; i++) await page.mouse.wheel(0, 100);
+  await expect.poll(async () => (await mapView(page)).w).toBeGreaterThan(1800);
+  await page.getByRole('button', { name: 'Find me' }).click();
+  await expect.poll(async () => Math.round((await mapView(page)).w)).toBe(1100);
+  await expect(page.getByTestId('token')).toBeInViewport();
+});

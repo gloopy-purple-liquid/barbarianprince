@@ -3,15 +3,21 @@ import { allHexes, hexCenter, hexInfo, hexPolygon } from '../engine/board.ts';
 import type { HexId } from '../engine/types.ts';
 import { act, now, target } from './store.ts';
 
-const W = 2720, H = 3259;
+const W = 2720, H = 3259, NEAR = 1100;
 interface View { x: number; y: number; w: number }
 export const hexTitle = (h: HexId) => { const { name, terrain, oasis } = hexInfo(h); return `${h} ${name ? name + ', ' : ''}${terrain}${oasis ? ', oasis' : ''}`; };
 const points = (h: HexId) => hexPolygon(h).map(p => p.map(n => n.toFixed(1)).join(',')).join(' ');
 const shapes = allHexes.map(id => ({ id, points: points(id) }));
 
+/** In step with how far the wheel or fingers moved. A pinch arrives as small steps with ctrlKey set. */
+function wheelZoom(e: WheelEvent): number {
+  const pixels = e.deltaMode === 1 ? e.deltaY * 16 : e.deltaY;
+  return Math.exp(Math.max(-60, Math.min(60, pixels)) * (e.ctrlKey ? 0.008 : 0.0015));
+}
+
 export function MapView() {
   const { state, prompt, promptNo } = now.value!, box = useRef<SVGSVGElement>(null);
-  const [view, setView] = useState<View>({ x: 0, y: 0, w: 1100 });
+  const [view, setView] = useState<View>({ x: 0, y: 0, w: NEAR });
   const [hover, setHover] = useState<HexId | null>(null);
   const drag = useRef<{ x: number; y: number; view: View; moved: boolean } | null>(null);
   /** The hex last clicked at this prompt. Keyboard focus also marks a hex, but only a click counts here. */
@@ -24,14 +30,16 @@ export function MapView() {
     return { w, x: hold(v.x, w, W), y: hold(v.y, h, H) };
   };
   const centre = (h: HexId, w = view.w) => { const [cx, cy] = hexCenter(h), { w: bw, h: bh } = size(); setView(clamp({ w, x: cx - w / 2, y: cy - w * bh / bw / 2 })); };
-  const zoom = (by: number, at?: { x: number; y: number }) => {
+  // Works from the latest view, because several wheel events can arrive before the next drawing.
+  const zoom = (by: number, at?: { x: number; y: number }) => setView(view => {
     const { w: bw, h: bh } = size(), p = at ?? { x: bw / 2, y: bh / 2 }, w = clamp({ ...view, w: view.w * by }).w, k = 1 / bw;
-    setView(clamp({ w, x: view.x + p.x * k * (view.w - w), y: view.y + p.y * k * (view.w - w) }));
-  };
-  useEffect(() => { centre(state.hex); }, [state.hex]);
+    return clamp({ w, x: view.x + p.x * k * (view.w - w), y: view.y + p.y * k * (view.w - w) });
+  });
+  // Back to the Prince when he moves, and when it is time to choose where to go.
+  useEffect(() => { centre(state.hex); }, [state.hex, prompt.kind === 'hex']);
   useEffect(() => {
     const el = box.current!;
-    const wheel = (e: WheelEvent) => { e.preventDefault(); const r = el.getBoundingClientRect(); zoom(e.deltaY > 0 ? 1.12 : 1 / 1.12, { x: e.clientX - r.left, y: e.clientY - r.top }); };
+    const wheel = (e: WheelEvent) => { e.preventDefault(); const r = el.getBoundingClientRect(); zoom(wheelZoom(e), { x: e.clientX - r.left, y: e.clientY - r.top }); };
     el.addEventListener('wheel', wheel, { passive: false });
     return () => el.removeEventListener('wheel', wheel);
   });
@@ -83,7 +91,7 @@ export function MapView() {
       <div class="map-tools">
         <button onClick={() => zoom(1 / 1.3)} aria-label="Zoom in">+</button>
         <button onClick={() => zoom(1.3)} aria-label="Zoom out">−</button>
-        <button onClick={() => centre(state.hex)}>Find me</button>
+        <button onClick={() => centre(state.hex, NEAR)}>Find me</button>
       </div>
     </section>
   );
