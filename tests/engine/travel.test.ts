@@ -116,3 +116,20 @@ test('following moves you without an escape', () => {
   run(c, follow(c, 'e052'));
   expect([c.s.hex, c.s.today.escaped]).toEqual(['0705', false]);
 });
+
+test('nobody can carry an unconscious prince: the party stays put (found by autoplay, seed 8634)', () => {
+  const c = mkCtx();
+  c.s.party[0].wounds = 8;
+  expect(run(c, travelAction(c), []).prompts.filter(p => p.kind === 'hex')).toEqual([]);
+  c.s.party.push(mk()); // one man carries 10, the prince weighs 20
+  c.s.party[0].gold = 0;
+  expect(run(c, travelAction(c)).prompts).toEqual([]);
+});
+
+test('a starving follower’s own gold does not hold the party up (found by autoplay, seed 18955)', () => {
+  const c = mkCtx([1, 1, 1, 1]);
+  c.s.party[0].gold = 0; c.s.party[0].starvedDays = 5;
+  c.s.party.push(mk({ gold: 1, starvedDays: 5 }));
+  run(c, travelAction(c), [dry('0704')]);
+  expect(c.s.hex).not.toBe('0704');
+});

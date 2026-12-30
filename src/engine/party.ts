@@ -47,8 +47,8 @@ export function mountedIds(s: GameState): string[] {
   return s.party.filter(c => c.mount || spare-- > 0).map(c => c.id);
 }
 
-export const totalGold = (s: GameState) => s.party.reduce((n, c) => n + c.gold, 0);
-const goods = (s: GameState) => s.food + Math.ceil(totalGold(s) / 100);
+/** Followers look after their own gold; only yours counts as a load. */
+const goods = (s: GameState) => s.food + Math.ceil(prince(s).gold / 100);
 export const load = (s: GameState) => goods(s) + 20 * s.party.filter(c => !isUp(c)).length;
 
 export function partySpeed(s: GameState): 1 | 2 {
@@ -56,7 +56,7 @@ export function partySpeed(s: GameState): 1 | 2 {
   // Someone unconscious rides like anyone else, so only goods count.
   return riding !== null && goods(s) <= riding ? 2 : 1;
 }
-const canMove = (s: GameState) => load(s) <= capacity(s) || partySpeed(s) === 2;
+export const canMove = (s: GameState) => load(s) <= capacity(s) || partySpeed(s) === 2;
 
 /** Drop or leave things until the party can move. */
 export function* settleLoads(ctx: Ctx): Flow {

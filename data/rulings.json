@@ -444,5 +444,16 @@
   "ruling": "Read as r332, Bribe to Hire.",
   "why": "The label matches the title of r332, and only one digit differs.",
   "decidedBy": "project"
+ },
+ {
+  "id": "followers-gold",
+  "sections": [
+   "r206"
+  ],
+  "issue": "Does gold you have given to followers count toward the party’s load?",
+  "sources": "r206, r225",
+  "ruling": "No. Only the Prince’s own gold counts.",
+  "why": "It is their property, and you cannot make them drop it.",
+  "decidedBy": "project"
  }
 ]

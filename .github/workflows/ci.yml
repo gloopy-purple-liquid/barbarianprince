@@ -11,4 +11,5 @@ jobs:
         with: { node-version: 24, cache: npm }
       - run: npm ci
       - run: npm run check
+      - run: npm run autoplay -- 20000
       - run: npm run build

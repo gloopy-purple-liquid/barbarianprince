@@ -2,7 +2,7 @@ import { dirBetween, distance, hexInfo, isSettlement, neighbor, neighbors, river
 import { runSection } from './events/index.ts';
 import { badGoing, lameHorses, rideInRain } from './events/hazards.ts';
 import { roll, say, turnTo, type Ctx } from './flow.ts';
-import { followers, partySpeed, removeFromParty, settleLoads } from './party.ts';
+import { canMove, followers, isUp, partySpeed, removeFromParty, settleLoads } from './party.ts';
 import { tables, type Line } from './tables.ts';
 import { DIRS, type Flow, type GameState, type HexId, type Mod, type Outcome } from './types.ts';
 
@@ -95,6 +95,10 @@ export function* travelAction(ctx: Ctx): Flow {
   const walking = yield* rideInRain(ctx), speed = () => (walking ? 1 : partySpeed(s));
   for (let moved = 0; ; moved++) {
     yield* settleLoads(ctx);
+    if (!canMove(s) || !s.party.some(isUp)) {
+      say(ctx, 'r206', 'Nobody can carry you. You stay where you are.');
+      return;
+    }
     if (moved && speed() <= moved) return;
     s.today.moreMoves = moved + 1 < speed();
     s.trail = ['r204'];
