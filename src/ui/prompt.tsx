@@ -31,7 +31,7 @@ export function PromptPanel() {
         {p.kind === 'choose' && <Choose p={p} no={no} />}
         {p.kind === 'roll' && <Roll p={p} no={no} />}
         {p.kind === 'amount' && <Amount p={p} no={no} />}
-        {p.kind === 'hex' && <Travel p={p} no={no} from={state.hex} />}
+        {p.kind === 'hex' && (p.anywhere ? <Anywhere p={p} no={no} /> : <Travel p={p} no={no} from={state.hex} />)}
         {p.kind === 'match' && <Combat p={p} no={no} />}
         {p.kind === 'manual' && <Manual p={p} no={no} />}
         {p.kind === 'over' && <End />}
@@ -42,8 +42,9 @@ export function PromptPanel() {
 }
 
 function Choose({ p, no }: { p: Of<'choose'>; no: number }) {
-  return <><p class="ask">{p.text}</p><div class="buttons">{p.options.map(o => (
-    <button disabled={!!o.disabled} title={o.disabled} onClick={e => act(no, o.id, e)}>{o.label}{o.disabled && <small> {o.disabled}</small>}</button>))}</div></>;
+  return <><p class="ask">{p.text}</p><div class="buttons">{p.options.filter(o => o.id !== 'hand').map(o => (
+    <button disabled={!!o.disabled} title={o.disabled} onClick={e => act(no, o.id, e)}>{o.label}{o.disabled && <small> {o.disabled}</small>}</button>))}</div>
+    {p.options.some(o => o.id === 'hand') && <button class="quiet hand" onClick={e => act(no, 'hand', e)}>Fix something by hand</button>}</>;
 }
 
 /** Before the story starts, say which part of the character is fixed, and what it comes to in the end. */
@@ -55,7 +56,7 @@ function SettingUp({ p }: { p: Of<'roll'> }) {
 }
 
 function Roll({ p, no }: { p: Of<'roll'>; no: number }) {
-  const at = spot(p.sectionId, p.purpose, now.value!.state.hex, undefined, p.line), dice = p.dice > 1 ? 'dice pick' : 'die picks';
+  const at = spot(p.sectionId, p.purpose, now.value!.state, undefined, p.line), dice = p.dice > 1 ? 'dice pick' : 'die picks';
   const hint = !at || p.sectionId === 'r220' ? null : at.need !== undefined ? 'The number to reach is marked in the table.' : at.row !== undefined ? `Your row is marked in the table. The ${dice} the column.`
     : at.col !== undefined ? `Your column is marked in the table. The ${dice} the row.` : `The ${dice} the row in the table.`;
   return <><SettingUp p={p} /><p class="ask">{p.purpose}</p>
@@ -72,6 +73,14 @@ function Amount({ p, no }: { p: Of<'amount'>; no: number }) {
 }
 
 const WAY = { N: 'North', NE: 'Northeast', SE: 'Southeast', S: 'South', SW: 'Southwest', NW: 'Northwest' };
+/** Carried off by magic: too many places for a list, so point at the map or type the hex. */
+function Anywhere({ p, no }: { p: Of<'hex'>; no: number }) {
+  const [typed, setTyped] = useState(''), to = p.hexes.find(h => h.id === (typed || target.value));
+  return <form onSubmit={e => { e.preventDefault(); if (to) act(no, to.id, e); }}><p class="ask">{p.text} Pick a hex on the map, or type its number.</p>
+    <div class="buttons"><input class="main" aria-label="Hex number" inputMode="numeric" maxLength={4} size={5} value={typed || (target.value ?? '')} onInput={e => { setTyped(e.currentTarget.value); target.value = p.hexes.some(h => h.id === e.currentTarget.value) ? e.currentTarget.value : null; }} onFocus={() => setTyped('')} />
+      <button disabled={!to}>{to ? `Go to ${to.id} ${hexInfo(to.id).name ?? hexInfo(to.id).terrain}` : 'Go'}</button>
+      {p.canStop && <button type="button" onClick={e => act(no, 'stop', e)}>Stay here</button>}</div></form>;
+}
 function Travel({ p, no, from }: { p: Of<'hex'>; no: number; from: string }) {
   return <><p class="ask">{p.text} Choose here or on the map.</p>
     <div class="buttons way">{p.hexes.map(h => {

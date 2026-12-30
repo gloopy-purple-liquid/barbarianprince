@@ -54,11 +54,11 @@ test('the evening shows its costs and risks before you choose', async ({ page })
 });
 
 test('the by-hand panel changes the game, refuses nonsense, and says so in the journey', async ({ page }) => {
-  const { save, state, prompt } = find(p => p.kind === 'manual', ['travel']);
+  const { save, state, prompt } = find(p => p.kind === 'manual', ['hand']);
   await open(page, save);
   await expect(page.getByRole('heading', { level: 2 }).first()).toContainText(prompt.sectionId);
   await page.getByLabel('Gold (+ or −)').fill('-999');
-  await page.getByRole('button', { name: /^Done, go on/ }).click();
+  await page.getByRole('button', { name: 'Done', exact: true }).click();
   await expect(page.getByRole('alert')).toContainText('gold cannot go below zero');
   await page.getByLabel('Gold (+ or −)').fill('25');
   await page.getByText('Someone joins you').click();
@@ -112,4 +112,12 @@ test('in an encounter your choice marks the column, and the die then marks the c
   await expect(page.locator('tr.rolled td').nth(2)).toHaveClass('hit');
   await page.getByRole('button', { name: 'Go on' }).click();
   await expect(page.locator('article h2')).not.toContainText('e003');
+});
+
+test('results in the text are a list, and the roll marks its line', async ({ page }) => {
+  const { save } = find(p => p.kind === 'roll' && p.sectionId === 'r330', ['travel', 'fight']);
+  await open(page, save);
+  await expect(page.locator('article td').first()).toHaveText('2 (or less)');
+  await page.getByRole('button', { name: /^Roll/ }).click();
+  await expect(page.locator('tr.rolled')).toHaveCount(1);
 });

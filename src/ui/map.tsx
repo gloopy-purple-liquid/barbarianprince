@@ -2,13 +2,28 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import { allHexes, hexCenter, hexInfo, hexPolygon } from '../engine/board.ts';
 import type { HexId } from '../engine/types.ts';
 import { caravan } from './opening.ts';
-import { act, now, target } from './store.ts';
+import { marks, type Sign } from './marks.ts';
+import { act, keyOpen, now, showKey, target } from './store.ts';
 
 const W = 2720, H = 3259, NEAR = 1100;
 interface View { x: number; y: number; w: number }
 export const hexTitle = (h: HexId) => { const { name, terrain, oasis } = hexInfo(h); return `${h} ${name ? name + ', ' : ''}${terrain}${oasis ? ', oasis' : ''}`; };
 const points = (h: HexId) => hexPolygon(h).map(p => p.map(n => n.toFixed(1)).join(',')).join(' ');
 const shapes = allHexes.map(id => ({ id, points: points(id) }));
+
+const SIGNS: Record<Sign, string> = { cache: 'M-20 -8 H20 V18 H-20 Z M-20 -8 Q0 -30 20 -8 M0 -2 V8', clue: 'M-16 -16 L16 16 M16 -16 L-16 16', place: 'M-18 18 V-6 L0 -22 L18 -6 V18 Z', barred: 'M-18 0 A18 18 0 1 1 18 0 A18 18 0 1 1 -18 0 M-13 -13 L13 13' };
+/** The key printed at the edge of the map, cut into pieces: where each picture is in map.webp, and what it means. */
+const KEY: [string, number, number, number, number][] = [
+  ['Temple', 30, 822, 205, 116], ['Ruins', 30, 986, 205, 64], ['Castle', 60, 1115, 165, 104], ['Town', 35, 1272, 170, 34], ['Road', 28, 1359, 205, 36], ['River', 28, 1438, 205, 70], ['Oasis', 58, 1522, 52, 50],
+  ['Countryside', 40, 1576, 176, 160], ['Farmland', 40, 1784, 176, 160], ['Forest', 40, 1998, 176, 160], ['Hills', 40, 2214, 176, 160], ['Mountains', 40, 2426, 176, 160], ['Desert', 40, 2638, 176, 160], ['Swamp', 40, 2860, 176, 160],
+];
+function MapKey({ signs }: { signs: Set<Sign> }) {
+  const yours: [Sign, string][] = [['cache', 'Your cache'], ['clue', 'Something to look for'], ['place', 'A place you found'], ['barred', 'No way back']];
+  return <div class="map-key" id="map-key" role="region" aria-label="Map key">
+    {KEY.map(([name, x, y, w, h]) => <figure><svg viewBox={`${x} ${y} ${w} ${h}`} style={{ aspectRatio: `${w} / ${h}` }} aria-hidden="true"><image href="map.webp" width={W} height={H} /></svg><figcaption>{name}</figcaption></figure>)}
+    {yours.filter(([s]) => signs.has(s)).map(([s, name]) => <figure><svg viewBox="-40 -40 80 80" aria-hidden="true"><g class="mark"><circle r="34" /><path d={SIGNS[s]} /></g></svg><figcaption>{name}</figcaption></figure>)}
+  </div>;
+}
 
 /** In step with how far the wheel or fingers moved. A pinch arrives as small steps with ctrlKey set. */
 function wheelZoom(e: WheelEvent): number {
@@ -49,7 +64,7 @@ export function MapView() {
   });
 
   const { w: bw, h: bh } = box.current ? size() : { w: 780, h: 700 };
-  const shown = hover ?? target.value, info = shown && legal.find(l => l.id === shown);
+  const shown = hover ?? target.value, signs = marks(state), notesAt = (h: HexId) => signs.find(m => m.hex === h)?.notes.map(n => `; ${n}`).join('') ?? '', info = shown && legal.find(l => l.id === shown);
   const [tx, ty] = hexCenter(state.hex);
   /** The first click picks a hex, the second sets out. */
   const pick = (id: HexId, e: Event) => {
@@ -78,21 +93,24 @@ export function MapView() {
             <polygon key={s.id} points={s.points} class={l ? (target.value === s.id ? 'legal picked' : 'legal') : 'hex'}
               onPointerEnter={() => setHover(s.id)}
               {...(l ? {
-                'data-legal': s.id, tabIndex: 0, role: 'button', 'aria-label': `Travel to ${hexTitle(s.id)}`,
+                'data-legal': s.id, tabIndex: 0, role: 'button', 'aria-label': `Travel to ${hexTitle(s.id)}${notesAt(s.id)}`,
                 onFocus: () => { target.value = s.id; }, onKeyDown: (e: KeyboardEvent) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); act(promptNo, s.id); } },
                 onMouseDown: (e: MouseEvent) => e.preventDefault(), onClick: (e: MouseEvent) => { if (!drag.current?.moved) pick(s.id, e); },
-              } : {})}><title>{hexTitle(s.id)}</title></polygon>
+              } : {})}><title>{hexTitle(s.id)}{notesAt(s.id)}</title></polygon>
           );
         })}
+        {signs.map(m => { const [x, y] = hexCenter(m.hex); return <g class="mark" data-testid="mark" data-hex={m.hex} data-sign={m.sign} transform={`translate(${x + 66} ${y - 6})`} role="img" aria-label={`${m.hex}: ${m.notes.join('; ')}`}><circle r="34" /><path d={SIGNS[m.sign]} /></g>; })}
         {arrived && <g class="token" data-testid="token" data-hex={state.hex} transform={`translate(${tx} ${ty + 14})`} aria-label={`You are in ${hexTitle(state.hex)}`}>
           <path d="M-30 -30 H30 V6 C30 28 12 40 0 48 C-12 40 -30 28 -30 6 Z" />
           <path class="sword" d="M0 -22 V30 M-13 -8 H13" />
         </g>}
       </svg>
       <div class="map-info" data-testid="hex-info">
-        {shown ? <>{hexTitle(shown)}{info && <strong> {info.lost === null ? 'Road: you cannot get lost' : `Lost ${info.lost}+`}, Event {info.event}+</strong>}</> : arrived ? `You are in ${hexTitle(state.hex)}` : 'The caravan has not stopped yet'}
+        {shown ? <>{hexTitle(shown)}{notesAt(shown)}{info && info.event > 0 && <strong> {info.lost === null ? (info.note ?? 'Road: you cannot get lost') : `Lost ${info.lost}+`}, Event {info.event}+</strong>}</> : arrived ? `You are in ${hexTitle(state.hex)}${notesAt(state.hex)}` : 'The caravan has not stopped yet'}
       </div>
+      {keyOpen.value && <MapKey signs={new Set(signs.map(m => m.sign))} />}
       <div class="map-tools">
+        <button aria-expanded={keyOpen.value} aria-controls="map-key" onClick={() => showKey(!keyOpen.value)}>Key</button>
         <button onClick={() => zoom(1 / 1.3)} aria-label="Zoom in">+</button>
         <button onClick={() => zoom(1.3)} aria-label="Zoom out">−</button>
         <button disabled={!arrived} onClick={() => centre(state.hex, NEAR)}>Find me</button>

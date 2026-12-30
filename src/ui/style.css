@@ -40,6 +40,11 @@ input[type=number] { width: 6em; }
 .map-info { position: absolute; left: 0; bottom: 0; padding: .3em .8em; background: #fff; border: 1px solid var(--ink); border-width: 1px 1px 0 0; pointer-events: none; }
 .map-tools { position: absolute; right: .6em; top: .6em; display: flex; gap: .3em; }
 
+.map-key { position: absolute; left: .6em; top: .6em; max-width: calc(100% - 16rem); max-height: calc(100% - 4rem); overflow: auto; display: grid; grid-template-columns: repeat(2, 6.2rem); gap: .3em .5em; padding: .6em; background: #fff; border: 1px solid var(--ink); }
+.map-key figure { margin: 0; text-align: center; font-size: .8rem; } .map .map-key svg { height: 3rem; width: auto; max-width: 100%; margin: auto; cursor: default; }
+.mark { pointer-events: none; } .mark circle { fill: #fff; stroke: var(--purple); stroke-width: 5; } .mark path { fill: none; stroke: var(--purple); stroke-width: 6; stroke-linecap: round; stroke-linejoin: round; }
+button.hand { margin-top: .4em; padding-left: 0; font-size: .82rem; color: #555; }
+
 .side { min-height: 0; display: flex; flex-direction: column; }
 .tabs { display: flex; align-items: center; gap: .2em .9em; flex-wrap: wrap; padding: .3em 1.1em 0; border-bottom: 1px solid var(--ink); font-size: .9rem; }
 .tabs [role=tab] { border: 0; border-bottom: 4px solid transparent; border-radius: 0; padding: .35em 0; background: none; }
@@ -52,6 +57,7 @@ input[type=number] { width: 6em; }
 .table { overflow-x: auto; margin-bottom: .8em; }
 table { border-collapse: collapse; width: 100%; font-size: .9rem; }
 th, td { text-align: left; vertical-align: top; padding: .22em .3em; border-bottom: 1px solid var(--line); }
+table.list td:first-child { width: 1%; white-space: nowrap; padding-right: 1em; }
 caption { text-align: left; font-weight: bold; }
 tr.rolled { background: var(--pale); }
 tr.aim { outline: 2px solid var(--purple); outline-offset: -2px; }

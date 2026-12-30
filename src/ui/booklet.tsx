@@ -4,6 +4,7 @@ import { sections } from '../engine/sections.ts';
 import { spot } from './lookup.ts';
 import { notesFor } from './notes.ts';
 import { caravan, choices, paragraphsTold } from './opening.ts';
+import { pageBlocks } from './pages.ts';
 import { gamePage, happened, now, open, path, reading } from './store.ts';
 
 /** Text with its section numbers turned into links. */
@@ -23,9 +24,9 @@ export function Booklet() {
   const main = gamePage.value!, id = reading.value ?? main, s = sections[id];
   // What was just rolled, and what is already settled about the coming roll.
   const rolled = id === 'r220' ? happened.value.findLast(l => l.section === id && l.roll) : undefined;
-  const landed = review?.section === id ? review.spot : rolled ? spot(id, rolled.text, state.hex, rolled.roll!.total) : null;
-  const aim = !review && prompt.kind === 'roll' && main === id ? spot(prompt.sectionId, prompt.purpose, state.hex, undefined, prompt.line) : null;
-  const told = id === 'e001' ? s.body.slice(0, paragraphsTold(state, prompt)) : s.body, landing = id === 'e001' ? caravan(state) : undefined;
+  const landed = review?.section === id ? review.spot : rolled ? spot(id, rolled.text, state, rolled.roll!.total) : null;
+  const aim = !review && prompt.kind === 'roll' && main === id ? spot(prompt.sectionId, prompt.purpose, state, undefined, prompt.line) : null;
+  const told = id === 'e001' ? s.body.slice(0, paragraphsTold(state, prompt)) : pageBlocks(id), landing = id === 'e001' ? caravan(state) : undefined;
   const notes = notesFor(id);
   let tables = 0;
   // Long tables: bring the marked row into view.
@@ -51,7 +52,7 @@ export function Booklet() {
         const n = tables++, hit = landed?.table === n ? landed : null, next = aim?.table === n ? aim : null, column = next && next.row === undefined ? next.col : undefined;
         const mark = <span aria-label="Rolled">▸ </span>;
         return (
-          <div class="table"><table class={next ? 'next' : ''}>
+          <div class="table"><table class={[next && 'next', b.table.head.length === 0 && b.table.rows.every(r => r.length === 2) && 'list'].filter(Boolean).join(' ')}>
             {b.table.head.length > 0 && <thead><tr>{b.table.head.map((h, x) => <th class={x === column ? 'aim' : ''}>{h}</th>)}</tr></thead>}
             <tbody>{b.table.rows.map((r, y) => {
               const on = hit?.row === y;
@@ -64,7 +65,7 @@ export function Booklet() {
         );
       })}
       {s.erratum && <aside><strong>Official correction.</strong> <Linked text={s.erratum} /></aside>}
-      {notes.length > 0 && told.length === s.body.length && <details class="notes" key={id}><summary>{notes.length} note{notes.length === 1 ? '' : 's'} on unclear rules</summary>
+      {notes.length > 0 && told.length >= s.body.length && <details class="notes" key={id}><summary>{notes.length} note{notes.length === 1 ? '' : 's'} on unclear rules</summary>
         {notes.map(n => <aside><Linked text={n.issue} /> <strong>In this game:</strong> <Linked text={n.ruling} /></aside>)}</details>}
     </article>
   );

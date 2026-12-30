@@ -1,12 +1,14 @@
 import { expect, test } from 'vitest';
-import { sections } from '../../src/engine/sections.ts';
-import { spot } from '../../src/ui/lookup.ts';
+import { spot as look } from '../../src/ui/lookup.ts';
+import { pageBlocks, pageTables, setOut } from '../../src/ui/pages.ts';
+
+const spot = (section: string, text: string, hex: string, total?: number, line?: string) => look(section, text, { hex, hexMemory: {} }, total, line);
 
 /** The text of the cell a roll lands on, and the first cell of its row. */
 function hit(section: string, text: string, total: number, hex = '0101') {
   const at = spot(section, text, hex, total);
   if (!at) return null;
-  const table = sections[section].body.flatMap(b => ('table' in b ? [b.table] : []))[at.table], row = table.rows[at.row!];
+  const table = pageTables(section)[at.table], row = table.rows[at.row!];
   return [row[0], at.col === undefined ? row[1] : row[at.col]];
 }
 
@@ -51,4 +53,18 @@ test('other rolls on a page with a table mark nothing', () => {
   expect(hit('e002', 'How many guardsmen?', 2)).toBeNull();
   expect(hit('r220', 'Do they run? 6: yes', 6)).toBeNull();
   expect(hit('r209', 'What do you learn?', 3)).toBeNull();
+});
+
+test('results written into the text are set out line by line, wording untouched', () => {
+  expect(setOut('Roll one die: 1-nothing of use; 2-advice see e025; 4,5-a gift; 6-a mount.').length).toBe(1); // 3 is missing, so it is left alone
+  const [intro, list] = pageBlocks('e080');
+  expect(intro).toMatchObject({ p: expect.stringMatching(/roll one die:$/) });
+  expect(list).toEqual({ table: { head: [], rows: [['1', 'nothing of use'], ['2', 'advice see e025'], ['3', 'lead you to ancient cache see e038'], ['4,5', 'provide magic gift, see e195'], ['6', 'give you a winged pegasus mount see e188']] } });
+  expect(setOut('Roll one die for direction (1-N, 2-NE, 3-SE, 4-S, 5-SW, 6-NW).')).toHaveLength(1);
+});
+test('rolls on those lists mark their line', () => {
+  expect(hit('e080', 'What boon do the pixies grant?', 5)).toEqual(['4,5', 'provide magic gift, see e195']);
+  expect(hit('e006', 'You reach the ancient mines. What do you find?', 5)).toEqual(['5', 'e056']);
+  expect(hit('e052', 'Where do they lead you?', 4)).toEqual(['2,3,4,5,6', 'e053']);
+  expect(hit('r330', 'How does the battle start?', 14)).toEqual(['12 (or more)', 'r300']);
 });

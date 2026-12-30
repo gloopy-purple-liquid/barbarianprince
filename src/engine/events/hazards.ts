@@ -1,5 +1,5 @@
 // Wolves, bad going and rain: e075, e078 and e079.
-import { isSettlement } from '../board.ts';
+import { settled } from '../places.ts';
 import { choose, roll, say, type Ctx } from '../flow.ts';
 import { allMounted, allMounts, find, followers, prince, wound } from '../party.ts';
 import { runRef } from '../refs.ts';
@@ -16,7 +16,7 @@ const endEffect = (s: GameState, ...types: string[]) => { s.effects = s.effects.
 
 export function* e075(ctx: Ctx): Flow<Outcome> {
   const { s } = ctx;
-  if (isSettlement(s.hex)) return 'done';
+  if (settled(s)) return 'done';
   if (!s.today.mealOver) {
     s.today.afterMeal.push('e075');
     say(ctx, 'e075', 'You hear wolves. They will come after the evening meal.');
@@ -40,7 +40,7 @@ export function* e075(ctx: Ctx): Flow<Outcome> {
 
 export function* e078(ctx: Ctx): Flow<Outcome> {
   const { s } = ctx, horses = allMounts(s).some(m => m.kind === 'horse');
-  if (s.today.action !== 'travel' || !allMounted(s) || !horses || s.today.byRoad || isSettlement(s.hex)) return 'done';
+  if (s.today.action !== 'travel' || !allMounted(s) || !horses || s.today.byRoad || settled(s)) return 'done';
   endEffect(s, 'badGoing');
   if (!s.today.moreMoves) {
     s.effects.push({ type: 'badGoing', untilDay: s.day + 1 });

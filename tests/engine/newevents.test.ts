@@ -266,3 +266,31 @@ test('a buried hoard is remembered in its hex', () => {
   run(c, travelAction(c), ['gold', 700, to]);
   expect(c.s.hexMemory['0704'].caches).toEqual([{ gold: 700, items: [] }]);
 });
+
+test('e141: the teeth can be scattered in the middle of a fight', () => {
+  const c = mkCtx([], { hex: '0704' });
+  c.s.teeth = 3; c.s.possessions.push('e141');
+  c.rng.die = () => 1; // 2 + 8 - 3 = 7: a miss
+  const f = runSection(c, 'e036'), offers: number[] = [];
+  let r = f.next(null as never), rounds = 0;
+  while (!r.done && rounds < 3) {
+    const p: Prompt = r.value;
+    if (p.kind === 'match') rounds++;
+    if (p.kind === 'match' && rounds === 3) { expect(p.ours.filter(o => o.tooth)).toHaveLength(3); break; }
+    const teeth = p.kind === 'choose' && p.sectionId === 'e141';
+    if (teeth) offers.push(rounds);
+    r = f.next(teeth ? (rounds < 2 ? 'no' : 'yes') : p.kind === 'match' ? p.suggested : null);
+  }
+  expect(offers).toEqual([0, 1, 2]);
+  expect(c.s.teeth).toBe(0);
+});
+
+test('e045: nobody walks into the arch while your love lies helpless and cannot be carried', () => {
+  const c = mkCtx([], { hex: '0704' });
+  const [prince] = c.s.party;
+  c.s.party.push({ ...structuredClone(prince), id: 'love', name: 'Runa', endurance: 4, wounds: 3, gold: 0, mount: null, love: true });
+  prince.wounds = prince.endurance - 2; prince.gold = 0; c.s.food = 0;
+  const { value, prompts } = run(c, archAction(c), ['yes']);
+  expect(value).toBe('stayed');
+  expect(prompts.some(p => p.kind === 'hex')).toBe(false);
+});

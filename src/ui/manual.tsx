@@ -27,7 +27,7 @@ export function Manual({ p, no }: { p: Extract<Prompt, { kind: 'manual' }>; no: 
   const toggle = (list: string[] | undefined, id: string) => (list?.includes(id) ? list.filter(x => x !== id) : [...(list ?? []), id]);
   return (
     <div class="manual">
-      <p>{morning ? 'Record what you use or change, then go on with the day.' : <><strong>Play this one by hand.</strong> Follow the text above, roll the dice if it says so, and enter what happened. Leave everything empty if nothing did.</>}</p>
+      <p>{morning ? 'This puts right what the game got wrong. It takes no time.' : <><strong>Play this one by hand.</strong> Follow the text above, roll the dice if it says so, and enter what happened. Leave everything empty if nothing did.</>}</p>
       <Dice />
       <div class="fields">
         {num('Gold (+ or −)', e.gold ?? 0, gold => set({ gold }))}

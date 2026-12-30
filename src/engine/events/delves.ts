@@ -195,7 +195,7 @@ export function* archAction(ctx: Ctx): Flow<'stayed' | void> {
   const { s } = ctx;
   s.trail = ['e045'];
   if (!(yield* confirm(ctx, 'e045', 'The arch can take you to any hex on the map. One to six extra days will pass.', 'Step through', 'Stay here'))) return 'stayed';
-  yield* settleLoads(ctx);
+  if (!(yield* settleLoads(ctx))) return 'stayed';
   const to = (yield { kind: 'hex', sectionId: 'e045', text: 'Where will you go?', anywhere: true, canStop: false, hexes: allHexes.filter(h => h !== s.hex && !s.hexMemory[h]?.barred).map(id => ({ id, lost: null, event: 0 })) }) as string;
   passDays(ctx, (yield* roll(ctx, 1, 'How many days pass?', { section: 'e045' })).total);
   yield* moveTo(ctx, to, 'e045');
@@ -313,7 +313,7 @@ export function* e141(ctx: Ctx): Flow<Outcome> {
   const { s } = ctx, { total } = yield* roll(ctx, 2, 'How many hydra’s teeth?', { section: 'e141' });
   s.teeth += total;
   if (!s.possessions.includes('e141')) s.possessions.push('e141');
-  say(ctx, 'e141', `You have ${s.teeth} hydra’s teeth. You can scatter them at the start of a fight.`);
+  say(ctx, 'e141', `You have ${s.teeth} hydra’s teeth. You can scatter them at any time in a fight.`);
   return 'dayOver';
 }
 export function* e142(ctx: Ctx): Flow<Outcome> {

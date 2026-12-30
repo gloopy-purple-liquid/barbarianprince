@@ -455,5 +455,286 @@
   "ruling": "No. Only the Prince’s own gold counts.",
   "why": "It is their property, and you cannot make them drop it.",
   "decidedBy": "project"
+ },
+ {
+  "id": "blown-edge",
+  "sections": [
+   "e024",
+   "e035",
+   "e105"
+  ],
+  "issue": "You are carried or driven in a direction that leads off the map, or over a river.",
+  "sources": "e024, e035, e105",
+  "ruling": "The move stops at the map edge. Rivers do not stop it.",
+  "why": "The text gives no other limit, and nothing exists beyond the edge.",
+  "decidedBy": "project"
+ },
+ {
+  "id": "no-way-out",
+  "sections": [
+   "r218"
+  ],
+  "issue": "You must escape, but water or the map edge closes every side.",
+  "sources": "r218",
+  "ruling": "Rivers are then ignored.",
+  "why": "Otherwise the escape could never be finished.",
+  "decidedBy": "project"
+ },
+ {
+  "id": "camp-attack",
+  "sections": [
+   "e053"
+  ],
+  "issue": "You follow a band to its campsite. How do you attack it?",
+  "sources": "e053",
+  "ruling": "You choose to attack or not. Goblins and dwarves are fought through r306, so a die decides who strikes first. Orcs are fought by surprise. Elves strike first. If you do not attack goblins, dwarves or elves you hide until the next day, and from orcs you slip away.",
+  "why": "This is what each event says, put in one place.",
+  "decidedBy": "project"
+ },
+ {
+  "id": "camp-five",
+  "sections": [
+   "e053"
+  ],
+  "issue": "Result 5 doubles the band and sends you back to the table.",
+  "sources": "e053",
+  "ruling": "After you win the camp, the table is rolled again, and another 5 has no effect.",
+  "why": "Nothing in the text lets the same band double without end.",
+  "decidedBy": "project"
+ },
+ {
+  "id": "tombs-day",
+  "sections": [
+   "e028"
+  ],
+  "issue": "Does entering the cave tombs take the rest of the day?",
+  "sources": "e028",
+  "ruling": "Yes, once you go in.",
+  "why": "The text does not say. The rooms inside are explored like a ruin, which takes a day.",
+  "decidedBy": "project"
+ },
+ {
+  "id": "trap-alone",
+  "sections": [
+   "r227"
+  ],
+  "issue": "A trap is sprung. Who is close enough to be hurt?",
+  "sources": "r227",
+  "ruling": "The Prince opens every chest alone, so traps strike him.",
+  "why": "The Prince does the opening, by his wit & wiles.",
+  "decidedBy": "project"
+ },
+ {
+  "id": "spectre-start",
+  "sections": [
+   "e034"
+  ],
+  "issue": "How does the fight with the Spectre begin?",
+  "sources": "e034",
+  "ruling": "By r330.",
+  "why": "That is the general rule for a fight with no start given.",
+  "decidedBy": "project"
+ },
+ {
+  "id": "hidden-place-again",
+  "sections": [
+   "e064",
+   "e065",
+   "e066",
+   "e070",
+   "e165",
+   "e166"
+  ],
+  "issue": "You find a hidden place in a hex where you already know one.",
+  "sources": "e064, e065, e066, e070, e165, e166",
+  "ruling": "You come back to the place you know.",
+  "why": "One hex holds one such place.",
+  "decidedBy": "project"
+ },
+ {
+  "id": "hidden-castles",
+  "sections": [
+   "e068",
+   "e166"
+  ],
+  "issue": "Which audience table does a castle found on the way use?",
+  "sources": "e068, e166, r211",
+  "ruling": "The one for Huldra Castle. The wizard’s tower uses the temple table.",
+  "why": "The booklet gives the temple table for the tower, and no table for the elven castle.",
+  "decidedBy": "project"
+ },
+ {
+  "id": "guarded-escape",
+  "sections": [
+   "e066",
+   "e165",
+   "e166"
+  ],
+  "issue": "You land in a guarded hidden place while escaping.",
+  "sources": "e066, e165, e166",
+  "ruling": "You stay outside. Its doors open only when you arrive in the normal way.",
+  "why": "The text lets you in after a meeting with the guards.",
+  "decidedBy": "project"
+ },
+ {
+  "id": "dice-054",
+  "sections": [
+   "e054"
+  ],
+  "issue": "“Roll one die three times” for the guards.",
+  "sources": "e054",
+  "ruling": "The three dice are added together.",
+  "why": "It is a number of guards, and no other use of the rolls is given.",
+  "decidedBy": "project"
+ },
+ {
+  "id": "small-raft",
+  "sections": [
+   "e122"
+  ],
+  "issue": "What if you turn down the raftsmen?",
+  "sources": "e122",
+  "ruling": "There is no crossing that day. Paying 1 gold takes you across at once, and a raft hired for travel is ready the next day.",
+  "why": "They stand between you and the far bank.",
+  "decidedBy": "project"
+ },
+ {
+  "id": "minstrel",
+  "sections": [
+   "e049"
+  ],
+  "issue": "The booklet gives the minstrel no combat numbers.",
+  "sources": "e049",
+  "ruling": "Combat skill 2, endurance 3.",
+  "why": "They only matter if a talk with him turns into a fight, or he joins you.",
+  "decidedBy": "project"
+ },
+ {
+  "id": "fugitive",
+  "sections": [
+   "e048"
+  ],
+  "issue": "Must you take the fugitive along?",
+  "sources": "e048",
+  "ruling": "No. You can take them in, attack them, or send them on their way.",
+  "why": "The text says they “will join”, but no other event forces a follower on you.",
+  "decidedBy": "project"
+ },
+ {
+  "id": "lost-weather",
+  "sections": [
+   "e086",
+   "e087",
+   "e089"
+  ],
+  "issue": "You are lost when an event would stop you from entering the next hex.",
+  "sources": "e086, e087, e089",
+  "ruling": "It has no further effect that day.",
+  "why": "Losing your way already means you stay in the hex.",
+  "decidedBy": "project"
+ },
+ {
+  "id": "bodyguard-talk",
+  "sections": [
+   "e130"
+  ],
+  "issue": "An inquiry on this table can lead to “join” or “hire”.",
+  "sources": "e130",
+  "ruling": "Every such result lets you bribe the guards with 10 gold for an audience.",
+  "why": "The text says so for hiring only.",
+  "decidedBy": "project"
+ },
+ {
+  "id": "huldra-heir",
+  "sections": [
+   "e144"
+  ],
+  "issue": "What do you need to free the heir without a fight?",
+  "sources": "e144",
+  "ruling": "A magician, wizard or priest, and also a magic sword, a Shield of Light, a Charisma Talisman or a nerve gas bomb. Otherwise you fight the guards.",
+  "why": "The list in the text can be read this way or as four separate means.",
+  "decidedBy": "project"
+ },
+ {
+  "id": "mirror",
+  "sections": [
+   "e047"
+  ],
+  "issue": "In what state is your double?",
+  "sources": "e047",
+  "ruling": "Unwounded, with your full combat skill and endurance.",
+  "why": "It is a copy of your character, not of your day.",
+  "decidedBy": "project"
+ },
+ {
+  "id": "pegasus-call",
+  "sections": [
+   "e040",
+   "e188"
+  ],
+  "issue": "How often does the Pegasus Talisman work?",
+  "sources": "e040, e188",
+  "ruling": "Once.",
+  "why": "The text speaks of one mount, which the talisman calls for you.",
+  "decidedBy": "project"
+ },
+ {
+  "id": "charisma-more",
+  "sections": [
+   "e189",
+   "e066",
+   "e110"
+  ],
+  "issue": "Does the Charisma Talisman help with the temple guardians and the air spirit?",
+  "sources": "e189, e066, e110",
+  "ruling": "Yes, +1.",
+  "why": "Both are settled by talking.",
+  "decidedBy": "project"
+ },
+ {
+  "id": "count-kills",
+  "sections": [
+   "e161"
+  ],
+  "issue": "After result 3 you “must leave Drogat Castle tomorrow”. After result 5 you are “advised” not to ask again.",
+  "sources": "e161",
+  "ruling": "On 3 you are only told to leave, but the Count sees you again only with a letter. On 5, once rewarded, there is no second audience.",
+  "why": "The text names no penalty for staying.",
+  "decidedBy": "project"
+ },
+ {
+  "id": "e145-flee",
+  "sections": [
+   "e145"
+  ],
+  "issue": "After using the secret about Lady Aeravir you must escape “at the end of the day”.",
+  "sources": "e145",
+  "ruling": "You flee as soon as the audience is over.",
+  "why": "The audience takes the day, so nothing can happen in between.",
+  "decidedBy": "project"
+ },
+ {
+  "id": "lost-days",
+  "sections": [
+   "e035",
+   "e062",
+   "e063"
+  ],
+  "issue": "You lose days, and the ten weeks run out meanwhile.",
+  "sources": "e035, e062, e063",
+  "ruling": "You lose the game.",
+  "why": "The time limit has no exceptions.",
+  "decidedBy": "project"
+ },
+ {
+  "id": "alcove-place",
+  "sections": [
+   "e042"
+  ],
+  "issue": "The alcove lets you speak with a High Priest or a mayor. Which one?",
+  "sources": "e042",
+  "ruling": "The one at the nearest temple or town.",
+  "why": "The text names no place, and it decides where an arrest leaves you.",
+  "decidedBy": "project"
  }
 ]

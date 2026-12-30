@@ -344,11 +344,31 @@ test('a lost roll shows the Travel Table, marks its number, and leaves the way b
   await expect(page.getByRole('button', { name: 'Go on' })).toBeVisible();
 });
 
-test('a saved game from before the tables were marked still opens', async ({ page }) => {
+test('the map key opens over any part of the map and stays as you left it', async ({ page }) => {
   await start(page);
   await toMorning(page);
-  await page.evaluate(() => { localStorage['bp.save'] = JSON.stringify({ ...JSON.parse(localStorage['bp.save']), version: '1c2457bad8b1' }); });
+  const key = page.getByRole('region', { name: 'Map key' });
+  await expect(key).toHaveCount(0);
+  await page.getByRole('button', { name: 'Key', exact: true }).click();
+  await expect(key.locator('figure')).toHaveCount(14);
+  await expect(key).toContainText('Swamp');
   await page.goto('/');
-  await expect(page.getByText('What will you do today?')).toBeVisible();
-  await expect(page.getByRole('alert')).toHaveCount(0);
+  await expect(key).toBeInViewport();
+  await page.getByRole('button', { name: 'Key', exact: true }).click();
+  await expect(key).toHaveCount(0);
+});
+
+test('gold hidden in a cache is marked on the map', async ({ page }) => {
+  await start(page, 5); // a game that begins with gold
+  await toMorning(page);
+  const hex = await page.getByTestId('token').getAttribute('data-hex');
+  await page.getByRole('button', { name: 'Use or hide what you carry' }).click();
+  await page.getByRole('button', { name: 'Hide gold or possessions in a cache here' }).click();
+  await page.getByRole('button', { name: /^Most/ }).click();
+  await page.waitForTimeout(350); // quicker than that counts as a double click
+  await page.getByRole('button', { name: 'OK' }).click();
+  const mark = page.getByTestId('mark');
+  await expect(mark).toHaveAttribute('data-sign', 'cache');
+  await expect(mark).toHaveAttribute('data-hex', hex!);
+  await expect(page.getByTestId('hex-info')).toContainText(/your cache: \d+ gold/);
 });

@@ -1,13 +1,11 @@
 import { computed, signal } from '@preact/signals';
 import { playGame } from '../engine/day.ts';
-import { ENGINE_VERSION, EngineError, Game, SaveVersionError, type Save, type StartOptions } from '../engine/game.ts';
+import { EngineError, Game, SaveVersionError, type Save, type StartOptions } from '../engine/game.ts';
 import type { Answer, GameState, LogEntry, Prompt } from '../engine/types.ts';
 import { sections } from '../engine/sections.ts';
 import { spot, tablePage, type Spot } from './lookup.ts';
 
-const SAVE = 'bp.save', LAST = 'bp.lastResult', AUTO = 'bp.autoRoll';
-/** Earlier versions that play exactly like this one: only what the page is told about a roll has changed. */
-const SAME_RULES = ['1c2457bad8b1'];
+const SAVE = 'bp.save', LAST = 'bp.lastResult', AUTO = 'bp.autoRoll', KEY = 'bp.mapKey';
 const read = (key: string) => { try { return localStorage.getItem(key); } catch { return null; } };
 /** Shown when the browser refuses to store anything. */
 export const cannotSave = signal(false);
@@ -132,14 +130,14 @@ export function act(promptNo: number, a: Answer, event?: Event) {
   const g = game.value;
   if (!g || promptNo !== g.promptNo) return;
   if (tooSoon(event)) return;
-  const from = g.state.log.length, p = g.prompt, hex = g.state.hex;
+  const from = g.state.log.length, p = g.prompt, before = structuredClone({ hex: g.state.hex, hexMemory: g.state.hexMemory });
   try {
     g.answer(promptNo, a);
     settled(g, from);
     // Show where the roll landed before anything else. Strikes are the exception: a fight has too many to stop for each.
     const e = g.state.log[from];
     if (p.kind === 'roll' && e?.roll) thrown.value = e.roll.dice;
-    const at = p.kind === 'roll' && p.sectionId !== 'r220' && e?.roll ? spot(e.section, e.text, hex, e.roll.total, p.line) : null;
+    const at = p.kind === 'roll' && p.sectionId !== 'r220' && e?.roll ? spot(e.section, e.text, before, e.roll.total, p.line) : null;
     if (at) review.value = { section: tablePage(p as Prompt & { kind: 'roll' }), spot: at, ...(at.need === undefined ? {} : { note: verdict(!!(p as Prompt & { kind: 'roll' }).line, at.made!, e.roll!.total, at.need) }) };
     // The caravan stops: time to look at the map and read on.
     if (p.kind === 'roll' && p.sectionId === 'e001') review.value = { section: 'e001', spot: null, ...(e.roll!.total === 3 ? { note: 'The booklet says 0801, but the map draws the ruins in 0901. You are at the ruins.' } : {}) };
@@ -168,13 +166,15 @@ export function takeBack() {
 
 export function setAutoRoll(on: boolean) { autoRoll.value = on; write(AUTO, on ? 'on' : 'off'); }
 
+export const keyOpen = signal(read(KEY) === 'open');
+export function showKey(on: boolean) { keyOpen.value = on; write(KEY, on ? 'open' : 'shut'); }
+
 export function resume() {
   visited = [];
   const text = read(SAVE);
   if (!text) return;
   try {
     const save = JSON.parse(text) as Save;
-    if (SAME_RULES.includes(save.version)) save.version = ENGINE_VERSION;
     const g = Game.load({ ...save, answers: Array.isArray(save.answers) ? [] : save.answers }, playGame);
     for (const a of save.answers) { note(g); g.answer(g.promptNo, a); }
     note(g);

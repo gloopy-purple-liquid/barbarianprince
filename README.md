@@ -2,7 +2,7 @@
 
 A free browser version of **Barbarian Prince**, the 1981 solo board game by Arnold Hendrick. It uses the original map and the booklet's own wording. The computer turns the pages, looks up the tables and does the arithmetic.
 
-**Status:** stage 1, a playable slice. Travel, food, combat, towns and seventeen events run by themselves. The rest open a panel to play by hand; see [the checklist](docs/section-checklist.md) and [the playtest page](docs/playtest-stage-1.md).
+**Status:** playable from start to finish. Every event in the booklet runs by itself; see [the checklist](docs/section-checklist.md) and [the playtest page](docs/playtest-stage-1.md).
 
 ## Running it
 
@@ -18,6 +18,7 @@ npm run dev
 | `npm run check` | Type check, data check and tests |
 | `npm run e2e` | Browser tests (first run `npx playwright install chromium-headless-shell`) |
 | `npm run autoplay -- 5000` | Plays 5,000 random games and checks the state after every choice |
+| `npm run stress -- 50` | Drops 50 varied parties into every event and plays on |
 | `npm run build` | Builds the site into `dist/` |
 
 ## Where the rules come from
