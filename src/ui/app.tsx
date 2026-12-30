@@ -28,6 +28,7 @@ function Table() {
   const [tab, setTab] = useState<(typeof TABS)[number]>('Booklet'), [asking, setAsking] = useState(false);
   // Opening a section from anywhere turns to the booklet.
   useEffect(() => { if (reading.value) setTab('Booklet'); }, [reading.value]);
+  useEffect(() => { setAsking(false); }, [game.value]);
   return (
     <main class="table-top">
       <MapView />

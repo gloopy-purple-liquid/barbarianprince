@@ -137,3 +137,13 @@ test('notes on unclear rules are folded away, and misprints are left out', async
   await expect(notes.locator('aside')).toBeVisible();
   await expect(notes).toContainText('Going south first is not required');
 });
+
+test('the restart panel closes once the new game begins', async ({ page }) => {
+  await page.goto('/?seed=1');
+  await page.getByRole('button', { name: 'New game' }).click();
+  await page.getByRole('button', { name: 'Restart' }).click();
+  await expect(page.getByText('This ends your current game.')).toBeVisible();
+  await page.locator('.restart').getByRole('button', { name: 'New game' }).click();
+  await expect(page.getByText('This ends your current game.')).toHaveCount(0);
+  await expect(page.getByRole('button', { name: /^Roll/ })).toBeVisible();
+});
