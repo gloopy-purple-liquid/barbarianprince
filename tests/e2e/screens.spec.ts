@@ -142,3 +142,13 @@ test('a roll stays marked while you choose what to do about it', async ({ page }
   await expect(page.getByRole('button', { name: 'Join them' })).toBeVisible();
   await expect(page.locator('tr.rolled td').first()).toContainText('11');
 });
+
+test('going on from a conversation says where it leads, and goes straight there', async ({ page }) => {
+  const { save } = find((p, s) => p.sectionId === 'r340' && p.kind === 'choose' && s.log.at(-1)?.section === 'r342', ['talk', 'news', 'travel']);
+  await open(page, { ...save, answers: save.answers.slice(0, -1) });
+  await page.getByRole('button', { name: /^Roll/ }).click();
+  await page.waitForTimeout(350);
+  await page.getByRole('button', { name: 'Go on to r340 Looter' }).click();
+  await expect(page.locator('article h2')).toContainText('r340');
+  await expect(page.locator('.ask')).toContainText('in need of money');
+});

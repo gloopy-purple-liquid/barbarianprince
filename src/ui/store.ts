@@ -3,6 +3,7 @@ import { playGame } from '../engine/day.ts';
 import { ENGINE_VERSION, EngineError, Game, SaveVersionError, type Save, type StartOptions } from '../engine/game.ts';
 import type { Answer, GameState, LogEntry, Prompt } from '../engine/types.ts';
 import { sections } from '../engine/sections.ts';
+import { pageTables } from './pages.ts';
 import { spot, tablePage, type Spot } from './lookup.ts';
 
 const SAVE = 'bp.save', LAST = 'bp.lastResult', AUTO = 'bp.autoRoll', KEY = 'bp.mapKey';
@@ -66,6 +67,14 @@ export const gamePage = computed(() => {
   const n = now.value;
   if (!n) return null;
   return n.review ? n.review.section : pageOf(n.state, n.prompt);
+});
+
+/** The page the marked result sends you to, if that is where the game goes next. */
+export const leadsOn = computed(() => {
+  const n = now.value, at = n?.review?.spot;
+  if (!n || at?.row === undefined) return null;
+  const next = pageOf(n.state, n.prompt), row = pageTables(n.review!.section)[at.table].rows[at.row], said = at.col === undefined ? row.slice(1).join(' ') : row[at.col];
+  return next !== n.review!.section && said?.includes(next) ? next : null;
 });
 
 function parse<T>(text: string | null): T | null { try { return text ? JSON.parse(text) as T : null; } catch { return null; } }
