@@ -13,6 +13,8 @@ export interface Terms {
   groupId?: string;
   paidThroughDay?: number;
   leavesAtSettlement?: boolean;
+  /** Leaves if anyone in the party is abandoned or killed (r331). */
+  fickle?: boolean;
 }
 
 export interface Character {
@@ -30,6 +32,7 @@ export interface Character {
   terms: Terms;
   guide: boolean;
   caughtCold?: boolean;
+  love?: boolean; // r228
 }
 
 export interface HexMemory {
@@ -50,6 +53,9 @@ export interface LogEntry {
   roll?: { dice: number[]; mods: Mod[]; total: number };
 }
 
+/** What has happened since dawn. */
+export interface Today { action: string | null; fought: boolean; escaped: boolean; hiding: boolean; afterMeal: string[] }
+
 export interface GameState {
   day: number;
   hex: HexId;
@@ -62,6 +68,7 @@ export interface GameState {
   possessions: string[]; // section ids, e.g. "e180"
   hexMemory: Record<HexId, HexMemory>;
   effects: Effect[];
+  today: Today;
   trail: string[]; // sections that led to the current prompt
   log: LogEntry[];
   result: null | { won: boolean; reason: string };
@@ -94,7 +101,7 @@ export type Prompt = { sectionId: string } & (
   | { kind: 'roll'; dice: 1 | 2 | 3; purpose: string; bookkeeping: boolean; mods: Mod[] }
   | { kind: 'hex'; text: string; hexes: { id: HexId; lost: number | null; event: number; note?: string }[]; canStop: boolean }
   | { kind: 'amount'; text: string; min: number; max: number }
-  | { kind: 'match'; ours: Character[]; theirs: Character[]; suggested: Record<string, string> }
+  | { kind: 'match'; ours: Character[]; theirs: Character[]; suggested: Record<string, string>; canEscape: boolean }
   | { kind: 'manual' }
   | { kind: 'over' });
 
