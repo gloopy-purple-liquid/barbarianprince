@@ -37,6 +37,11 @@ test('a fight is fought with figures: click one to choose the target, then Fight
   await expect(fight.getByTestId('their-side').locator('img')).toHaveCount(state.fight!.foes.length);
   await expect(fight.getByTestId('our-side')).toContainText('Cal Arath');
   expect(await fight.locator('img').evaluateAll(all => all.every(i => (i as HTMLImageElement).complete && (i as HTMLImageElement).naturalWidth > 0))).toBe(true);
+  const other = fight.locator(`[data-id="${foes[1].id}"]`);
+  await other.hover(); // only a glow around the figure, no box behind it
+  await expect(other).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+  await expect(other.locator('img')).toHaveCSS('filter', /glow-hover/);
+  if (process.env.SHOT) await page.screenshot({ path: process.env.SHOT });
   for (const f of [foes[1], foes[0], foes[1]]) {
     await fight.getByRole('button', { name: `Strike at ${f.name}`, exact: false }).click();
     await expect(fight.locator('[aria-pressed=true]')).toHaveCount(1);
@@ -51,6 +56,19 @@ test('a fight is fought with figures: click one to choose the target, then Fight
   const mid = await page.locator('.controls').innerText();
   await page.reload();
   expect(await page.locator('.controls').innerText()).toBe(mid);
+});
+
+test('the fallen lie where they stood, whole', async ({ page }) => {
+  const { save } = find((p, s) => p.kind === 'match' && s.fight!.foes[0].wounds >= s.fight!.foes[0].endurance && s.fight!.foes.length > 1, ['travel', 'fight', 'prince']);
+  await open(page, save);
+  const spot = page.locator('.theirs.fallen').first(), side = (await page.getByTestId('their-side').boundingBox())!;
+  await expect(spot).toBeVisible();
+  await page.waitForTimeout(600);
+  // The figure fills about the middle 88% of its picture.
+  const b = (await spot.locator('img').boundingBox())!, edge = b.width * .06;
+  expect(b.x + edge).toBeGreaterThanOrEqual(side.x);
+  expect(b.x + b.width - edge).toBeLessThanOrEqual(side.x + side.width);
+  if (process.env.SHOT) await page.screenshot({ path: process.env.SHOT });
 });
 
 test('the fight can be put aside to read the booklet, and taken up again', async ({ page }) => {

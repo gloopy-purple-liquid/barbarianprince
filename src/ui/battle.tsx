@@ -24,6 +24,15 @@ type Match = Extract<Prompt, { kind: 'match' }>;
 const aims = signal<{ no: number; who: string; m: Record<string, string> } | null>(null);
 const aimsAt = (p: Match, no: number) => (aims.value?.no === no ? aims.value : { no, who: p.ours[0].id, m: p.suggested });
 
+/** A glow around a figure, but not around the shadow it throws, which is half transparent. */
+const Glows = () => <svg width="0" height="0" style={{ position: 'absolute' }} aria-hidden="true">{[['hover', '#fff'], ['risk', '#ff4a3a'], ['next', '#b77bf5']].map(([id, colour]) => (
+  <filter id={`glow-${id}`} x="-10%" y="-10%" width="120%" height="120%" color-interpolation-filters="sRGB">
+    <feComponentTransfer in="SourceAlpha" result="solid"><feFuncA type="linear" slope="12" intercept="-10" /></feComponentTransfer>
+    <feMorphology in="solid" operator="dilate" radius="2" /><feGaussianBlur stdDeviation="4" /><feComponentTransfer result="wide"><feFuncA type="linear" slope="1.7" /></feComponentTransfer>
+    <feFlood flood-color={colour} /><feComposite in2="wide" operator="in" result="glow" />
+    <feMerge><feMergeNode in="glow" /><feMergeNode in="SourceGraphic" /></feMerge>
+  </filter>))}</svg>;
+
 /** The last blow, read from the journey: who struck whom, and what came of it. */
 export function lastBlow(log: LogEntry[]): { by: string; at: string; wounds: number } | null {
   const i = log.findLastIndex(l => l.roll && / strikes at /.test(l.text));
@@ -59,6 +68,7 @@ export function Battle() {
   })}</div>;
   return (
     <dialog class="battle-over" ref={box} aria-label="The fight" onCancel={e => { e.preventDefault(); battleShut.value = true; }}>
+      <Glows />
       <div class="battle">
         <header><h2>{done ? 'The fight is over' : 'Combat'}</h2><button class="quiet" onClick={() => { battleShut.value = true; }}>Show the booklet</button></header>
         <div class="field">
