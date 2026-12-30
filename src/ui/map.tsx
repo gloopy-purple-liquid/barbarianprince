@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'preact/hooks';
+import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { allHexes, hexCenter, hexInfo, hexPolygon } from '../engine/board.ts';
 import type { HexId } from '../engine/types.ts';
 import { caravan } from './opening.ts';
@@ -64,7 +64,9 @@ export function MapView() {
   useEffect(() => {
     const leaving = arrived && !before.current && !matchMedia('(prefers-reduced-motion: reduce)').matches;
     before.current = arrived;
-    if (!arrived || leaving) setView(clamp({ x: 0, y: 0, w: W }));
+    // The road there lies on the table, north of the board, so for this once the view reaches past the edge.
+    if (leaving) { const [x, y] = hexCenter(state.hex), { w: bw, h: bh } = size(), h = 1500 * bh / bw; setView({ w: 1500, x: x - 750 + (x < W / 2 ? 260 : -260), y: y - h * .52 }); }
+    else if (!arrived) setView(clamp({ x: 0, y: 0, w: W }));
     else centre(state.hex, NEAR);
     setTrip(leaving);
   }, [arrived]);
@@ -79,12 +81,12 @@ export function MapView() {
     const hop = el.animate([at(0, 0), at(.15, 45), at(.85, 45), at(1, 0)], { duration: 650, easing: 'ease-in-out' });
     return () => hop.cancel();
   }, [state.hex, arrived, trip]);
-  // In from the far side along the border, and then a closer look at where you got off.
-  useEffect(() => {
+  // Down from the north, out of the lost kingdom (e001), over the edge of the board, and then a closer look at where you got off. Set up before it is drawn, or it would flash up in the corner first.
+  useLayoutEffect(() => {
     const el = wagon.current;
     if (!trip || !el) return;
-    const [x, y] = hexCenter(state.hex), from = x < W / 2 ? W + 150 : -150;
-    const drive = el.animate([{ transform: `translate(${from}px, 700px)` }, { transform: `translate(${(from + x) / 2}px, 560px)` }, { transform: `translate(${x}px, ${y}px)` }], { duration: 2800, easing: 'ease-in-out', fill: 'forwards' });
+    const [x, y] = hexCenter(state.hex), side = x < W / 2 ? 1 : -1;
+    const drive = el.animate([{ transform: `translate(${x + side * 1050}px, ${y - 760}px)` }, { transform: `translate(${x}px, ${y}px)` }], { duration: 3200, easing: 'cubic-bezier(.3, .3, .4, 1)', fill: 'forwards' });
     drive.onfinish = () => { setTrip(false); centre(state.hex, NEAR); };
     return () => drive.cancel();
   }, [trip]);
@@ -140,7 +142,7 @@ export function MapView() {
             {m.gold > 0 && !here && <text x={x} y={y + 50}>{m.gold} gold</text>}
           </g>;
         })}
-        {trip && <g ref={wagon} class="wagon" data-testid="wagon" aria-hidden="true"><g class="jolt"><image href={`minis/caravan-${hexCenter(state.hex)[0] < W / 2 ? 'left' : 'right'}.webp`} x={-240} y={-215} width={480} height={330} /></g></g>}
+        {trip && <g ref={wagon} class="wagon" data-testid="wagon" aria-hidden="true"><g class="jolt"><image href={`minis/caravan-${hexCenter(state.hex)[0] < W / 2 ? 'left' : 'right'}.webp`} x={-239} y={-259} width={478} height={418} /></g></g>}
         {arrived && !trip && <g class="token" data-testid="token" data-hex={state.hex} transform={`translate(${tx} ${ty})`} role="img" aria-label={`You are in ${hexTitle(state.hex)}`}>
           <g ref={piece}><image href="minis/prince.webp" x={-90} y={-133} width={180} height={180} /></g>
         </g>}

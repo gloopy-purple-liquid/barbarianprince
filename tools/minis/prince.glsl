@@ -1,5 +1,5 @@
 // Cal Arath as Frank Cirocco painted him for the box: head low, legs wide, sword out, tall shield, the mantle over one shoulder and a torn cloak in the wind.
-const float EARTH = 1., SKIN = 2., FUR = 3., STEEL = 4., PLATE = 5., GOLD = 6., BLUE = 7., GREEN = 8., RED = 9., HAIR = 10., SHIELD = 11., LEATHER = 12., BLADE = 13., WING = 14., RIM = 15., ROCK = 16., BOOT = 17.;
+const float EARTH = 1., SKIN = 2., FUR = 3., STEEL = 4., PLATE = 5., GOLD = 6., BLUE = 7., GREEN = 8., RED = 9., HAIR = 10., SHIELD = 11., LEATHER = 12., BLADE = 13., WING = 14., RIM = 15., ROCK = 16., BOOT = 17., EYE = 18.;
 const vec3 HAND = vec3(-.66, .98, .24), TIP = vec3(-1.17, 1.6, .4), GUARD = vec3(.56, 1.1, .2);
 const float HEAD = .74;
 vec3 onHead(vec3 p) { p -= vec3(-.01, 1.765, .12); p.xz *= rot(.24); p.yz *= rot(.08); p.xy *= rot(.05); return p / HEAD; }
@@ -66,14 +66,26 @@ vec2 map(vec3 p) {
   float fist = 1e3; for (int i = 0; i < 4; i++) fist = smin(fist, ring(w - vec3(0, .034 - .029 * float(i), 0), .03, .0165), .006); fist = smin(fist, limb(p, mix(er, HAND, .88), HAND, .036, .03), .02); PUT(fist, SKIN)
   // Head and helmet: long cheek guards, a brow band, a face in shadow.
   vec3 q = onHead(p); vec2 h = o; o = vec2(1e3, 0);
-  float skull = smin(egg(q - vec3(0, -.03, .01), vec3(.108, .16, .115)), egg(q - vec3(0, -.14, .05), vec3(.066, .056, .064)), .04), qx = abs(q.x);
-  skull = smin(skull, limb(q, vec3(0, .0, .126), vec3(0, -.06, .152), .011, .018), .02); skull = smin(skull, limb(vec3(qx, q.yz), vec3(.012, .004, .13), vec3(.07, .022, .1), .016, .012), .015); skull = smin(skull, egg(vec3(qx, q.yz) - vec3(.062, -.06, .09), vec3(.026, .02, .024)), .025);
-  skull = smax(skull, -egg(vec3(qx, q.yz) - vec3(.043, -.024, .138), vec3(.027, .017, .026)), .012); PUT(skull, SKIN)
-  float outer = helm(q), opening = max(smax(abs(q.x) - .08 + .03 * smoothstep(-.04, -.2, q.y), q.y - .03, .02), -q.z);
+  float qx = abs(q.x); vec3 a_ = vec3(qx, q.yz);
+  float skull = smin(egg(q - vec3(0, .0, .0), vec3(.104, .16, .122)), egg(q - vec3(0, -.128, .04), vec3(.07, .06, .07)), .04);
+  skull = smin(skull, egg(q - vec3(0, -.1, .078), vec3(.046, .05, .05)), .03); skull = smin(skull, egg(q - vec3(0, -.168, .088), vec3(.03, .022, .024)), .03); // jaw and chin
+  skull = smin(skull, egg(a_ - vec3(.056, -.056, .083), vec3(.024, .015, .024)), .025); // cheekbones
+  skull = smin(skull, limb(a_, vec3(.008, .001, .124), vec3(.066, .012, .096), .013, .01), .014); // brow, drawn down in the middle
+  skull = smax(skull, -egg(a_ - vec3(.034, -.024, .131), vec3(.023, .0135, .022)), .012);
+  float eye = ball(a_, vec3(.034, -.024, .0985), .0195);
+  float lid = max(ball(a_, vec3(.034, -.024, .0985), .0216), -max(max(-(q.y + .0305), q.y + .0205 - .14 * (qx - .034)), qx - .053)); skull = smin(skull, lid, .005);
+  skull = smin(skull, limb(q, vec3(0, -.006, .125), vec3(0, -.058, .15), .0085, .0105), .014); skull = smin(skull, ball(q, vec3(0, -.063, .151), .0125), .008); skull = smin(skull, ball(a_, vec3(.0135, -.067, .14), .0085), .006); // nose
+  skull = smax(skull, -egg(a_ - vec3(.0075, -.0765, .147), vec3(.0045, .005, .006)), .003);
+  skull = smax(skull, -limb(a_, vec3(.022, -.07, .139), vec3(.037, -.108, .118), .0025, .002), .01);
+  skull = smin(skull, limb(a_, vec3(.004, -.0965, .131), vec3(.027, -.103, .113), .0055, .002), .008); skull = smin(skull, limb(a_, vec3(0, -.1115, .127), vec3(.022, -.107, .114), .0065, .002), .008); // lips
+  skull = smax(skull, -limb(a_, vec3(0, -.1035, .1365), vec3(.03, -.1065, .1165), .0022, .0012), .004);
+  float jawline = smoothstep(-.105, -.13, q.y - .9 * max(qx - .03, 0.)), lipline = smoothstep(.0, .008, length(vec2(max(qx - .02, 0.), q.y + .104)) - .0125), whisker = lipline * max(jawline, smoothstep(-.08, -.088, q.y));
+  PUT(skull - whisker * (.0015 + .005 * noise(q * vec3(190., 80., 190.))), SKIN) PUT(eye, EYE)
+  float outer = helm(q), opening = max(smax(abs(q.x) - .09 + .03 * smoothstep(-.04, -.2, q.y), q.y - .03, .02), -q.z);
   float shell = smax(smax(max(outer, -(outer + .024)), -.215 - q.y - .35 * min(q.z, 0.), .015), -opening, .01); PUT(shell * .85, STEEL) PUT(max(max(abs(outer) - .009, abs(opening) - .011), -.21 - q.y) * .8, STEEL)
   PUT(max(max(abs(outer) - .01, abs(qx - .004) - .01), .05 - q.y) * .85, STEEL) PUT(limb(q, vec3(0, .23, 0), vec3(0, .255, 0), .016, .02), STEEL) PUT(max(max(abs(outer) - .013, abs(q.y - .045) - .009), -q.z - .02) * .85, GOLD) PUT(box(q - vec3(0, .052, .17), vec3(.014, .042, .012), .007), GOLD)
   // Wings: narrow, swept up and back from the temples.
-  vec3 v = q; v.x = qx; PUT(drum((v - vec3(.148, .02, .0)).yxz, .03, .015, .008), GOLD) v -= vec3(.158, .0, -.005); v.xz *= rot(-.45); float wing = 1e3;
+  vec3 v = q; v.x = qx; PUT(drum((v - vec3(.148, .02, .0)).yxz, .03, .015, .008), GOLD) v -= vec3(.158, .0, -.005); v.xz *= rot(.6); float wing = 1e3;
   for (int i = 0; i < 6; i++) {
     float k = float(i), a = .2 + .1 * k, l = .44 - .052 * k; vec3 f = v - vec3(.012 * k, .004 * k, -.01 * k); f.x -= .55 * f.y * f.y; vec2 dir = vec2(sin(a), cos(a)); float s = clamp(dot(f.xy, dir) / l, 0., 1.), side = dot(f.xy, vec2(dir.y, -dir.x));
     f.z = f.z * 2.4 + .006 * smoothstep(.006, .0, abs(side)) + .003 * sin(s * 60. + abs(side) * 160.); wing = min(wing, length(vec3(f.xy - dir * l * s, f.z)) - .034 * pow(max(sin(3.1416 * (.2 + .8 * s)), 0.), .7) - .002);
@@ -81,8 +93,8 @@ vec2 map(vec3 p) {
   PUT(wing * .5, WING) o.x *= HEAD; if (h.x < o.x) o = h;
   float locks = .03 * abs(sin(p.x * 34. + 6. * noise(p * 9.) + p.y * 9.)) + .016 * abs(sin(p.y * 40. + p.x * 30. + 7. * noise(p * 12.))); PUT((smin(egg(p - vec3(-.12, 1.67, -.02), vec3(.11, .14, .1)), egg(p - vec3(.02, 1.64, -.08), vec3(.17, .15, .09)), .05) + locks) * .6, HAIR)
   // The mantle: rolled about his neck, its folds running round, and slung over the sword arm.
-  vec3 k = p - vec3(-.02, 1.535, .02); k.y -= k.x * .16; float R = length(k.xz * vec2(.86, 1.08)) - .175, t = atan(k.y, R), roll = length(vec2(R, k.y * 1.15)) - .06 - .012 * sin(t * 4. + atan(k.x, k.z) * 2.) - .012 * noise(p * 11.);
-  vec3 g = p - vec3(-.3, 1.4, -.01); g.xy *= rot(-.35); float cape = egg(g, vec3(.15, .22, .165)); cape = abs(cape - .008) - .014; cape = smax(cape, -.1 - g.y - .05 * sin(atan(g.x, g.z) * 3.) + .02, .02) - .013 * sin(g.y * 34. + g.x * 14. + 3. * noise(p * 6.)); PUT(smin(roll, cape, .06) * .6, GREEN)
+  vec3 k = p - vec3(-.02, 1.535, .02); k.y -= k.x * .16; float R = length(k.xz * vec2(.86, 1.08)) - .175, t = atan(k.y, R), roll = length(vec2(R, k.y * 1.15)) - .06 - .013 * (1. - 1.6 * abs(sin(t * 2.5 + atan(k.x, k.z) * 1.3 + 2. * noise(p * 5.)))) - .012 * noise(p * 11.);
+  vec3 g = p - vec3(-.3, 1.4, -.01); g.xy *= rot(-.35); float cape = egg(g, vec3(.15, .22, .165)); cape = abs(cape - .008) - .014; cape = smax(cape, -.1 - g.y - .05 * sin(atan(g.x, g.z) * 3.) + .02, .02) - .016 * (1. - 1.7 * abs(sin(g.y * 19. + g.x * 9. + 3. * noise(p * 6.)))); PUT(smin(roll, cape, .06) * .6, GREEN)
   PUT(egg(p - vec3(.16, 1.5, .15), vec3(.034, .034, .02)), GOLD) PUT(box(p - vec3(.165, 1.42, .16), vec3(.02, .06, .012), .008), LEATHER)
   // The cloak, blue within, blown to his left and torn along the hem.
   float fall = clamp((1.55 - p.y) / 1.2, 0., 1.); vec3 e = p - vec3(.42 * fall * fall, 0, -.05 - .17 * fall); float an = atan(e.x, -e.z), spread = mix(1.3, 1.2, fall) + .25 * fall * step(0., an);
@@ -98,12 +110,14 @@ Paint paint(float m, vec3 p, vec3 n) {
   if (m == RIM) return Paint(vec3(.02), 0., .15);
   if (m == EARTH) return Paint(mix(mix(vec3(.13, .085, .05), vec3(.3, .22, .13), noise(p * 19.)), mix(vec3(.12, .17, .04), vec3(.3, .33, .1), grain), smoothstep(.5, .62, noise(p * 5. + 7.))), 0., .02);
   if (m == ROCK) return Paint(mix(vec3(.17, .165, .17), vec3(.42, .41, .39), smoothstep(.2, .9, n.y * .6 + grain * .5)), 0., .02);
+  if (m == EYE) { vec3 q = onHead(p); vec2 e = vec2(abs(q.x) - .034 + .0015 * sign(q.x), q.y + .0255); float d = length(e); return Paint(mix(vec3(.015), mix(vec3(.13, .08, .05), vec3(.5, .46, .4), smoothstep(.0072, .0088, d)), smoothstep(.003, .0042, d)), 0., .9); }
   if (m == SKIN) {
     vec3 c = mix(vec3(.46, .235, .13), vec3(.6, .335, .2), noise(p * 16.)), q = onHead(p); if (q.y < -.24 || q.y > .1 || q.z < .03) return Paint(c, 0., .12);
-    // Dark sockets with a glint, no more: at this size that is a stare.
-    vec2 e = vec2(abs(q.x) - .043, q.y + .022); c = mix(vec3(.05, .025, .02), c, smoothstep(.8, 1.35, length(e / vec2(.026, .013)))); c = mix(vec3(.55, .52, .45), c, smoothstep(.003, .005, length(vec2(abs(e.x) - .008, e.y * 1.3))));
-    c = mix(vec3(.05, .03, .025), c, smoothstep(.005, .012, max(abs(q.y - .004 - .28 * (abs(q.x) - .03)), abs(abs(q.x) - .04) - .028)));
-    c = mix(c, vec3(.16, .1, .08), .6 * smoothstep(-.075, -.115, q.y + .3 * abs(q.x) - .01)); c = mix(vec3(.13, .04, .035), c, smoothstep(.002, .007, max(abs(q.y + .1 + 3. * q.x * q.x), abs(q.x) - .03))); return Paint(c * .85, 0., .08);
+    float x = abs(q.x), hairs = noise(q * vec3(210., 90., 210.));
+    c = mix(c, vec3(.55, .2, .13), .4 * max(smoothstep(.03, .0, length(q - vec3(0, -.06, .15))), smoothstep(.03, .0, length(vec3(x, q.yz) - vec3(.055, -.06, .1))))); // weather
+    float jawline = smoothstep(-.105, -.13, q.y - .9 * max(x - .03, 0.)), lip = length(vec2(max(x - .02, 0.), q.y + .104)) - .0125, beard = smoothstep(.0, .008, lip) * max(jawline, smoothstep(-.08, -.088, q.y));
+    c = mix(c, vec3(.42, .17, .13), .7 * smoothstep(.002, -.002, lip + .004)); c = mix(c, mix(vec3(.03, .02, .016), vec3(.13, .085, .06), hairs), beard * .92);
+    float brow = max(abs(q.y - .006 - .17 * (x - .03)) - .0065, abs(x - .038) - .029); c = mix(c, vec3(.04, .025, .02), smoothstep(.003, -.002, brow + .005 * hairs)); return Paint(c, 0., .16);
   }
   if (m == FUR) return Paint(mix(vec3(.1, .045, .025), vec3(.38, .19, .1), noise(p * vec3(60., 18., 60.))), 0., .02);
   if (m == STEEL) return Paint(mix(vec3(.26, .36, .5), vec3(.42, .52, .64), noise(p * 12.)), .95, .8);
