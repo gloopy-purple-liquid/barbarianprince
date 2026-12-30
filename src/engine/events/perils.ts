@@ -50,7 +50,7 @@ export function* e085(ctx: Ctx): Flow<Outcome> {
 /** A hex that can only be left the way you came (e087, e089), or over a pass (e086). */
 function* closed(ctx: Ctx, id: string, text: string): Flow<Outcome> {
   const { s } = ctx;
-  if (s.today.lost || !s.cameFrom || s.today.crossing) { say(ctx, id, 'You turn back in time.'); return 'dayOver'; }
+  if (s.today.lost || !s.cameFrom || s.today.crossing) { say(ctx, id, 'You had not gone in yet, so you are not cut off.'); return 'dayOver'; }
   s.blocked = { hex: s.hex, from: s.cameFrom, id };
   say(ctx, id, text.replace('%', s.cameFrom));
   return 'dayOver';

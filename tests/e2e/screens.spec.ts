@@ -200,3 +200,21 @@ for (const auto of ['off', 'on']) test(`the first time you get lost, the rules a
   await page.getByRole('button', { name: 'Go on' }).click();
   await expect(title).not.toContainText('r205');
 });
+
+test('an event that asks nothing still gets its page', async ({ page }) => {
+  const { save } = find((p, s) => ['e087', 'e078', 'e079'].some(e => s.log.slice(-6).some(l => l.section === e && !l.roll)) && p.sectionId === 'r215', ['travel']);
+  const at = (n: number) => Game.load({ ...save, answers: save.answers.slice(0, n) }, playGame), n = save.answers.length;
+  const event = at(n).state.log.findLast(l => ['e087', 'e078', 'e079'].includes(l.section))!;
+  let k = n;
+  while (at(k).state.log.some(l => l.section === event.section)) k--;
+  await open(page, { ...save, answers: save.answers.slice(0, k) });
+  const title = page.locator('article h2');
+  for (let i = 0; i < 4 && !(await title.innerText()).includes(event.section); i++) {
+    await page.locator('[data-prompt]').getByRole('button', { name: /^(Roll|Go on)/ }).click();
+    await page.waitForTimeout(350);
+  }
+  await expect(title).toContainText(event.section);
+  await expect(page.locator('.ask')).toContainText(event.text);
+  await page.getByRole('button', { name: 'Go on' }).click();
+  await expect(title).toContainText('r215');
+});

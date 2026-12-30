@@ -75,7 +75,7 @@ export const gamePage = computed(() => {
 export const leadsOn = computed(() => {
   const n = now.value, at = n?.review?.spot;
   if (!n || at?.row === undefined) return null;
-  const next = pageOf(n.state, n.prompt), row = pageTables(n.review!.section)[at.table].rows[at.row], said = at.col === undefined ? row.slice(1).join(' ') : row[at.col];
+  const next = toShow[0]?.section ?? pageOf(n.state, n.prompt), row = pageTables(n.review!.section)[at.table].rows[at.row], said = at.col === undefined ? row.slice(1).join(' ') : row[at.col];
   return next !== n.review!.section && said?.includes(next) ? next : null;
 });
 
@@ -88,7 +88,8 @@ function settled(g: Game, from: number) {
   happened.value = g.state.log.slice(from);
   path.value = [];
   target.value = null;
-  review.value = lostPage = null;
+  review.value = null;
+  toShow = [];
   thrown.value = null;
   turn.value++;
   write(SAVE, JSON.stringify(g.save()));
@@ -127,8 +128,19 @@ export function newGame(opts: StartOptions = {}) {
 const verdict = (lost: boolean, made: boolean, total: number, need: number) =>
   `${lost ? (made ? 'You lose your way' : 'You keep your way') : made ? 'Something happens' : 'Nothing happens'}: ${total} is ${made ? `${need} or more` : `less than ${need}`}.`;
 
+/** Pages still to be shown before the game goes on. */
+let toShow: { section: string; spot: null; note: string }[] = [];
+/** Events that came and went without asking anything. They get their page too, or they would be only a line in the list. */
+function passedBy(g: Game, from: number, seen: string[]) {
+  const here = pageOf(g.state, g.prompt), said = new Map<string, string[]>();
+  for (const l of g.state.log.slice(from)) {
+    // From e180 on they are possessions, and those are in the party sheet.
+    if (!/^e(0|1[0-7])/.test(l.section) || l.section === here || seen.includes(l.section) || l.section === 'e001') continue;
+    said.set(l.section, [...(said.get(l.section) ?? []), ...(l.roll ? [] : [l.text])]);
+  }
+  return [...said].filter(([, texts]) => texts.length).map(([section, texts]) => ({ section, spot: null, note: texts.join(' ') }));
+}
 /** What getting lost means for today (r205). The rules page itself comes up the first time in a game. */
-let lostPage: { section: string; spot: null; note: string } | null = null;
 function gotLost(g: Game, from: number): { note: string; first: boolean } | null {
   const is = (l: { section: string; text: string }) => l.section === 'r205' && /^You (are lost|find no way over the river)\./.test(l.text);
   const e = g.state.log.slice(from).find(is);
@@ -154,7 +166,7 @@ export function act(promptNo: number, a: Answer, event?: Event) {
   const g = game.value;
   if (!g || promptNo !== g.promptNo) return;
   if (tooSoon(event)) return;
-  const from = g.state.log.length, p = g.prompt, before = structuredClone({ hex: g.state.hex, hexMemory: g.state.hexMemory });
+  const seen = visited, from = g.state.log.length, p = g.prompt, before = structuredClone({ hex: g.state.hex, hexMemory: g.state.hexMemory });
   try {
     g.answer(promptNo, a);
     settled(g, from);
@@ -167,10 +179,8 @@ export function act(promptNo: number, a: Answer, event?: Event) {
     if (p.kind === 'roll' && p.sectionId === 'e001') review.value = { section: 'e001', spot: null, ...(e.roll!.total === 3 ? { note: 'The booklet says 0801, but the map draws the ruins in 0901. You are at the ruins.' } : {}) };
     const lost = gotLost(g, from);
     if (lost && review.value) review.value = { ...review.value, note: `${review.value.note ?? ''} ${lost.note}`.trim() };
-    if (lost?.first) {
-      const page = { section: 'r205', spot: null, note: `You are lost. ${lost.note}` };
-      if (review.value) lostPage = page; else review.value = page;
-    }
+    toShow = [...(lost?.first ? [{ section: 'r205', spot: null, note: `You are lost. ${lost.note}` }] : []), ...(g.state.result ? [] : passedBy(g, from, seen))];
+    if (!review.value) review.value = toShow.shift() ?? null;
   } catch (e) { failed(e); }
 }
 
@@ -183,7 +193,7 @@ export function throwDice(promptNo: number, event: Event) {
   setTimeout(() => { rolling.value = false; if (game.value === g) act(promptNo, null); }, 600);
 }
 
-export function goOn(event: Event) { if (tooSoon(event)) return; review.value = lostPage; lostPage = null; thrown.value = null; }
+export function goOn(event: Event) { if (tooSoon(event)) return; review.value = toShow.shift() ?? null; thrown.value = null; }
 
 /** Back to r203, by replaying the game up to the choice. */
 export function takeBack() {
