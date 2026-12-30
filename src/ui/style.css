@@ -79,8 +79,8 @@ tr.rolled { background: var(--pale); }
 tr.aim { outline: 2px solid var(--purple); outline-offset: -2px; }
 th.aim, td.aim { background: var(--pale); } th.aim { box-shadow: inset 0 3px var(--purple); }
 td.missed { outline: 2px solid var(--purple); outline-offset: -2px; }
-td.hit, tr.rolled, mark { animation: glow 1.1s ease-out 2; }
-@keyframes glow { 0%, 100% { box-shadow: 0 0 0 0 transparent; } 40% { box-shadow: 0 0 14px 5px #a779d6; } }
+td.hit, tr.rolled, mark { animation: glow .75s ease-in-out 2; }
+@keyframes glow { 0%, 100% { box-shadow: 0 0 0 0 transparent; } 45% { box-shadow: 0 0 16px 6px #a779d6; } }
 .dice { display: flex; gap: .1em; }
 .d6 { width: 4rem; height: 4rem; background: url(/minis/dice.webp) 0 0 / 1600% 600%; }
 .thrown { float: right; margin: 0 0 .4em 1em; text-align: center; font-size: .85rem; font-weight: bold; } .thrown .dice { justify-content: center; }

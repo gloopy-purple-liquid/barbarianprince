@@ -110,7 +110,8 @@ test('in an encounter your choice marks the column, and the die then marks the c
   await expect(page.locator('tr.rolled td').first()).toHaveText(face!);
   await expect(page.locator('tr.rolled td.hit')).toHaveCount(1);
   await expect(page.locator('tr.rolled td').nth(2)).toHaveClass('hit');
-  await page.getByRole('button', { name: 'Go on' }).click();
+  await expect(page.getByRole('button', { name: /^Go on/ })).toHaveCount(0);
+  await expect(page.locator('td.hit')).toHaveCount(0); // the page has turned by itself
   await expect(page.locator('article h2')).not.toContainText('e003');
 });
 
@@ -143,12 +144,17 @@ test('a roll stays marked while you choose what to do about it', async ({ page }
   await expect(page.locator('tr.rolled td').first()).toContainText('11');
 });
 
-test('going on from a conversation says where it leads, and goes straight there', async ({ page }) => {
+test('a result that leads on turns the page by itself, but not while you read something else', async ({ page }) => {
   const { save } = find((p, s) => p.sectionId === 'r340' && p.kind === 'choose' && s.log.at(-1)?.section === 'r342', ['talk', 'news', 'travel']);
   await open(page, { ...save, answers: save.answers.slice(0, -1) });
   await page.getByRole('button', { name: /^Roll/ }).click();
-  await page.waitForTimeout(350);
-  await page.getByRole('button', { name: 'Go on to r340 Looter' }).click();
+  await expect(page.locator('.ask')).toHaveText('On to r340 Looter');
+  const from = (await page.locator('article h2 .no').innerText()).trim();
+  await page.locator('article td .ref').first().click();
+  await page.waitForTimeout(2200);
+  await expect(page.locator('.ask')).toHaveText('On to r340 Looter');
+  await page.getByRole('button', { name: `Back to ${from}` }).click();
+  await expect(page.locator('tr.rolled, td.hit').first()).toBeVisible();
   await expect(page.locator('article h2')).toContainText('r340');
   await expect(page.locator('.ask')).toContainText('in need of money');
 });
