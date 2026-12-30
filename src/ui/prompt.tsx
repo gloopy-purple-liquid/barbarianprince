@@ -1,6 +1,7 @@
-import { useEffect, useRef, useState } from 'preact/hooks';
+import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { dirBetween, hexInfo } from '../engine/board.ts';
 import type { Prompt } from '../engine/types.ts';
+import { BattleChoice } from './battle.tsx';
 import { Combat } from './combat.tsx';
 import { Evening } from './evening.tsx';
 import { Entry } from './log.tsx';
@@ -10,37 +11,41 @@ import { spot } from './lookup.ts';
 import { outlook } from './outlook.ts';
 import { Dice } from './dice.tsx';
 import { sections } from '../engine/sections.ts';
-import { act, goOn, happened, leadsOn, now, rolling, takeBack, target, throwDice, thrown, turning, weighing } from './store.ts';
+import { act, battle, doomed, battleShut, goOn, happened, leadsOn, leaveField, mourned, now, rolling, takeBack, target, throwDice, thrown, turning, weighing } from './store.ts';
 import { NewGame } from './app.tsx';
 
 type Of<K extends Prompt['kind']> = Extract<Prompt, { kind: K }>;
 
-export function PromptPanel() {
+/** What happened, and what the player can do. During a fight it stands under the figures. */
+export function PromptPanel({ battle: onField = false }: { battle?: boolean }) {
   const { state, prompt: p, promptNo: no, failed, review, canTakeBack } = now.value!, box = useRef<HTMLElement>(null), lines = useRef<HTMLUListElement>(null);
   // Keep the keyboard on the main choice, so the game can be played without a mouse.
   useEffect(() => {
     box.current?.querySelector<HTMLElement>('.main, .controls button:not([disabled])')?.focus({ preventScroll: true });
     weighing.value = null; // that was us, not the player
     if (lines.current) lines.current.scrollTop = lines.current.scrollHeight;
-  }, [no, review]);
+  }, [no, review, battle.value?.done]);
+  const over = onField && battle.value?.done;
   const tonight = ['r215', 'r216', 'r217'].includes(p.sectionId) && p.kind !== 'over' && p.kind !== 'match';
   return (
     <section class={rolling.value ? 'prompt waiting' : 'prompt'} data-prompt ref={box} aria-label="What now">
       {thrown.value && <div class="thrown"><Dice count={thrown.value.length} faces={thrown.value} />You rolled {thrown.value.reduce((a, b) => a + b, 0)}</div>}
       {happened.value.length > 0 && <ul class="happened" ref={lines} data-testid="happened" aria-live="polite">{happened.value.map(e => <li><Entry e={e} /></li>)}</ul>}
+      {onField && battle.value?.done && <div class="controls" key="done"><div class="buttons"><button class="main" onClick={leaveField}>Go on</button></div></div>}
+      {!onField && battle.value && <p><button onClick={() => { battleShut.value = false; }}>Back to the fight</button></p>}
       {tonight && !failed && !review && <Evening />}
-      {review && turning.value && <p class="ask" role="status">On to {turning.value} {sections[turning.value].title}</p>}
-      {review && !turning.value && <div class="controls" key={'review' + no}>{review.note && <p class="ask">{review.note}</p>}<div class="buttons"><button class="main" onClick={goOn}>Go on{leadsOn.value && ` to ${leadsOn.value} ${sections[leadsOn.value].title}`}</button></div></div>}
-      {!failed && !review && <div class="controls" key={no}>
+      {!over && review && turning.value && <p class="ask" role="status">On to {turning.value} {sections[turning.value].title}</p>}
+      {!over && review && !turning.value && <div class="controls" key={'review' + no}>{review.note && <p class="ask">{review.note}</p>}<div class="buttons"><button class="main" onClick={goOn}>Go on{leadsOn.value && ` to ${leadsOn.value} ${sections[leadsOn.value].title}`}</button></div></div>}
+      {!over && !failed && !review && <div class="controls" key={no}>
         {p.kind === 'choose' && <Choose p={p} no={no} />}
         {p.kind === 'roll' && <Roll p={p} no={no} />}
         {p.kind === 'amount' && <Amount p={p} no={no} />}
         {p.kind === 'hex' && (p.anywhere ? <Anywhere p={p} no={no} /> : <Travel p={p} no={no} from={state.hex} />)}
-        {p.kind === 'match' && <Combat p={p} no={no} />}
+        {p.kind === 'match' && (onField ? <BattleChoice p={p} no={no} /> : <Combat p={p} no={no} />)}
         {p.kind === 'manual' && <Manual p={p} no={no} />}
         {p.kind === 'over' && <End />}
       </div>}
-      {canTakeBack && !review && !rolling.value && <button class="quiet" onClick={takeBack}>Choose a different action</button>}
+      {canTakeBack && !onField && !review && !rolling.value && <button class="quiet" onClick={takeBack}>Choose a different action</button>}
     </section>
   );
 }
@@ -99,7 +104,19 @@ function Travel({ p, no, from }: { p: Of<'hex'>; no: number; from: string }) {
     })}{p.canStop && <button onClick={e => act(no, 'stop', e)}>Stop here for today</button>}</div></>;
 }
 
+/** All is lost: a skull comes up over the whole screen. */
+export function Doom() {
+  const r = now.value!.state.result!, box = useRef<HTMLDialogElement>(null);
+  useLayoutEffect(() => box.current!.showModal(), []);
+  return (
+    <dialog class="doom" ref={box} aria-labelledby="doom" onCancel={e => { e.preventDefault(); mourned.value = true; }}>
+      <img src="minis/skull.webp" alt="A skull" />
+      <div class="epitaph"><h2 id="doom">You have lost</h2><p>{r.reason}</p><NewGame /><button class="quiet" onClick={() => { mourned.value = true; }}>Look at the table</button></div>
+    </dialog>
+  );
+}
 function End() {
+  if (doomed.value) return null;
   const { state } = now.value!, r = state.result!;
   return <div class="end"><h2>{r.won ? 'You have won' : 'You have lost'}</h2><p>{r.reason}</p><p>Your quest ended in {calendar(state.day).toLowerCase()}, after {state.day} day{state.day === 1 ? '' : 's'}. The whole story is under Journey.</p><NewGame /></div>;
 }

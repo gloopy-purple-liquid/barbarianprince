@@ -78,6 +78,19 @@ describe('fight', () => {
     expect(c.s.party.map(x => x.id)).toEqual(['prince']);
     expect(c.s.party[0].gold).toBe(10);
   });
+  test('the state shows who is fighting, only while the fight lasts', () => {
+    const c = mkCtx([4]), foes = [foe(), foe()], seen: unknown[] = [];
+    run(c, fight(c, { section: 'e003', foes, start: 'weFirst' }), [() => { seen.push(c.s.fight?.ours.map(o => o.id), c.s.fight?.foes); return 'escape'; }]);
+    expect(seen).toEqual([['prince'], foes]);
+    expect(c.s.fight ?? null).toBeNull();
+  });
+  test('a day cut short in the middle of a fight leaves no fight behind', () => {
+    const c = mkCtx([4]), f = fight(c, { section: 'e003', foes: [foe()], start: 'weFirst' });
+    f.next();
+    expect(c.s.fight).toBeTruthy();
+    expect(() => f.throw(new Error('the day ends'))).toThrow('the day ends');
+    expect(c.s.fight).toBeNull();
+  });
   test('everyone faces someone, whichever side is larger', () => {
     const c = mkCtx([4]);
     c.s.party.push(mk({ id: 'f' }));

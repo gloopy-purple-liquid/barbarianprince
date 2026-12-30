@@ -79,8 +79,12 @@ export function* fight(ctx: Ctx, o: FightOptions): Flow<FightResult> {
     return won(ctx, o);
   }
   say(ctx, o.section, { weSurprise: 'You surprise them.', weFirst: 'You strike first.', theyFirst: 'They strike first.', theySurprise: 'They surprise you.' }[o.start]);
-  const gear = yield* prepare(ctx, o);
-  const result = yield* rounds(ctx, o, able, gear);
+  s.fight = { ours: s.party.filter(able), foes: o.foes };
+  let gear: Gear, result: FightResult;
+  try {
+    gear = yield* prepare(ctx, o);
+    result = yield* rounds(ctx, o, able, gear);
+  } finally { s.fight = null; } // also when the day ends in the middle of it
   yield* putAway(ctx, gear);
   return result === 'won' ? won(ctx, o) : result;
 }
@@ -109,6 +113,7 @@ function* rounds(ctx: Ctx, o: FightOptions, able: (c: Character) => boolean, gea
     if (!theirs.length) break;
     if (!ours.length || (!up.length && !theirs.some(isUp))) return 'routed'; // nobody is left standing
     if (o.over?.()) return 'over';
+    if (s.fight) s.fight.ours = [...new Set([...s.fight.ours, ...ours])]; // those who came in later
     const canEscape = !free && !o.noEscape && up.length > 0 && !s.today.stranded;
     const a = yield { kind: 'match', sectionId: 'r220', ours: [...ours], theirs, suggested: suggest(ours, theirs), canEscape };
     const fleeing = a === 'escape', targets = a as Record<string, string>;
@@ -136,6 +141,7 @@ function* rounds(ctx: Ctx, o: FightOptions, able: (c: Character) => boolean, gea
           for (let k = 0; k < killed; k++)
             if ((yield* roll(ctx, 1, 'Do they run? 6: yes', { section: 'r220' })).total === 6) {
               say(ctx, o.section, 'The rest run away.');
+              s.fight = null;
               if (!o.noLoot) yield* loot(ctx, o.foes.filter(isDead), o.section);
               return 'routed';
             }
@@ -152,6 +158,7 @@ function* rounds(ctx: Ctx, o: FightOptions, able: (c: Character) => boolean, gea
     if (!free && o.afterRound && (yield* o.afterRound(ctx, alive())) === 'theyFirst') weFirst = false;
   }
   if (o.foes.some(isDead)) say(ctx, o.section, 'You have won the fight.');
+  s.fight = null;
   if (!o.noLoot) yield* loot(ctx, o.foes, o.section);
   return 'won';
 }

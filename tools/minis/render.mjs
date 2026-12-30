@@ -14,13 +14,29 @@ const SHOTS = {
   dice: { model: 'dice', w: 112, h: 112, scale: 2.05, look: [0, .62, 0], yaw: 0, pitch: 1.02, rows: 6, columns: 16 },
   chest: { model: 'chest', w: 360, h: 320, scale: 1.75, look: [0, .38, 0], yaw: .1, pitch: .6 },
 };
+/** Everyone you can meet in a fight. They look to the left, at you; those who can also join you get a second picture, looking to the right. */
+const PEOPLE = ['guard', 'bandit', 'peasant', 'swordswoman', 'dwarf', 'elf', 'halfling', 'goblin', 'orc', 'troll', 'giant', 'monk', 'priest', 'wizard', 'witch', 'ghost', 'guardian', 'harpy', 'hawkman', 'reaver'];
+const FRIENDS = ['bandit', 'peasant', 'guardian', 'swordswoman', 'dwarf', 'elf', 'giant', 'monk', 'priest', 'wizard', 'witch', 'harpy'];
+const stage = { w: 400, h: 400, scale: 2.5, look: [-.05, 1.02, 0], pitch: .3 };
+PEOPLE.forEach((name, i) => {
+  SHOTS[name] = { ...stage, model: 'person', kind: i + 1, yaw: .5 };
+  if (FRIENDS.includes(name)) SHOTS[name + '-friend'] = { ...stage, model: 'person', kind: i + 1, yaw: -.6 };
+});
+const BEASTS = { wolf: 1, cat: 2, bear: 3, boar: 4, griffon: 5, crocodile: 6, lizard: 7, dragon: 8, spider: 9, eagle: 10 };
+for (const [name, kind] of Object.entries(BEASTS)) {
+  const view = { ...stage, scale: kind === 8 ? 3.4 : [5, 10].includes(kind) ? 3.1 : 2.7, look: [0, kind === 8 ? 1.15 : [5, 10].includes(kind) ? .85 : .6, 0], pitch: .38, model: 'beast', kind };
+  SHOTS[name] = { ...view, yaw: Math.PI - .75 };
+  if (['griffon', 'eagle'].includes(name)) SHOTS[name + '-friend'] = { ...view, yaw: .75 };
+}
+SHOTS.skull = { model: 'skull', w: 720, h: 720, scale: 2.2, look: [0, .82, 0], yaw: .28, pitch: .04 };
+SHOTS['prince-friend'] = { ...stage, model: 'prince', yaw: -.55 };
 const [only, big] = process.argv.slice(2);
 const browser = await chromium.launch({ args: ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist'] });
 const page = await browser.newPage();
 mkdirSync(new URL('../../public/minis/', here), { recursive: true });
 for (const [name, shot] of Object.entries(SHOTS)) {
-  if (only && only !== name) continue;
-  const started = Date.now(), code = glsl('common') + glsl(shot.model) + glsl('light');
+  if (only && !only.split(',').includes(name)) continue;
+  const started = Date.now(), code = glsl('common').replace('precision highp float;', `precision highp float;\n#define KIND ${shot.kind ?? 0}`) + [...(['prince', 'person', 'beast'].includes(shot.model) ? ['body'] : []), shot.model, 'light'].map(glsl).join('');
   const url = await page.evaluate(async ({ code, shot, more }) => {
     const over = 3, W = shot.w * more * over, H = shot.h * more * over, tile = 240;
     const c = Object.assign(document.createElement('canvas'), { width: tile, height: tile }), gl = c.getContext('webgl2', { premultipliedAlpha: false, preserveDrawingBuffer: true });

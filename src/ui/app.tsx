@@ -1,13 +1,14 @@
 import { render } from 'preact';
 import { useEffect, useState } from 'preact/hooks';
 import notice from '../../sources/NOTICE.md?raw';
+import { Battle } from './battle.tsx';
 import { Booklet } from './booklet.tsx';
 import { Help } from './help.tsx';
 import { Journey } from './log.tsx';
 import { MapView } from './map.tsx';
 import { PartySheet, Status } from './party.tsx';
-import { PromptPanel } from './prompt.tsx';
-import { atTitle, autoRoll, cannotSave, download, game, lastResult, newGame, now, path, reading, resume, setAutoRoll, setSound, sound, trouble } from './store.ts';
+import { Doom, PromptPanel } from './prompt.tsx';
+import { atTitle, autoRoll, battle, battleShut, cannotSave, doomed, download, game, lastResult, newGame, now, path, reading, resume, setAutoRoll, setSound, sound, trouble } from './store.ts';
 import './style.css';
 
 /** r202: a returning player may adjust wit & wiles by the last result. */
@@ -44,9 +45,11 @@ function Table() {
         <div class="page" role="tabpanel" tabIndex={0} aria-label={tab} key={tab + (reading.value ?? now.value!.promptNo) + (now.value!.review ? 'review' : '')}>
           {tab === 'Booklet' ? <Booklet /> : tab === 'Party' ? <PartySheet /> : tab === 'Journey' ? <Journey /> : <Help />}
         </div>
-        <PromptPanel />
+        {!battle.value || battleShut.value ? <PromptPanel /> : null}
       </div>
       <Status onParty={() => setTab('Party')} />
+      {battle.value && !battleShut.value && <Battle />}
+      {doomed.value && <Doom />}
     </main>
   );
 }

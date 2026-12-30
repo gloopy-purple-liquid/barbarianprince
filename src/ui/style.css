@@ -134,3 +134,36 @@ footer { font-size: .78rem; padding: .25em 1.1em; border-top: 1px solid var(--li
 @media (max-width: 960px) and (max-height: 500px) and (orientation: landscape) {
   .table-top { display: grid; grid-template: minmax(0, 1fr) auto / minmax(0, 2fr) minmax(0, 3fr); } .map { border-right: 1px solid var(--ink); } .page { min-height: 3rem; }
 }
+
+/* The fight, over everything else. */
+.battle-over { position: fixed; inset: 0; width: 100%; height: 100%; max-width: none; max-height: none; box-sizing: border-box; border: 0; margin: 0; color: inherit; background: #16121ab8; display: grid; place-items: center; padding: 1.2vh 1.2vw; } .battle-over::backdrop { background: none; }
+.battle { width: min(74rem, 100%); height: min(54rem, 100%); background: var(--page); border: 3px solid var(--ink); display: flex; flex-direction: column; overflow: hidden; animation: rise .35s ease-out; }
+@keyframes rise { from { transform: translateY(3vh) scale(.97); opacity: 0; } }
+.battle header { display: flex; justify-content: space-between; align-items: center; padding: .4em 1.1em; border-bottom: 3px solid var(--purple); } .battle header h2 { margin: 0; color: var(--purple); }
+.field { flex: 1 1 0; min-height: 12rem; position: relative; overflow: hidden; container-type: size; background: #4b5a33; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); gap: 1rem; padding: .8rem 1.2rem; }
+/* The map lies flat, as large as the hex you stand in. */
+.tabletop { position: absolute; inset: 0; z-index: 0; overflow: hidden; perspective: 900px; isolation: isolate; }
+.board { position: absolute; left: 50%; top: 50%; width: 0; height: 0; transform: rotateX(48deg); transform-origin: 0 0; } .board img { position: absolute; max-width: none; filter: saturate(.85) brightness(.92); }
+.rank { position: relative; z-index: 1; display: flex; flex-wrap: wrap; align-content: safe center; justify-content: center; gap: .2rem .1rem; overflow: auto; }
+.figure-at { all: unset; box-sizing: border-box; position: relative; width: max(var(--size) * .82, 4.8rem); display: flex; flex-direction: column; align-items: center; } button.figure-at { cursor: pointer; }
+.figure-at img { width: var(--size); height: var(--size); margin: 0 calc(var(--size) * -.1) calc(var(--size) * -.06); transform-origin: 48% 88%; user-select: none; }
+.figure-at .who { position: relative; min-width: 4.6rem; box-sizing: border-box; background: #fffffff0; border: 1px solid var(--ink); border-radius: 3px; padding: .15em .5em .25em; font-size: .8rem; line-height: 1.25; text-align: center; display: flex; flex-direction: column; align-items: center; gap: .1em; max-width: 100%; }
+.pips { display: flex; flex-wrap: wrap; justify-content: center; gap: 2px; } .pips i { width: .6em; height: .6em; border-radius: 50%; border: 1px solid var(--alarm); background: var(--alarm); } .pips i.lost { background: none; border-color: #8c8590; }
+button.figure-at:hover img { filter: brightness(1.12) drop-shadow(0 0 6px #fff); } button.figure-at:focus-visible .who { outline: 3px solid var(--purple); outline-offset: 2px; }
+.at-risk .who { background: var(--alarm); color: #fff; border-color: #fff; } .at-risk .pips i { border-color: #fff; background: #fff; } .at-risk .pips i.lost { background: none; } .at-risk img { filter: drop-shadow(0 0 5px #ff5b4d) drop-shadow(0 0 2px #ff5b4d); }
+.up-next .who { background: var(--purple); color: #fff; border-color: #fff; } .up-next .pips i { border-color: #fff; background: #fff; } .up-next .pips i.lost { background: none; } .up-next img { filter: drop-shadow(0 0 5px #c79bf2) drop-shadow(0 0 2px #c79bf2); }
+.fallen img { transform: rotate(78deg) scale(.8); filter: grayscale(.6) brightness(.75); } .theirs.fallen img { transform: rotate(-78deg) scale(.8); } .down img { transform: rotate(24deg); } .fallen .who { opacity: .75; }
+.blow { position: absolute; top: 22%; z-index: 1; font: 900 2rem/1 'Arial Black', Impact, sans-serif; color: #fff; -webkit-text-stroke: 6px var(--alarm); paint-order: stroke; animation: blow .6s ease-out; } .blow.miss { font-size: 1.2rem; -webkit-text-stroke-color: #55505a; }
+@keyframes blow { from { transform: translateY(1.4rem) scale(.4); opacity: 0; } 60% { transform: translateY(-.3rem) scale(1.15); opacity: 1; } }
+.ours .strikes { animation: lunge .4s ease-in-out; } .theirs .strikes { animation: lunge-back .4s ease-in-out; } .struck { animation: shake .4s .15s ease-in-out; }
+@keyframes lunge { 45% { transform: translateX(2.4rem) rotate(8deg); } } @keyframes lunge-back { 45% { transform: translateX(-2.4rem) rotate(-8deg); } } @keyframes shake { 25%, 75% { translate: -.4rem 0; } 50% { translate: .4rem 0; } }
+.battle .prompt { flex: 0 0 auto; max-height: 44%; min-height: 11rem; } .battle .buttons .main { min-width: 7rem; }
+@media (prefers-reduced-motion: reduce) { .battle, .figure-at img, .blow { animation: none; } }
+@media (max-width: 760px), (max-height: 520px) { .battle-over { padding: 0; } .field { padding: .3rem; gap: .2rem; min-height: 7rem; } .figure-at .who { font-size: .64rem; padding-inline: .2em; } .battle .prompt { min-height: 8rem; } }
+
+/* The end of a prince. */
+.doom { position: fixed; inset: 0; width: 100%; height: 100%; max-width: none; max-height: none; box-sizing: border-box; border: 0; margin: 0; padding: 2vh 1rem; overflow: auto; color: #efe6d2; background: radial-gradient(circle at 50% 38%, #3a0d0dee, #0b0608f7 65%); display: flex; flex-direction: column; align-items: center; justify-content: safe center; text-align: center; animation: dusk 1.2s ease-out; }
+.doom::backdrop { background: none; } .doom > img { flex: 0 1 auto; min-height: 9rem; height: 62vh; max-width: 100%; object-fit: contain; filter: drop-shadow(0 0 3rem #000); animation: loom 1.8s cubic-bezier(.2, .8, .3, 1); }
+.epitaph { max-width: 34rem; margin-top: -5vh; position: relative; animation: dusk 1s .9s ease-out backwards; } .epitaph h2 { font-size: 2.4rem; margin: 0; color: #fff; } .epitaph .new-game { display: flex; flex-direction: column; align-items: center; gap: .5rem; margin-top: .8rem; } .epitaph button.quiet { color: inherit; background: none; margin-top: .8rem; }
+@keyframes dusk { from { opacity: 0; } } @keyframes loom { from { transform: translateY(45vh) scale(.25); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .doom, .doom > img, .epitaph { animation: none; } }
