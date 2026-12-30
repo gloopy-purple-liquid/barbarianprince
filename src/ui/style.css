@@ -24,6 +24,7 @@ input[type=number] { width: 6em; }
 .check { display: flex; align-items: center; gap: .4em; }
 
 .title { max-width: 34rem; margin: auto; padding: 2rem; }
+.title .first { margin-top: 1.5em; } .title .first summary { cursor: pointer; color: var(--purple); } .title .first article { margin-top: 1em; } .help li { margin-bottom: .35em; }
 .new-game { display: flex; flex-direction: column; align-items: flex-start; gap: .6em; }
 .trouble { margin: 0; padding: .8em 1.2em; border-bottom: 3px solid var(--alarm); }
 .table-top { flex: 1; min-height: 0; display: grid; grid-template: minmax(0, 1fr) auto / minmax(0, 1fr) minmax(24rem, 32rem); }
@@ -45,6 +46,11 @@ input[type=number] { width: 6em; }
 .mark { pointer-events: none; } .mark circle { fill: #fff; stroke: var(--purple); stroke-width: 5; } .mark path { fill: none; stroke: var(--purple); stroke-width: 6; stroke-linecap: round; stroke-linejoin: round; }
 .mark polygon { fill: none; stroke: var(--purple); stroke-width: 6; stroke-dasharray: 14 9; }
 .mark text { font: bold 24px Charter, Cambria, serif; text-anchor: middle; fill: var(--purple); stroke: #fff; stroke-width: 7; paint-order: stroke; stroke-linejoin: round; }
+.wagon { pointer-events: none; } .wagon path, .wagon circle { stroke: var(--ink); stroke-width: 3; stroke-linejoin: round; } .wagon .cover { fill: #fff; } .wagon .box { fill: var(--purple); } .wagon circle { fill: #fff; }
+.wheel { animation: tumble-wheel .7s linear infinite; } @keyframes tumble-wheel { to { transform: rotate(-360deg); } }
+.outlook { font-size: .88rem; line-height: 1.4; } .outlook p { margin: .5em 0 0; display: none; } .outlook .on { display: block; }
+/* Without a mouse there is nothing to point with, so every choice is explained at once. */
+@media (hover: none) { .outlook p { display: block; } }
 button.hand { margin-top: .4em; padding-left: 0; font-size: .82rem; color: #555; }
 
 .side { min-height: 0; display: flex; flex-direction: column; }
@@ -82,6 +88,7 @@ td.hit, mark { background: var(--purple); color: #fff; } td.hit .ref { color: #f
 article .notes summary { font-size: .85rem; color: #555; cursor: pointer; }
 aside { border-left: 4px solid var(--purple); padding-left: .8em; margin: .8em 0; font-size: .9rem; }
 .people { color: var(--purple); }
+.actions { margin: 0 0 1em; padding-left: 1.2em; } .actions li { margin: .2em 0; }
 .log { list-style: none; margin: 0; padding: 0; font-size: .9rem; } .log li { margin: .25em 0; }
 
 .prompt { flex: 0 1 auto; max-height: 62%; overflow: auto; border-top: 3px solid var(--purple); padding: .7em 1.1em 1em; }
@@ -91,6 +98,7 @@ aside { border-left: 4px solid var(--purple); padding-left: .8em; margin: .8em 0
 .buttons { display: flex; flex-wrap: wrap; gap: .45em; align-items: flex-start; }
 .way { display: grid; grid-template-columns: 1fr 1fr; } .way .picked { background: var(--pale); box-shadow: inset 0 0 0 1px var(--ink); }
 .evening { background: var(--pale); padding: .5em .8em; margin-bottom: .7em; font-size: .9rem; }
+.evening .risk { margin: .3em 0 0; } .evening .risk.now { border-left: 4px solid var(--alarm); padding-left: .6em; } .risk strong { color: var(--alarm); }
 .evening dl { display: flex; flex-wrap: wrap; gap: .1em 1.2em; margin: .2em 0; } .evening dl div { display: flex; gap: .4em; } dt { font-weight: bold; } dd { margin: 0; }
 .combat table { margin-bottom: .7em; } .combat small { display: block; }
 .manual details { margin: .5em 0; } .manual summary { cursor: pointer; color: var(--purple); }
@@ -100,10 +108,19 @@ aside { border-left: 4px solid var(--purple); padding-left: .8em; margin: .8em 0
 .trouble[role=alert] { color: var(--ink); }
 
 .status { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: .1em 1.5em; margin: 0; padding: .45em 1.1em; border-top: 1px solid var(--ink); font-size: .92rem; }
+.status button { all: unset; cursor: pointer; text-decoration: underline; text-underline-offset: 2px; } .status button:focus-visible { outline: 2px solid var(--purple); }
 .status div { display: flex; gap: .4em; } .status .warn { color: var(--alarm); }
 footer { font-size: .78rem; padding: .25em 1.1em; border-top: 1px solid var(--line); } footer pre { white-space: pre-wrap; max-height: 40vh; overflow: auto; font: inherit; }
 
+/* On a small screen the map, the page and the choices stay in view together, and only the page scrolls. */
 @media (max-width: 820px) {
-  #app { height: auto; } .table-top { display: block; } .map { height: 46vh; border-right: 0; border-bottom: 1px solid var(--ink); }
-  .page, .prompt { max-height: none; }
+  #app { height: 100dvh; } .table-top { display: flex; flex-direction: column; } .map { flex: 0 0 30dvh; border-right: 0; border-bottom: 1px solid var(--ink); }
+  .side { flex: 1; } .tabs { padding: .1em .8em 0; gap: 0 .6em; font-size: .8rem; flex-wrap: nowrap; white-space: nowrap; } .tabs button { padding-left: 0; padding-right: 0; } .page { padding: .6em .9em; min-height: 5rem; } .prompt { max-height: 56%; padding: .5em .9em .7em; }
+  .happened { max-height: 5rem; } .map-key { max-width: calc(100% - 1.2em); top: 3rem; max-height: calc(100% - 3.4rem); grid-template-columns: repeat(3, 5.6rem); }
+  .status { flex-wrap: nowrap; overflow-x: auto; white-space: nowrap; padding: .35em .9em; }
+  footer.playing summary { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+}
+/* A phone on its side: map left, everything else right. */
+@media (max-width: 960px) and (max-height: 500px) and (orientation: landscape) {
+  .table-top { display: grid; grid-template: minmax(0, 1fr) auto / minmax(0, 2fr) minmax(0, 3fr); } .map { border-right: 1px solid var(--ink); } .page { min-height: 3rem; }
 }

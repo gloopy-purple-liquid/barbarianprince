@@ -152,3 +152,69 @@ test('going on from a conversation says where it leads, and goes straight there'
   await expect(page.locator('article h2')).toContainText('r340');
   await expect(page.locator('.ask')).toContainText('in need of money');
 });
+
+test('meeting someone, pointing at a choice marks its column and says what it can lead to', async ({ page }) => {
+  const { save } = find(p => p.kind === 'choose' && p.sectionId === 'e002' && p.options.some(o => o.odds), ['travel']);
+  await open(page, save);
+  const fight = page.getByRole('button', { name: 'Fight', exact: true }), says = page.locator('.outlook p:visible');
+  await expect(says).toHaveText(/^Negotiate, on one die: 3 in 6 you try to talk your way past, or else fight, 2 in 6 you pay 15 or 25 gold/);
+  await fight.hover();
+  await expect(page.locator('th.aim')).toHaveText('fight');
+  await expect(page.locator('th.aim')).toBeInViewport();
+  await expect(says).toHaveText(/^Fight, on one die: 1 in 6 you surprise them/);
+  await page.getByRole('button', { name: 'Evade', exact: true }).focus();
+  await expect(page.locator('th.aim')).toHaveText('*evade');
+  await fight.click();
+  await expect(page.getByRole('button', { name: /^Roll one die/ })).toBeVisible();
+});
+
+test('the mounts below the map lead to what a mount does, and from there to the rules', async ({ page }) => {
+  const { save } = find((p, s) => p.kind === 'choose' && p.sectionId === 'r203' && s.spareMounts.length + s.party.filter(c => c.mount).length > 0, ['travel', 'fight', 'yes', 'eat']);
+  await open(page, save);
+  await page.getByLabel('Status').getByRole('button', { name: 'Mounts' }).click();
+  await expect(page.getByRole('tabpanel')).toContainText('when everyone rides, you may travel two hexes a day');
+  await page.getByRole('tabpanel').getByRole('button', { name: 'r206' }).click();
+  await expect(page.locator('article h2')).toContainText('Transport');
+});
+
+for (const auto of ['off', 'on']) test(`the first time you get lost, the rules about it come up (routine checks ${auto})`, async ({ page }) => {
+  const { save } = find((p, s) => s.log.some(l => /^You (are lost|find no way over the river)/.test(l.text)), ['travel']);
+  // Back to the choice of a hex, before the dice that got you lost.
+  const at = (n: number) => Game.load({ ...save, answers: save.answers.slice(0, n) }, playGame);
+  let n = save.answers.length;
+  while (at(n).prompt.kind !== 'hex') n--;
+  const hex = (save.answers[n] as string);
+  await open(page, { ...save, answers: save.answers.slice(0, n) });
+  if (auto === 'on') await page.getByLabel('Roll routine checks').check();
+  await page.waitForTimeout(350);
+  await page.locator(`[data-testid=destination][data-hex="${hex}"]`).click();
+  const title = page.locator('article h2'), panel = page.locator('[data-prompt]');
+  await page.waitForTimeout(350);
+  for (let i = 0; i < 6 && !(await title.innerText()).includes('r205'); i++) {
+    await panel.getByRole('button', { name: /^(Roll|Go on)/ }).click();
+    await page.waitForTimeout(350);
+  }
+  await expect(title).toContainText('r205 Lost');
+  await expect(panel).toContainText('You are lost. You go no further today');
+  await page.waitForTimeout(350);
+  await page.getByRole('button', { name: 'Go on' }).click();
+  await expect(title).not.toContainText('r205');
+});
+
+test('an event that asks nothing still gets its page', async ({ page }) => {
+  const { save } = find((p, s) => ['e087', 'e078', 'e079'].some(e => s.log.slice(-6).some(l => l.section === e && !l.roll)) && p.sectionId === 'r215', ['travel']);
+  const at = (n: number) => Game.load({ ...save, answers: save.answers.slice(0, n) }, playGame), n = save.answers.length;
+  const event = at(n).state.log.findLast(l => ['e087', 'e078', 'e079'].includes(l.section))!;
+  let k = n;
+  while (at(k).state.log.some(l => l.section === event.section)) k--;
+  await open(page, { ...save, answers: save.answers.slice(0, k) });
+  const title = page.locator('article h2');
+  for (let i = 0; i < 4 && !(await title.innerText()).includes(event.section); i++) {
+    await page.locator('[data-prompt]').getByRole('button', { name: /^(Roll|Go on)/ }).click();
+    await page.waitForTimeout(350);
+  }
+  await expect(title).toContainText(event.section);
+  await expect(page.locator('.ask')).toContainText(event.text);
+  await page.getByRole('button', { name: 'Go on' }).click();
+  await expect(title).toContainText('r215');
+});

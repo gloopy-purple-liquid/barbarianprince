@@ -113,9 +113,9 @@ function* feedPeople(ctx: Ctx): Flow {
   } else if (town && s.food > 0 && price(s, short) <= gold) options.push({ id: 'mix', label: `Eat your ${s.food} food and buy the rest (${price(s, short)} gold)` });
   const fed = options.some(o => !o.disabled);
   const extra = !fed && town ? affordable(s, short) : 0;
-  if (!fed && s.food + extra > 0) options.push({ id: 'share', label: `Share out what you have (${[s.food ? `${s.food} food` : '', extra ? `${price(s, extra)} gold of meals` : ''].filter(Boolean).join(' and ')}): nobody weakens, but ${desertText(s)}` });
+  if (!fed && s.food + extra > 0) options.push({ id: 'share', label: `Share out what you have (${[s.food ? `${s.food} food` : '', extra ? `${price(s, extra)} gold of meals` : ''].filter(Boolean).join(' and ')}): nobody weakens${followers(s).length ? `, but ${desertText(s)}` : ''}` });
   if (!options.some(o => !o.disabled)) return yield* starve('r216');
-  options.push({ id: 'none', label: `Nobody eats: all weaken, and ${desertText(s)}` });
+  options.push({ id: 'none', label: followers(s).length ? `Nobody eats: all weaken, and ${desertText(s)}` : 'Go hungry: you weaken' });
   const a = yield* choose(ctx, 'r215', `The evening meal takes ${need} food.`, options);
   if (a === 'none') return yield* starve('r216');
   if (a === 'buy') buy(ctx, need, 'for a meal');
