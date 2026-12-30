@@ -204,6 +204,8 @@ export interface GameState {
   hexMemory: Record<HexId, HexMemory>;
   effects: Effect[];
   today: Today;
+  /** The fight going on now: everyone who took part, the fallen too. For showing it. */
+  fight?: { ours: Character[]; foes: Character[] } | null;
   trail: string[]; // sections that led to the current prompt
   log: LogEntry[];
   cameFrom: HexId | null;

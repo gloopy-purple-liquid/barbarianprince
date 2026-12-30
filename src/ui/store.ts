@@ -9,7 +9,7 @@ import { spot, tablePage, type Spot } from './lookup.ts';
 
 const SAVE = 'bp.save', LAST = 'bp.lastResult', AUTO = 'bp.autoRoll', KEY = 'bp.mapKey', SOUND = 'bp.sound';
 /** Earlier versions that play exactly like this one: only the page or the words beside a choice have changed. */
-const SAME_RULES: string[] = [];
+const SAME_RULES: string[] = ['02a8633058ef'];
 const read = (key: string) => { try { return localStorage.getItem(key); } catch { return null; } };
 /** Shown when the browser refuses to store anything. */
 export const cannotSave = signal(false);
@@ -85,13 +85,29 @@ export const leadsOn = computed(() => {
 
 function parse<T>(text: string | null): T | null { try { return text ? JSON.parse(text) as T : null; } catch { return null; } }
 
+/** A fight that has just ended stays on the table until the player goes on. */
+const fought = signal<GameState['fight']>(null);
+/** The player put the fight aside to read. */
+export const battleShut = signal(false);
+export const battle = computed(() => {
+  const n = now.value, f = fought.value ?? (n?.state.result ? null : n?.state.fight);
+  return n && !n.failed && f ? { ...f, done: !!fought.value } : null;
+});
+
+/** The player has seen the skull, and wants to look at the table again. */
+export const mourned = signal(false);
+export const doomed = computed(() => { const n = now.value; return !!n && !n.failed && !battle.value && !mourned.value && n.state.result?.won === false; });
+
 function settled(g: Game, from: number) {
+  mourned.value = false;
   note(g);
   // Bookkeeping rolls need no decision, so they can run by themselves.
   while (autoRoll.value && g.prompt.kind === 'roll' && g.prompt.bookkeeping) { g.answer(g.promptNo, null); note(g); }
   happened.value = g.state.log.slice(from);
   path.value = [];
   target.value = null;
+  fought.value = null;
+  if (!g.state.fight) battleShut.value = false;
   review.value = null;
   toShow = [];
   thrown.value = null;
@@ -171,7 +187,7 @@ export function act(promptNo: number, a: Answer, event?: Event) {
   const g = game.value;
   if (!g || promptNo !== g.promptNo) return;
   if (tooSoon(event)) return;
-  const seen = visited, from = g.state.log.length, p = g.prompt, before = structuredClone({ hex: g.state.hex, hexMemory: g.state.hexMemory });
+  const fight = g.state.fight, seen = visited, from = g.state.log.length, p = g.prompt, before = structuredClone({ hex: g.state.hex, hexMemory: g.state.hexMemory });
   try {
     g.answer(promptNo, a);
     settled(g, from);
@@ -191,6 +207,7 @@ export function act(promptNo: number, a: Answer, event?: Event) {
       if (/^e\d{3}$/.test(id) && !visited.includes(id) && !g.state.log.slice(from).some(l => l.section === id)) toShow.unshift({ section: id, spot: null, note: 'This changes nothing for you here.' });
     }
     if (!review.value) review.value = toShow.shift() ?? null;
+    if (fight && !battleShut.value && (g.state.fight !== fight || g.state.result)) fought.value = fight;
   } catch (e) { failed(e); }
 }
 
@@ -207,11 +224,12 @@ export function throwDice(promptNo: number, event: Event) {
 
 const turnPage = () => { review.value = toShow.shift() ?? null; thrown.value = null; };
 export function goOn(event: Event) { if (!tooSoon(event)) turnPage(); }
+export function leaveField(event: Event) { if (tooSoon(event)) return; fought.value = null; if (!review.value) thrown.value = null; }
 /** The roll sends you to another section, and there is nothing more to read here: after a look at the result, the page turns by itself. */
 export const turning = computed(() => (leadsOn.value && !now.value!.review!.note ? leadsOn.value : null));
 effect(() => {
   // It waits while the player is reading something else.
-  if (!turning.value || reading.value || atTitle.value) return;
+  if (!turning.value || reading.value || atTitle.value || fought.value) return;
   const t = setTimeout(turnPage, 1600);
   return () => clearTimeout(t);
 });

@@ -28,20 +28,67 @@ async function open(page: Page, save: Save) {
   await page.reload();
 }
 
-test('a fight shows both sides, takes a matching, and spells out each strike', async ({ page }) => {
-  const { save, state, prompt } = find((p, s) => p.kind === 'match' && p.theirs.length > 1 && p.canEscape && s.party[0].wounds < 5, ['travel', 'fight', 'prince']);
+const twoFoes = () => find((p, s) => p.kind === 'match' && p.theirs.length === 2 && p.canEscape && p.ours.length === 1 && s.party[0].wounds < 5, ['travel', 'fight', 'prince']);
+
+test('a fight is fought with figures: click one to choose the target, then Fight', async ({ page }) => {
+  const { save, prompt, state } = twoFoes();
   await open(page, save);
-  const foes = (prompt as Extract<Prompt, { kind: 'match' }>).theirs;
-  await expect(page.getByRole('table', { name: 'Your enemies' }).locator('tbody tr')).toHaveCount(foes.length);
-  await expect(page.getByRole('table', { name: 'Your side' })).toContainText(`${state.party[0].wounds} of 9`);
-  await page.getByLabel('Cal Arath strikes at').selectOption(foes[1].id);
-  await page.getByRole('button', { name: 'Fight this round' }).click();
-  await page.getByRole('button', { name: /^Roll two dice/ }).click();
-  await expect(page.getByTestId('happened')).toContainText(/\d \+ \d.*= -?\d+/);
-  await expect(page.getByTestId('happened')).toContainText(/a miss|wounds?\./);
+  const fight = page.getByRole('dialog', { name: 'The fight' }), foes = (prompt as Extract<Prompt, { kind: 'match' }>).theirs;
+  await expect(fight.getByTestId('their-side').locator('img')).toHaveCount(state.fight!.foes.length);
+  await expect(fight.getByTestId('our-side')).toContainText('Cal Arath');
+  expect(await fight.locator('img').evaluateAll(all => all.every(i => (i as HTMLImageElement).complete && (i as HTMLImageElement).naturalWidth > 0))).toBe(true);
+  for (const f of [foes[1], foes[0], foes[1]]) {
+    await fight.getByRole('button', { name: `Strike at ${f.name}`, exact: false }).click();
+    await expect(fight.locator('[aria-pressed=true]')).toHaveCount(1);
+    await expect(fight).toContainText(`You will strike at ${f.name}`);
+  }
+  await fight.getByRole('button', { name: 'Fight', exact: true }).click();
+  await expect(fight).toContainText(`strikes at ${foes[1].name}`);
+  await fight.getByRole('button', { name: /^Roll two dice/ }).click();
+  await expect(fight.getByTestId('happened')).toContainText(/\d \+ \d.*= -?\d+/);
+  await expect(fight.getByTestId('happened')).toContainText(/a miss|wounds?\./);
+  await expect(fight.locator('.blow')).toContainText(/Miss|−\d/);
   const mid = await page.locator('.controls').innerText();
   await page.reload();
   expect(await page.locator('.controls').innerText()).toBe(mid);
+});
+
+test('the fight can be put aside to read the booklet, and taken up again', async ({ page }) => {
+  await open(page, twoFoes().save);
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await expect(page.getByRole('table', { name: 'Your enemies' })).toBeVisible();
+  await page.getByRole('button', { name: 'Back to the fight' }).click();
+  await expect(page.getByRole('dialog', { name: 'The fight' })).toBeVisible();
+  await page.getByRole('button', { name: 'Show the booklet' }).click();
+  await expect(page.getByRole('button', { name: 'Fight this round' })).toBeVisible();
+});
+
+test('Flee rolls for it, and the last roll stays on the table until you go on', async ({ page }) => {
+  await open(page, twoFoes().save);
+  const fight = page.getByRole('dialog', { name: 'The fight' });
+  for (let i = 0; i < 60; i++) {
+    const over = fight.getByRole('heading', { name: 'The fight is over' }), next = fight.locator('.controls button:enabled');
+    if (await over.count()) break;
+    const flee = fight.getByRole('button', { name: /^Flee/ });
+    await (await flee.isEnabled({ timeout: 100 }).catch(() => false) ? flee : next.first()).click();
+    await page.waitForTimeout(350);
+    await expect(fight.locator('.controls button').first()).toBeVisible({ timeout: 6000 });
+  }
+  await expect(fight.getByRole('heading', { name: 'The fight is over' })).toBeVisible();
+  await fight.getByRole('button', { name: 'Go on' }).click();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await expect(page.locator('[data-prompt]')).toBeVisible();
+});
+
+for (const size of [{ width: 1440, height: 900 }, { width: 390, height: 800 }]) test(`every figure in a crowd can be reached at ${size.width} wide`, async ({ page }) => {
+  await page.setViewportSize(size);
+  const { save, state } = find((p, s) => p.kind === 'match' && s.fight!.foes.length >= 6, ['travel', 'fight', 'prince']);
+  await open(page, save);
+  const field = (await page.locator('.field').boundingBox())!, all = page.getByTestId('their-side').locator('[data-id]');
+  await expect(all).toHaveCount(state.fight!.foes.length);
+  for (const f of await all.all()) { await f.scrollIntoViewIfNeeded(); const b = (await f.boundingBox())!; expect(b.x).toBeGreaterThanOrEqual(field.x); expect(b.x + b.width).toBeLessThanOrEqual(field.x + field.width + 1); }
+  await expect(page.getByRole('button', { name: 'Fight', exact: true })).toBeInViewport();
 });
 
 test('the evening shows its costs and risks before you choose', async ({ page }) => {
@@ -65,6 +112,8 @@ test('the by-hand panel changes the game, refuses nonsense, and says so in the j
   await page.getByLabel('Name').first().fill('Runa');
   await page.getByText('A fight', { exact: true }).click();
   await page.getByRole('button', { name: 'Record the above and fight' }).click();
+  await expect(page.getByTestId('our-side')).toContainText('Runa');
+  await page.keyboard.press('Escape');
   await expect(page.getByRole('table', { name: 'Your side' })).toContainText('Runa');
   await expect(page.getByLabel('Status')).toContainText(`Gold${state.party[0].gold + 25}`);
   await page.getByRole('tab', { name: 'Journey' }).click();
@@ -72,13 +121,41 @@ test('the by-hand panel changes the game, refuses nonsense, and says so in the j
 });
 
 test('the end tells why, how long, and offers another game', async ({ page }) => {
-  const { save, state } = find(p => p.kind === 'over', ['travel', 'fight', 'attack']);
+  const { save, state } = find((p, s) => p.kind === 'over' && !s.result!.won, ['travel', 'fight', 'attack']);
   await open(page, save);
+  const doom = page.getByRole('dialog', { name: 'You have lost' });
+  await expect(doom.getByRole('img', { name: 'A skull' })).toBeVisible();
+  await expect(doom).toContainText(state.result!.reason);
+  await expect(doom.getByRole('button', { name: 'New game' })).toBeVisible();
+  await doom.getByRole('button', { name: 'Look at the table' }).click();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
   await expect(page.getByRole('heading', { name: state.result!.won ? 'You have won' : 'You have lost' })).toBeVisible();
   await expect(page.locator('.end')).toContainText(state.result!.reason);
   await expect(page.locator('.end')).toContainText(`after ${state.day} day`);
   await page.locator('.end').getByRole('button', { name: 'New game' }).click();
   await expect(page.getByRole('button', { name: 'Go on' })).toBeVisible();
+});
+
+test('the last blow is seen before the skull, and a new game sends it away', async ({ page }) => {
+  const seen = { save: null as Save | null };
+  for (let seed = 1; seed < 3000 && !seen.save; seed++) { // the point just before the roll that kills him in a fight
+    const g = Game.start(seed, {}, playGame);
+    for (let n = 0; n < 150 && g.prompt.kind !== 'over'; n++) {
+      const p = g.prompt, before = g.save(), fighting = !!g.state.fight && p.kind === 'roll';
+      g.answer(g.promptNo, p.kind === 'choose' ? (['travel', 'fight'].find(id => p.options.some(o => o.id === id && !o.disabled)) ?? p.options.find(o => !o.disabled)!.id)
+        : p.kind === 'hex' ? p.hexes[n % p.hexes.length].id : p.kind === 'amount' ? p.min : p.kind === 'match' ? p.suggested : p.kind === 'manual' ? {} : null);
+      if (fighting && g.state.result) seen.save = before;
+    }
+  }
+  await open(page, seen.save!);
+  await page.getByRole('button', { name: /^Roll/ }).click();
+  await expect(page.getByRole('heading', { name: 'The fight is over' })).toBeVisible({ timeout: 6000 });
+  await expect(page.getByRole('img', { name: 'A skull' })).toHaveCount(0);
+  await page.waitForTimeout(350);
+  await page.getByRole('button', { name: 'Go on' }).click();
+  await expect(page.getByRole('img', { name: 'A skull' })).toBeVisible();
+  await page.getByRole('button', { name: 'New game' }).click();
+  await expect(page.getByRole('img', { name: 'A skull' })).toHaveCount(0);
 });
 
 test('a double click on OK answers only one number prompt', async ({ page }) => {
