@@ -31,6 +31,8 @@ export interface Character {
   starvedDays: number;
   terms: Terms;
   guide: boolean;
+  /** Guides only when leaving this hex or one next to it (r212). */
+  guideNear?: HexId;
   caughtCold?: boolean;
   love?: boolean; // r228
 }
@@ -44,6 +46,8 @@ export interface HexMemory {
   noAudience?: boolean;
   noHire?: boolean;
   offeringBonus?: number;
+  /** No longer a working temple (r212). */
+  abandoned?: boolean;
 }
 
 export interface Effect { type: string; untilDay: number; data?: unknown }
@@ -81,7 +85,7 @@ export interface GameState {
   party: Character[]; // party[0] is the prince
   spareMounts: Mount[];
   food: number;
-  possessions: string[]; // section ids, e.g. "e180"
+  possessions: string[]; // section ids, e.g. "e180", or a key of ITEMS
   hexMemory: Record<HexId, HexMemory>;
   effects: Effect[];
   today: Today;

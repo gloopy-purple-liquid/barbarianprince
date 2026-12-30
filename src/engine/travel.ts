@@ -1,4 +1,4 @@
-import { dirBetween, hexInfo, isSettlement, neighbor, neighbors, riverBetween, roadBetween } from './board.ts';
+import { dirBetween, distance, hexInfo, isSettlement, neighbor, neighbors, riverBetween, roadBetween } from './board.ts';
 import { runSection } from './events/index.ts';
 import { roll, say, turnTo, type Ctx } from './flow.ts';
 import { followers, partySpeed, removeFromParty, settleLoads } from './party.ts';
@@ -27,7 +27,7 @@ function farBank(from: HexId, to: HexId): HexId[] {
   return bank;
 }
 
-const guide = (s: GameState) => followers(s).find(c => c.guide);
+const guide = (s: GameState) => followers(s).find(c => c.guide && (!c.guideNear || distance(c.guideNear, s.hex) <= 1));
 
 function* lostRoll(ctx: Ctx, line: Line): Flow<boolean> {
   const { s } = ctx, limit = tables.travel[line].lost;

@@ -3,6 +3,7 @@ import { seededRng } from './rng.ts';
 import { newState } from './state.ts';
 import type { Answer, Flow, GameState, ManualEdit, Prompt } from './types.ts';
 import { allHexes } from './board.ts';
+import { tables } from './tables.ts';
 
 declare const __ENGINE_VERSION__: string;
 export const ENGINE_VERSION = typeof __ENGINE_VERSION__ === 'undefined' ? 'dev' : __ENGINE_VERSION__;
@@ -128,7 +129,7 @@ function invalidEdit(a: Answer, s: Readonly<GameState>): string | null {
   if (e.possessionsRemove?.some(id => !s.possessions.includes(id))) return 'you do not have that possession';
   if (e.add?.some(c => !c.name || !whole(c.skill, 0, 12) || !whole(c.endurance, 1, 20) || !(c.wage === undefined || whole(c.wage, 0, 20)))) return 'a new follower needs a name, combat skill and endurance';
   const f = e.fight;
-  if (f && (!f.name || !whole(f.count, 1, 30) || !whole(f.skill, 0, 12) || !whole(f.endurance, 1, 20) || !whole(f.wealth, 0, 110)
+  if (f && (!f.name || !whole(f.count, 1, 30) || !whole(f.skill, 0, 12) || !whole(f.endurance, 1, 20) || !(String(f.wealth) in tables.treasure)
     || !['weSurprise', 'weFirst', 'theyFirst', 'theySurprise'].includes(f.start))) return 'the fight needs a name, 1 to 30 enemies, combat skill and endurance';
   return null;
 }

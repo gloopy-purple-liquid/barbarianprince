@@ -1,5 +1,5 @@
 import { roll, say, type Ctx } from './flow.ts';
-import { gainGold } from './party.ts';
+import { gainGold, newHorse } from './party.ts';
 import { tables } from './tables.ts';
 import type { Character, Flow } from './types.ts';
 import { sections } from './sections.ts';
@@ -18,6 +18,11 @@ export function* rollWealth(ctx: Ctx, code: number, section: string, whose = 'Tr
 export function* rollItem(ctx: Ctx, letter: string, section: string): Flow {
   const { total } = yield* roll(ctx, 1, `Special possession, line ${letter}`, { section: 'r226' });
   const item = tables.treasure[letter][total - 1];
+  if (item === 'e188') {
+    ctx.s.spareMounts.push(newHorse(ctx.s, 'pegasus'));
+    say(ctx, section, 'You find a pegasus, a winged horse (e188).');
+    return;
+  }
   ctx.s.possessions.push(item);
   say(ctx, section, `You find a special possession: ${sections[item].title} (${item}).`);
 }

@@ -1,7 +1,7 @@
 import { fight } from './combat.ts';
 import { finish, say, turnTo, type Ctx } from './flow.ts';
 import { find, join, newHorse, newId, prince, removeFromParty, wound } from './party.ts';
-import { sections } from './sections.ts';
+import { itemName, sections } from './sections.ts';
 import { escape, moveTo } from './travel.ts';
 import type { Character, Flow, ManualEdit, Outcome } from './types.ts';
 
@@ -32,8 +32,8 @@ function* apply(ctx: Ctx, id: string, e: ManualEdit): Flow {
   if (e.gold) { prince(s).gold += e.gold; note(`${signed(e.gold)} gold.`); }
   if (e.food) { s.food += e.food; note(`${signed(e.food)} food.`); }
   if (e.addMounts) { for (let i = 0; i < e.addMounts; i++) s.spareMounts.push(newHorse(s)); note(`${e.addMounts} new mount${e.addMounts > 1 ? 's' : ''}.`); }
-  for (const p of e.possessionsAdd ?? []) { s.possessions.push(p); note(`gained ${sections[p]?.title ?? p}.`); }
-  for (const p of e.possessionsRemove ?? []) { s.possessions.splice(s.possessions.indexOf(p), 1); note(`lost ${sections[p]?.title ?? p}.`); }
+  for (const p of e.possessionsAdd ?? []) { s.possessions.push(p); note(`gained ${itemName(p)}.`); }
+  for (const p of e.possessionsRemove ?? []) { s.possessions.splice(s.possessions.indexOf(p), 1); note(`lost ${itemName(p)}.`); }
   for (const c of e.add ?? []) {
     const joined: Character = {
       id: newId(s, 'c'), name: c.name, kind: c.kind || 'human', skill: c.skill, endurance: c.endurance, wounds: 0, poison: 0, wealth: 0, gold: 0,

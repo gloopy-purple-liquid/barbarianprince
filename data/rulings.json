@@ -321,5 +321,49 @@
   "ruling": "At the end of the day, so a fight that evening still prevents it.",
   "why": "The condition covers the whole day.",
   "decidedBy": "project"
+ },
+ {
+  "id": "porters",
+  "sections": [
+   "r210"
+  ],
+  "issue": "The booklet gives no combat values for porters.",
+  "sources": "r210",
+  "ruling": "Combat skill 1, endurance 2, like the guide in the same entry.",
+  "why": "Someone has to have values if a fight breaks out.",
+  "decidedBy": "project"
+ },
+ {
+  "id": "first-wage",
+  "sections": [
+   "r210"
+  ],
+  "issue": "When is the first wage due for someone hired in town?",
+  "sources": "r210, r215",
+  "ruling": "At that evening’s meal.",
+  "why": "They serve from the day they are hired.",
+  "decidedBy": "project"
+ },
+ {
+  "id": "cutpurse",
+  "sections": [
+   "r209"
+  ],
+  "issue": "Half of an odd amount of gold is stolen.",
+  "sources": "r209",
+  "ruling": "Round the loss down.",
+  "why": "There are no half coins.",
+  "decidedBy": "project"
+ },
+ {
+  "id": "news-range",
+  "sections": [
+   "r209"
+  ],
+  "issue": "With modifiers the news roll can pass 12 or drop below 2.",
+  "sources": "r209, r210",
+  "ruling": "Read it as 12 or 2.",
+  "why": "The list has no other results.",
+  "decidedBy": "project"
  }
 ]
