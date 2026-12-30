@@ -48,7 +48,7 @@ input[type=number] { width: 6em; }
 .restart { padding: .8em 1.1em; border-bottom: 1px solid var(--ink); display: grid; gap: .5em; justify-items: start; }
 .page { flex: 1 1 40%; min-height: 6rem; overflow: auto; padding: .9em 1.1em; }
 .page:focus-visible { outline-offset: -3px; }
-.trail { font-size: .85rem; min-height: 1.5em; } .trail [aria-current] { color: inherit; text-decoration: none; font-weight: bold; }
+.trail { font-size: .85rem; min-height: 1.5em; } .trail > button:not(.ref) { margin-right: .8em; } .trail [aria-current] { color: inherit; text-decoration: none; font-weight: bold; }
 .table { overflow-x: auto; margin-bottom: .8em; }
 table { border-collapse: collapse; width: 100%; font-size: .9rem; }
 th, td { text-align: left; vertical-align: top; padding: .22em .5em .22em 0; border-bottom: 1px solid var(--line); }

@@ -6,7 +6,7 @@ import { Journey } from './log.tsx';
 import { MapView } from './map.tsx';
 import { PartySheet, Status } from './party.tsx';
 import { PromptPanel } from './prompt.tsx';
-import { autoRoll, cannotSave, download, game, lastResult, newGame, now, reading, resume, setAutoRoll, trouble } from './store.ts';
+import { autoRoll, cannotSave, download, game, lastResult, newGame, now, path, reading, resume, setAutoRoll, trouble } from './store.ts';
 import './style.css';
 
 /** r202: a returning player may adjust wit & wiles by the last result. */
@@ -27,7 +27,7 @@ const TABS = ['Booklet', 'Party', 'Journey'] as const;
 function Table() {
   const [tab, setTab] = useState<(typeof TABS)[number]>('Booklet'), [asking, setAsking] = useState(false);
   // Opening a section from anywhere turns to the booklet.
-  useEffect(() => { if (reading.value) setTab('Booklet'); }, [reading.value]);
+  useEffect(() => { if (reading.value) setTab('Booklet'); }, [path.value]);
   useEffect(() => { setAsking(false); setTab('Booklet'); }, [game.value]);
   return (
     <main class="table-top">

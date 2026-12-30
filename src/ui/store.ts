@@ -2,6 +2,7 @@ import { computed, signal } from '@preact/signals';
 import { playGame } from '../engine/day.ts';
 import { EngineError, Game, SaveVersionError, type Save, type StartOptions } from '../engine/game.ts';
 import type { Answer, LogEntry } from '../engine/types.ts';
+import { sections } from '../engine/sections.ts';
 import { spot, type Spot } from './lookup.ts';
 
 const SAVE = 'bp.save', LAST = 'bp.lastResult', AUTO = 'bp.autoRoll';
@@ -18,8 +19,15 @@ export const autoRoll = signal(read(AUTO) !== 'off');
 export const lastResult = signal<{ won: boolean; wits: number } | null>(parse(read(LAST)));
 /** Log lines written since the last thing the player did. */
 export const happened = signal<LogEntry[]>([]);
-/** A section opened by the player rather than by the game. */
-export const reading = signal<string | null>(null);
+/** The sections opened by the player rather than by the game, in the order they were followed. */
+export const path = signal<string[]>([]);
+/** The last page of that path, if the player is reading for themselves. */
+export const reading = computed(() => path.value.at(-1) ?? null);
+/** Open a page. One already on the path is gone back to; the game's own page ends the detour. */
+export function open(id: string) {
+  const at = path.value.indexOf(id);
+  path.value = id === gamePage.value ? [] : at < 0 ? [...path.value, id] : path.value.slice(0, at + 1);
+}
 /** The destination picked on the map, before setting out. */
 export const target = signal<string | null>(null);
 
@@ -39,6 +47,13 @@ export const now = computed(() => { turn.value; const g = game.value; return g &
   // Everything that happens is logged, dice included, so an unchanged log means nothing has been given away.
   canTakeBack: !g.failed && !!morning && g.save().answers.length > morning.answers && g.state.log.length === morning.log }; });
 
+/** The page the game is on. The prompt's own section, unless the trail has gone on to a reference the prompt belongs to. */
+export const gamePage = computed(() => {
+  const n = now.value;
+  if (!n) return null;
+  return n.review ? n.review.section : sections[n.prompt.sectionId] ? n.prompt.sectionId : n.state.trail.at(-1) ?? n.prompt.sectionId;
+});
+
 function parse<T>(text: string | null): T | null { try { return text ? JSON.parse(text) as T : null; } catch { return null; } }
 
 function settled(g: Game, from: number) {
@@ -46,7 +61,7 @@ function settled(g: Game, from: number) {
   // Bookkeeping rolls need no decision, so they can run by themselves.
   while (autoRoll.value && g.prompt.kind === 'roll' && g.prompt.bookkeeping) g.answer(g.promptNo, null);
   happened.value = g.state.log.slice(from);
-  reading.value = null;
+  path.value = [];
   target.value = null;
   review.value = null;
   thrown.value = null;

@@ -2,7 +2,7 @@ import { hexInfo } from '../engine/board.ts';
 import { allMounts, capacity, effectiveSkill, isSerious, isUnconscious, load, mountedIds, partySpeed, prince, wits } from '../engine/party.ts';
 import { itemName, sections } from '../engine/sections.ts';
 import type { Character } from '../engine/types.ts';
-import { now, reading } from './store.ts';
+import { now, open } from './store.ts';
 import { caravan } from './opening.ts';
 
 export const calendar = (day: number) => `Week ${Math.ceil(day / 7)}, day ${((day - 1) % 7) + 1}`;
@@ -43,7 +43,7 @@ export function PartySheet() {
       </table></div>
       <p>{allMounts(s).length === 0 ? 'You have no mounts.' : `Mounts: ${allMounts(s).map(m => m.kind + (m.starvedDays ? ` (hungry ${m.starvedDays})` : '')).join(', ')}.`} You travel {partySpeed(s) === 2 ? 'up to two hexes' : 'one hex'} a day.</p>
       <h3>Possessions</h3>
-      {s.possessions.length ? <ul>{s.possessions.map(i => <li>{sections[i] ? <button class="ref" onClick={() => { reading.value = i; }}>{itemName(i)}</button> : itemName(i)}</li>)}</ul> : <p>None.</p>}
+      {s.possessions.length ? <ul>{s.possessions.map(i => <li>{sections[i] ? <button class="ref" onClick={() => { open(i); }}>{itemName(i)}</button> : itemName(i)}</li>)}</ul> : <p>None.</p>}
     </article>
   );
 }

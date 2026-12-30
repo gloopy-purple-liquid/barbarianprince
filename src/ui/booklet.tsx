@@ -4,7 +4,7 @@ import { sections } from '../engine/sections.ts';
 import { spot } from './lookup.ts';
 import { notesFor } from './notes.ts';
 import { caravan, choices, paragraphsTold } from './opening.ts';
-import { happened, now, reading } from './store.ts';
+import { gamePage, happened, now, open, path, reading } from './store.ts';
 
 /** Text with its section numbers turned into links. */
 export function Linked({ text }: { text: string }) {
@@ -12,16 +12,15 @@ export function Linked({ text }: { text: string }) {
   let at = 0;
   for (const m of text.matchAll(/\b[er]\d{3}\b/g)) {
     out.push(text.slice(at, m.index));
-    out.push(sections[m[0]] ? <button class="ref" onClick={() => { reading.value = m[0]; }}>{m[0]}</button> : m[0]);
+    out.push(sections[m[0]] ? <button class="ref" onClick={() => { open(m[0]); }}>{m[0]}</button> : m[0]);
     at = m.index + m[0].length;
   }
   return <>{out}{text.slice(at)}</>;
 }
 
 export function Booklet() {
-  const { state, prompt, review } = now.value!, box = useRef<HTMLElement>(null), current = state.trail.at(-1) ?? prompt.sectionId;
-  // The prompt's own section, unless the trail has gone on to a reference the prompt belongs to.
-  const main = review ? review.section : sections[prompt.sectionId] ? prompt.sectionId : current, id = reading.value ?? main, s = sections[id];
+  const { state, prompt, review } = now.value!, box = useRef<HTMLElement>(null);
+  const main = gamePage.value!, id = reading.value ?? main, s = sections[id];
   // What was just rolled here; failing that, the row the coming roll will use.
   const rolled = happened.value.findLast(l => l.section === id && l.roll);
   const landed = review?.section === id ? review.spot : rolled ? spot(id, rolled.text, state.hex, rolled.roll!.total) : null;
@@ -36,12 +35,13 @@ export function Booklet() {
     const r = row.getBoundingClientRect(), p = page.getBoundingClientRect();
     if (r.top < p.top || r.bottom > p.bottom) page.scrollTop += r.top - p.top - (p.height - r.height) / 2;
   }, [id]);
-  const trail = (review ? [main] : [...new Set([...(state.today.action ? ['r203'] : []), ...state.trail, main])]).filter(t => sections[t]);
+  const trail = [...new Set([...(review ? [] : [...(state.today.action ? ['r203'] : []), ...state.trail]), main, ...path.value])].filter(t => sections[t]);
+  const previous = path.value.at(-2) ?? main;
   return (
     <article ref={box}>
       <nav class="trail" aria-label="How you got here">
-        {reading.value ? <button onClick={() => { reading.value = null; }}>Back to {main}</button>
-          : trail.length > 1 && trail.map((t, i) => <>{i > 0 && ' › '}<button class="ref" aria-current={t === main ? 'page' : undefined} onClick={() => { reading.value = t === main ? null : t; }}>{t}</button></>)}
+        {reading.value && <button onClick={() => open(previous)}>Back to {previous}</button>}
+        {trail.length > 1 && trail.map((t, i) => <>{i > 0 && ' › '}<button class="ref" aria-current={t === id ? 'page' : undefined} onClick={() => open(t)}>{t}</button></>)}
       </nav>
       <h2><span class="no">{id}</span> {s.title}</h2>
       {told.map((b, i) => {

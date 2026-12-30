@@ -278,3 +278,28 @@ test('an action can be taken back until something has happened', async ({ page }
   await page.locator('.trail').getByRole('button', { name: 'r203' }).click();
   await expect(page.getByRole('heading', { name: /Daily Actions/ })).toBeVisible();
 });
+
+test('following references keeps the way back, one page at a time', async ({ page }) => {
+  await start(page);
+  await toMorning(page);
+  const title = page.locator('article h2'), trail = page.locator('.trail'), follow = (id: string) => page.locator('article p, article td').getByRole('button', { name: id, exact: true }).first().click();
+  await follow('r204');
+  await follow('r205');
+  await expect(title).toContainText('r205');
+  await expect(trail).toContainText('r203 › r204 › r205');
+  await page.getByRole('button', { name: 'Back to r204' }).click();
+  await expect(title).toContainText('r204');
+  await page.getByRole('button', { name: 'Back to r203' }).click();
+  await expect(title).toContainText('r203');
+  await expect(page.getByRole('button', { name: /^Back to/ })).toHaveCount(0);
+  // Straight to any page on the way.
+  await follow('r204');
+  await follow('r205');
+  await trail.getByRole('button', { name: 'r204', exact: true }).click();
+  await expect(trail).toContainText('r203 › r204');
+  await expect(trail).not.toContainText('r205');
+  await follow('r205');
+  await trail.getByRole('button', { name: 'r203', exact: true }).click();
+  await expect(title).toContainText('r203');
+  await expect(page.getByText('What will you do today?')).toBeVisible();
+});

@@ -1,7 +1,7 @@
 import type { LogEntry } from '../engine/types.ts';
 import { sections } from '../engine/sections.ts';
 import { calendar } from './party.tsx';
-import { now, reading } from './store.ts';
+import { now, open } from './store.ts';
 
 const PIPS = ['⚀', '⚁', '⚂', '⚃', '⚄', '⚅'];
 /** One log line. A roll shows its dice and its arithmetic, in text as well as in pips. */
@@ -9,7 +9,7 @@ export function Entry({ e }: { e: LogEntry }) {
   const r = e.roll;
   return (
     <>
-      {sections[e.section] && <button class="ref" onClick={() => { reading.value = e.section; }}>{e.section}</button>} {e.text}
+      {sections[e.section] && <button class="ref" onClick={() => { open(e.section); }}>{e.section}</button>} {e.text}
       {r && <span class="roll"> {r.dice.map(d => <span class="die" data-testid="die" aria-hidden="true">{PIPS[d - 1]}</span>)}
         {r.dice.join(' + ')}{r.mods.map(m => <span class="mod" title={m.label}> {m.value < 0 ? '−' : '+'} {Math.abs(m.value)}</span>)}
         {(r.dice.length > 1 || r.mods.length > 0) && <> = <strong>{r.total}</strong></>}
