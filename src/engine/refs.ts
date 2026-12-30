@@ -2,7 +2,7 @@
 import { fight, type FightOptions } from './combat.ts';
 import { runSection } from './events/index.ts';
 import { amount, choose, confirm, roll, say, turnTo, type Ctx } from './flow.ts';
-import { followers, join, mountedIds, newId, onRefusedShare, pay, prince, removeFromParty, wits } from './party.ts';
+import { followers, join, mountedIds, newId, onRefusedShare, pay, prince, removeFromParty, trueLove, wits } from './party.ts';
 import { tables } from './tables.ts';
 import { escape, hide } from './travel.ts';
 import type { Character, FightStart, Flow, Mod, Option, Outcome, Terms } from './types.ts';
@@ -80,6 +80,11 @@ function* rideAway(ctx: Ctx, ref: string, enc: Encounter, flying: boolean): Flow
   if (!left.length) return yield* escape(ctx);
   if (!able.includes('prince')) {
     say(ctx, ref, `You have nothing to ${flying ? 'fly' : 'ride'} away on.`);
+    return yield* runRef(ctx, 'r330', enc);
+  }
+  const love = trueLove(s);
+  if (love && left.includes(love)) {
+    say(ctx, 'r228', `You will not leave ${love.name} behind.`);
     return yield* runRef(ctx, 'r330', enc);
   }
   if (!(yield* confirmLeave(ctx, ref, left))) return yield* runRef(ctx, 'r330', enc);

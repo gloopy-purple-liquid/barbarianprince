@@ -1,5 +1,5 @@
 import { hexInfo, isSettlement } from '../engine/board.ts';
-import { desertsAt, rooms } from '../engine/evening.ts';
+import { desertsAt, price, rooms } from '../engine/evening.ts';
 import { allMounts, followers, prince } from '../engine/party.ts';
 import { tables } from '../engine/tables.ts';
 import { now } from './store.ts';
@@ -14,7 +14,7 @@ export function chance(n: number): number {
 /** What tonight costs, so that each choice can be weighed against the ones still to come. */
 export function Evening() {
   const { state: s } = now.value!, { terrain, oasis } = hexInfo(s.hex), town = isSettlement(s.hex), dry = terrain === 'desert' && !oasis;
-  const mounts = allMounts(s).length, cheap = (n: number) => (s.today.guest ? 0 : s.hexMemory[s.hex]?.halfPrice ? Math.ceil(n / 2) : n), at = desertsAt(s);
+  const mounts = allMounts(s).length, cheap = (n: number) => price(s, n), at = desertsAt(s);
   const wage = Math.ceil(followers(s).filter(c => c.terms.type === 'wage' && (c.terms.paidThroughDay ?? 0) < s.day).reduce((n, c) => n + (c.terms.wage ?? 0), 0));
   const people = s.party.length * (dry ? 2 : 1), eaten = s.today.mealOver;
   const rows: [string, string][] = [];
@@ -28,6 +28,7 @@ export function Evening() {
     <div class="evening" aria-label="Tonight">
       <strong>Tonight</strong> you have {prince(s).gold} gold and {s.food} food.
       <dl>{rows.map(([k, v]) => <div><dt>{k}</dt><dd>{v}</dd></div>)}</dl>
+      {town && s.hexMemory[s.hex]?.halfPrice && <small>Half price: the whole bill is halved, so together these can cost less than shown.</small>}
       {followers(s).length > 0 && <small>A follower who goes without food or a room deserts on {at} or more with two dice ({chance(at)}%).</small>}
     </div>
   );

@@ -12,7 +12,7 @@ import { NewGame } from './app.tsx';
 type Of<K extends Prompt['kind']> = Extract<Prompt, { kind: K }>;
 
 export function PromptPanel() {
-  const { state, prompt: p, promptNo: no } = now.value!, box = useRef<HTMLElement>(null), lines = useRef<HTMLUListElement>(null);
+  const { state, prompt: p, promptNo: no, failed } = now.value!, box = useRef<HTMLElement>(null), lines = useRef<HTMLUListElement>(null);
   // Keep the keyboard on the main choice, so the game can be played without a mouse.
   useEffect(() => {
     box.current?.querySelector<HTMLElement>('.main, .controls button:not([disabled])')?.focus({ preventScroll: true });
@@ -22,8 +22,8 @@ export function PromptPanel() {
   return (
     <section class="prompt" data-prompt ref={box} aria-label="What now">
       {happened.value.length > 0 && <ul class="happened" ref={lines} data-testid="happened" aria-live="polite">{happened.value.map(e => <li><Entry e={e} /></li>)}</ul>}
-      {tonight && <Evening />}
-      <div class="controls" key={no}>
+      {tonight && !failed && <Evening />}
+      {!failed && <div class="controls" key={no}>
         {p.kind === 'choose' && <Choose p={p} no={no} />}
         {p.kind === 'roll' && <Roll p={p} no={no} />}
         {p.kind === 'amount' && <Amount p={p} no={no} />}
@@ -31,7 +31,7 @@ export function PromptPanel() {
         {p.kind === 'match' && <Combat p={p} no={no} />}
         {p.kind === 'manual' && <Manual p={p} no={no} />}
         {p.kind === 'over' && <End />}
-      </div>
+      </div>}
     </section>
   );
 }
@@ -49,7 +49,7 @@ function Roll({ p, no }: { p: Of<'roll'>; no: number }) {
 
 function Amount({ p, no }: { p: Of<'amount'>; no: number }) {
   const [n, setN] = useState(p.suggested ?? p.min), ok = Number.isInteger(n) && n >= p.min && n <= p.max;
-  return <form onSubmit={e => { e.preventDefault(); if (ok) act(no, n); }}><p class="ask">{p.text}</p>
+  return <form onSubmit={e => { e.preventDefault(); if (ok) act(no, n, e); }}><p class="ask">{p.text}</p>
     <div class="buttons"><input class="main" type="number" aria-label={`From ${p.min} to ${p.max}`} min={p.min} max={p.max} value={n} onInput={e => setN(e.currentTarget.valueAsNumber)} />
       <button type="button" onClick={() => setN(p.min)}>{p.min === 0 ? 'None' : p.min}</button><button type="button" onClick={() => setN(p.max)}>Most ({p.max})</button><button disabled={!ok}>OK</button></div></form>;
 }

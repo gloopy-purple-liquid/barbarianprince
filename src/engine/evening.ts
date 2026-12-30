@@ -2,7 +2,7 @@
 import { hexInfo, isSettlement } from './board.ts';
 import { runSection } from './events/index.ts';
 import { amount, choose, roll, say, type Ctx } from './flow.ts';
-import { allMounts, find, followers, isA, isUp, effectiveSkill, pay, prince, removeFromParty, wits, wound } from './party.ts';
+import { allMounts, find, followers, isA, isUp, effectiveSkill, pay, prince, removeFromParty, trueLove, wits, wound } from './party.ts';
 import { tables } from './tables.ts';
 import type { Character, Flow, GameState, Mount, Option } from './types.ts';
 
@@ -16,7 +16,7 @@ function* desertion(ctx: Ctx, section: string): Flow {
   const { s } = ctx;
   for (const c of followers(s)) {
     if (!find(s, c.id)) continue; // left with a comrade
-    if (c.love && s.party.filter(x => x.love).length === 1) continue; // r228
+    if (c === trueLove(s)) continue; // r228
     const { total } = yield* roll(ctx, 2, `Does ${c.name} desert? 4 or more: yes`, { section, bookkeeping: true, mods: [{ label: 'wit & wiles', value: -wits(s) }] });
     if (total < 4) continue;
     if (c.love && (yield* roll(ctx, 1, `Does ${c.name} stay for love? 3 or more: yes`, { section: 'r228', bookkeeping: true })).total >= 3) continue;
@@ -65,7 +65,21 @@ function* hunt(ctx: Ctx): Flow {
 // ---- Meals (r215, r216)
 
 const dry = (s: GameState) => hexInfo(s.hex).terrain === 'desert' && !hexInfo(s.hex).oasis;
-const price = (s: GameState, n: number) => (s.today.guest ? 0 : s.hexMemory[s.hex]?.halfPrice ? Math.ceil(n / 2) : n);
+/** What n gold of goods adds to tonight's bill. */
+export function price(s: GameState, n: number): number {
+  if (s.today.guest) return 0;
+  return s.hexMemory[s.hex]?.halfPrice ? Math.ceil((s.today.bill + n) / 2) - Math.ceil(s.today.bill / 2) : n;
+}
+function buy(ctx: Ctx, n: number, forWhat: string, section = 'r215') {
+  const cost = price(ctx.s, n);
+  ctx.s.today.bill += n;
+  pay(ctx, cost, section, forWhat);
+}
+/** How much of n the prince can pay for. */
+function affordable(s: GameState, n: number): number {
+  while (n > 0 && price(s, n) > prince(s).gold) n--;
+  return n;
+}
 const feed = (c: { starvedDays: number }, days: number) => { c.starvedDays = Math.max(0, c.starvedDays - days); };
 
 function* feedPeople(ctx: Ctx): Flow {
@@ -83,13 +97,15 @@ function* feedPeople(ctx: Ctx): Flow {
     if (hungry && s.food >= need * 2) options.push({ id: 'double', label: `Eat a double meal (${need * 2} food)` });
   } else if (town && s.food > 0 && price(s, short) <= gold) options.push({ id: 'mix', label: `Eat your ${s.food} food and buy the rest (${price(s, short)} gold)` });
   const fed = options.some(o => !o.disabled);
-  if (!fed && s.food > 0) options.push({ id: 'share', label: `Share out what you have (${s.food} food): nobody weakens, but ${desertText(s)}` });
+  const extra = !fed && town ? affordable(s, short) : 0;
+  if (!fed && s.food + extra > 0) options.push({ id: 'share', label: `Share out what you have (${[s.food ? `${s.food} food` : '', extra ? `${price(s, extra)} gold of meals` : ''].filter(Boolean).join(' and ')}): nobody weakens, but ${desertText(s)}` });
   if (!options.some(o => !o.disabled)) return yield* starve('r216');
   options.push({ id: 'none', label: `Nobody eats: all weaken, and ${desertText(s)}` });
   const a = yield* choose(ctx, 'r215', `The evening meal takes ${need} food.`, options);
   if (a === 'none') return yield* starve('r216');
-  if (a === 'buy') pay(ctx, price(s, need), 'r215', 'for a meal');
-  else if (a === 'mix') { pay(ctx, price(s, short), 'r215', 'for a meal'); s.food = 0; }
+  if (a === 'buy') buy(ctx, need, 'for a meal');
+  else if (a === 'mix') { buy(ctx, short, 'for a meal'); s.food = 0; }
+  else if (a === 'share') { buy(ctx, extra, 'for what meals you can afford'); s.food = 0; }
   else s.food -= a === 'double' ? need * 2 : Math.min(need, s.food);
   for (const c of s.party) feed(c, a === 'double' ? 2 : 1);
   if (a === 'share') yield* desertion(ctx, 'r216');
@@ -107,7 +123,7 @@ function* feedMounts(ctx: Ctx): Flow {
     if (s.food >= 2 * n) options.push({ id: 'eat', label: `Give them ${2 * n} of your ${s.food} food` });
     if (options.length) {
       const a = yield* choose(ctx, 'r215', 'Your mounts must be fed.', [...options, { id: 'none', label: 'Let them go hungry' }]);
-      if (a === 'buy') pay(ctx, cost, 'r215', 'to feed your mounts');
+      if (a === 'buy') buy(ctx, n, 'to feed your mounts');
       if (a === 'eat') s.food -= 2 * n;
       if (a !== 'none') fed = n;
     }
@@ -173,14 +189,14 @@ function* lodging(ctx: Ctx): Flow {
   const text = followers(s).length ? `Without rooms, ${desertText(s)}.` : 'You are alone, so nobody will hold it against you if you sleep rough.';
   const a = cost > prince(s).gold ? 'none' : yield* choose(ctx, 'r217', `Your party needs ${plural(rooms(s), 'room')}. ${text}`, [
     { id: 'rooms', label: `Take rooms (${cost} gold)` }, { id: 'none', label: 'Sleep rough' }]);
-  if (a === 'rooms') pay(ctx, cost, 'r217', 'for rooms');
+  if (a === 'rooms') buy(ctx, rooms(s), 'for rooms', 'r217');
   else { say(ctx, 'r217', 'You take no rooms.'); yield* desertion(ctx, 'r217'); }
   const mounts = allMounts(s);
   if (!mounts.length) return;
   const stalls = price(s, mounts.length);
   const b = stalls > prince(s).gold ? 'none' : yield* choose(ctx, 'r217', `Without stables, each mount is stolen on 4 or more with one die.`, [
     { id: 'stables', label: `Stable ${plural(mounts.length, 'mount')} (${stalls} gold)` }, { id: 'none', label: 'Leave them outside' }]);
-  if (b === 'stables') { pay(ctx, stalls, 'r217', 'for stables'); return; }
+  if (b === 'stables') { buy(ctx, mounts.length, 'for stables', 'r217'); return; }
   const stolen = new Set<Mount>();
   for (const m of mounts) if ((yield* roll(ctx, 1, 'Is a mount stolen? 4 or more: yes', { section: 'r217', bookkeeping: true })).total >= 4) stolen.add(m);
   loseMounts(ctx, m => stolen.has(m), 'r217', 'is stolen in the night');
@@ -190,10 +206,10 @@ function* lodging(ctx: Ctx): Flow {
 function* stores(ctx: Ctx): Flow {
   const { s } = ctx, { action, startHex } = s.today;
   if (!isSettlement(s.hex) || startHex !== s.hex || action === null || action === 'travel') return;
-  const half = s.hexMemory[s.hex]?.halfPrice, most = prince(s).gold * (half ? 2 : 1);
+  const half = s.hexMemory[s.hex]?.halfPrice, most = affordable(s, prince(s).gold * 2 + 1);
   const n = yield* amount(ctx, 'r215', `Buy how much food to carry, at ${half ? 'half a' : '1'} gold each? You have ${prince(s).gold} gold.`, 0, most);
   if (!n) return;
-  pay(ctx, half ? Math.ceil(n / 2) : n, 'r215', `for ${n} food`);
+  buy(ctx, n, `for ${n} food`);
   s.food += n;
 }
 

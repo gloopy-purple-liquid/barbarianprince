@@ -15,8 +15,11 @@ export const effectiveSkill = (c: Character) => (isUp(c) ? Math.max(0, c.skill -
 
 /** The prince's wit & wiles, with help from an elf (e007) and his true love (r228). */
 export function wits(s: GameState): number {
-  return s.witsBase + (s.party.some(c => c.kind === 'elf' && c.id !== 'prince') ? 1 : 0) + (s.party.filter(c => c.love).length === 1 ? 1 : 0);
+  return s.witsBase + (s.party.some(c => c.kind === 'elf' && c.id !== 'prince') ? 1 : 0) + (trueLove(s) ? 1 : 0);
 }
+
+/** Your one true love, if there is no rival (r228). */
+export const trueLove = (s: GameState) => { const all = s.party.filter(c => c.love); return all.length === 1 ? all[0] : null; };
 
 /** Is this character one of these, by kind or by calling? */
 export const isA = (c: Character, kinds: string[]) => kinds.includes(c.kind) || (!!c.calling && kinds.includes(c.calling));
@@ -60,19 +63,25 @@ export function partySpeed(s: GameState): 1 | 2 {
 export const stranded = (s: GameState) => !s.party.some(isUp) || (!isUp(prince(s)) && capacity(s) < 20 && ridingCapacity(s) === null);
 const canMove = (s: GameState) => load(s) <= capacity(s) || partySpeed(s) === 2;
 
-/** Drop or leave things until the party can move. */
-export function* settleLoads(ctx: Ctx): Flow {
+/** Drop or leave things until the party can move. False when it stays where it is instead. */
+export function* settleLoads(ctx: Ctx, mayStay = false): Flow<boolean> {
   const { s } = ctx;
   while (!canMove(s)) {
     const over = load(s) - capacity(s);
-    const out = followers(s).filter(c => !isUp(c));
+    const out = followers(s).filter(c => !isUp(c)), love = trueLove(s);
     const options = [
       ...(s.food > 0 ? [{ id: 'food', label: 'Leave some food' }] : []),
       ...(prince(s).gold > 0 ? [{ id: 'gold', label: 'Leave some gold' }] : []),
-      ...out.map(c => ({ id: 'leave:' + c.id, label: `Leave ${c.name} behind` })),
+      ...out.filter(c => c !== love).map(c => ({ id: 'leave:' + c.id, label: `Leave ${c.name} behind` })),
     ];
-    if (!options.length) return; // only the prince himself is left to carry
+    if (!options.length && !out.length) return true; // only the prince himself is left to carry
+    if (!options.length && !mayStay) {
+      say(ctx, 'r228', `You will not leave ${love!.name} behind, and nobody can carry her.`);
+      return false;
+    }
+    if (mayStay) options.push({ id: 'stay', label: 'Do not travel after all' });
     const a = yield* choose(ctx, 'r206', `Your party is carrying ${over} load${over === 1 ? '' : 's'} too many.`, options);
+    if (a === 'stay') return false;
     if (a === 'food') {
       const n = yield* amount(ctx, 'r206', `Leave how much food? You have ${s.food}.`, 0, s.food, over);
       s.food -= n;
@@ -83,6 +92,7 @@ export function* settleLoads(ctx: Ctx): Flow {
       say(ctx, 'r206', `Left ${n} gold behind.`);
     } else yield* removeFromParty(ctx, a.slice(6), 'abandoned', 'r206');
   }
+  return true;
 }
 
 // ---- Joining and leaving
@@ -133,7 +143,7 @@ export function addWounds(c: Character, n: number, poison = false) {
 export function* wound(ctx: Ctx, id: string, n: number, section: string, poison = false): Flow {
   const c = find(ctx.s, id);
   if (!c || n <= 0) return;
-  const before = isUp(c);
+  const before = isUp(prince(ctx.s));
   addWounds(c, n, poison);
   say(ctx, section, `${c.id === 'prince' ? 'You suffer' : c.name + ' suffers'} ${n} ${poison ? 'poison ' : ''}wound${n === 1 ? '' : 's'}.`);
   yield* afterWounds(ctx, section, before);

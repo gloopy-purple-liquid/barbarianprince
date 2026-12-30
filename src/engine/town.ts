@@ -3,7 +3,7 @@ import { allHexes, distance, hexInfo } from './board.ts';
 import { make, makeMany } from './events/build.ts';
 import { runSection } from './events/index.ts';
 import { amount, choose, confirm, roll, say, type Ctx } from './flow.ts';
-import { followers, gainGold, isA, join, newHorse, pay, prince, removeFromParty, wits } from './party.ts';
+import { followers, gainGold, isA, join, newHorse, pay, prince, find, removeFromParty, trueLove, wits } from './party.ts';
 import { escape, memory, travelEvent } from './travel.ts';
 import { rollWealth } from './treasure.ts';
 import type { Character, Flow, Mod, Outcome } from './types.ts';
@@ -156,7 +156,12 @@ export function* offeringAction(ctx: Ctx): Flow {
     case 4:
       m.noHire = true;
       say(ctx, 'r212', 'Bad omens: you travel under a curse.');
-      for (const c of followers(s)) if ((yield* roll(ctx, 1, `Does ${c.name} stay? Only on a 1`, { section: 'r212' })).total !== 1) yield* removeFromParty(ctx, c.id, 'deserted', 'r212');
+      for (const c of followers(s)) {
+        if (!find(s, c.id) || c === trueLove(s)) continue; // r228
+        if ((yield* roll(ctx, 1, `Does ${c.name} stay? Only on a 1`, { section: 'r212' })).total === 1) continue;
+        if (c.love && (yield* roll(ctx, 1, `Does ${c.name} stay for love? 3 or more: yes`, { section: 'r228' })).total >= 3) continue;
+        yield* removeFromParty(ctx, c.id, 'deserted', 'r212');
+      }
       return;
     case 5: yield* runSection(ctx, 'e060'); return;
     case 6: s.today.guest = true; say(ctx, 'r212', 'Good omens: food and lodging are free tonight.'); return;

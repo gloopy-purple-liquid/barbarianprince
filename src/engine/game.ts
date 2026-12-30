@@ -30,6 +30,8 @@ export class EngineError extends Error {
 export class Game {
   prompt!: Prompt;
   promptNo = 0;
+  /** Set by a bug in the rules. The flow is dead, so no more answers are taken. */
+  failed = false;
   private readonly ctx: Ctx;
   private readonly flow: Flow;
   private readonly answers: Answer[] = [];
@@ -63,7 +65,7 @@ export class Game {
 
   /** Answers for a prompt that has already gone by (a double click) are ignored. */
   answer(promptNo: number, a: Answer) {
-    if (promptNo !== this.promptNo) return;
+    if (this.failed || promptNo !== this.promptNo) return;
     const problem = invalid(this.prompt, a, this.ctx.s);
     if (problem) throw new Error(`${JSON.stringify(a)} is not a valid answer: ${problem}`);
     this.step(a);
@@ -75,7 +77,10 @@ export class Game {
       const r = this.flow.next(a);
       this.prompt = r.done ? { kind: 'over', sectionId: 'e001' } : r.value;
     } catch (e) {
-      if (!(e instanceof GameOver)) throw new EngineError(e, this.save(), a);
+      if (!(e instanceof GameOver)) {
+        this.failed = true;
+        throw new EngineError(e, this.save(), a);
+      }
       this.prompt = { kind: 'over', sectionId: 'e001' };
     }
     this.promptNo++;

@@ -80,3 +80,21 @@ test('the end tells why, how long, and offers another game', async ({ page }) =>
   await page.locator('.end').getByRole('button', { name: 'New game' }).click();
   await expect(page.getByRole('button', { name: /^Roll/ })).toBeVisible();
 });
+
+test('a double click on OK answers only one number prompt', async ({ page }) => {
+  const { save } = find(p => p.kind === 'amount' && p.text.startsWith('Porters'), ['hire', 'travel']);
+  await open(page, save);
+  await page.getByRole('button', { name: 'OK' }).dblclick();
+  await expect(page.locator('.ask')).toContainText('A local guide is for hire too');
+});
+
+test('on the map the first click picks a hex and the second sets out', async ({ page }) => {
+  const { save, prompt } = find(p => p.kind === 'hex', ['travel']);
+  await open(page, save);
+  const first = (prompt as Extract<Prompt, { kind: 'hex' }>).hexes[0].id, hex = page.locator(`svg [data-legal="${first}"]`);
+  await hex.click({ force: true });
+  await expect(page.getByTestId('destination').first()).toBeVisible();
+  await expect(page.getByTestId('hex-info')).toContainText(first);
+  await hex.click({ force: true });
+  await expect(page.getByTestId('destination')).toHaveCount(0);
+});

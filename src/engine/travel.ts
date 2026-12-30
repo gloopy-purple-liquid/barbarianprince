@@ -89,18 +89,20 @@ function* findSecret(ctx: Ctx, to: HexId, o: Outcome | null): Flow<Outcome | nul
   return yield* runSection(ctx, ['e059', 'e059', 'e064', 'e064', 'e056', 'e028'][total - 1]);
 }
 
-/** The Travel action (r204), on foot or mounted. */
-export function* travelAction(ctx: Ctx): Flow {
+/** The Travel action (r204), on foot or mounted. 'stayed' when the player thinks better of it before setting out. */
+export function* travelAction(ctx: Ctx): Flow<'stayed' | void> {
   const { s } = ctx;
+  if (!stranded(s) && !(yield* settleLoads(ctx, true))) return 'stayed';
   const walking = yield* rideInRain(ctx), speed = () => (walking ? 1 : partySpeed(s));
   for (let moved = 0; ; moved++) {
-    // Checked again afterwards, because leaving someone behind can make others go too.
-    if (!stranded(s)) yield* settleLoads(ctx);
+    // Loads matter only while travelling (r206), so not once the day's moves are over.
+    if (moved && speed() <= moved) return;
+    // Rain may have killed a mount. Checked again afterwards, because leaving someone behind can make others go too.
+    if (!stranded(s) && !(yield* settleLoads(ctx))) return;
     if (stranded(s)) {
       say(ctx, 'r206', 'Nobody can carry you. You stay where you are.');
       return;
     }
-    if (moved && speed() <= moved) return;
     s.today.moreMoves = moved + 1 < speed();
     s.trail = ['r204'];
     const hexes = neighbors(s.hex).filter(h => !s.hexMemory[h]?.barred).map(id => {

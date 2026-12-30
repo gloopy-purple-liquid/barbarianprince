@@ -14,6 +14,8 @@ export function MapView() {
   const [view, setView] = useState<View>({ x: 0, y: 0, w: 1100 });
   const [hover, setHover] = useState<HexId | null>(null);
   const drag = useRef<{ x: number; y: number; view: View; moved: boolean } | null>(null);
+  /** The hex last clicked at this prompt. Keyboard focus also marks a hex, but only a click counts here. */
+  const clicked = useRef('');
   const legal = prompt.kind === 'hex' ? prompt.hexes : [];
   const size = () => { const r = box.current!.getBoundingClientRect(); return { w: r.width || 1, h: r.height || 1 }; };
   const clamp = (v: View): View => {
@@ -38,7 +40,10 @@ export function MapView() {
   const shown = hover ?? target.value, info = shown && legal.find(l => l.id === shown);
   const [tx, ty] = hexCenter(state.hex);
   /** The first click picks a hex, the second sets out. */
-  const pick = (id: HexId, e: Event) => { if (target.value === id) act(promptNo, id, e); else target.value = id; };
+  const pick = (id: HexId, e: Event) => {
+    if (clicked.current === promptNo + id) act(promptNo, id, e);
+    else { clicked.current = promptNo + id; target.value = id; }
+  };
 
   return (
     <section class="map" aria-label="Map">

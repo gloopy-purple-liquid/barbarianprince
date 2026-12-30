@@ -22,7 +22,7 @@ export const reading = signal<string | null>(null);
 /** The destination picked on the map, before setting out. */
 export const target = signal<string | null>(null);
 
-export const now = computed(() => { turn.value; const g = game.value; return g && { state: g.state, prompt: g.prompt, promptNo: g.promptNo }; });
+export const now = computed(() => { turn.value; const g = game.value; return g && { state: g.state, prompt: g.prompt, promptNo: g.promptNo, failed: g.failed }; });
 
 function parse<T>(text: string | null): T | null { try { return text ? JSON.parse(text) as T : null; } catch { return null; } }
 
@@ -43,6 +43,7 @@ function settled(g: Game, from: number) {
 const failed = (e: unknown) => {
   if (!(e instanceof EngineError)) throw e;
   console.error(e.cause);
+  turn.value++;
   trouble.value = { message: `${e.message}. Your game is saved up to the step before. Please send the save file along with a note of what you were doing.`, save: JSON.stringify({ ...e.save, attempted: e.attempted }) };
 };
 
@@ -57,7 +58,7 @@ export function newGame(opts: StartOptions = {}) {
   } catch (e) { failed(e); }
 }
 
-let last = 0;
+let last = -Infinity;
 /**
  * Answer a prompt. The number says which prompt was on screen, so a late click cannot answer the next one;
  * the second half of a double click is dropped for the same reason.
@@ -65,7 +66,8 @@ let last = 0;
 export function act(promptNo: number, a: Answer, event?: Event) {
   const g = game.value, at = performance.now();
   if (!g || promptNo !== g.promptNo) return;
-  if (event instanceof MouseEvent && event.detail > 1 && at - last < 300) return;
+  // A submit event does not say whether it came from a double click, so there only the time counts.
+  if (event && !(event instanceof MouseEvent && event.detail < 2) && at - last < 300) return;
   last = at;
   const from = g.state.log.length;
   try { g.answer(promptNo, a); settled(g, from); } catch (e) { failed(e); }

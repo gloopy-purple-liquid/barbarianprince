@@ -48,7 +48,7 @@ export function legalActions(s: GameState): Action[] {
   return actions;
 }
 
-function* act(ctx: Ctx, a: string): Flow {
+function* act(ctx: Ctx, a: string): Flow<'stayed' | void> {
   switch (a) {
     case 'rest': yield* travelEvent(ctx, hexInfo(ctx.s.hex).terrain); return;
     case 'travel': return yield* travelAction(ctx);
@@ -69,12 +69,14 @@ export function* day(ctx: Ctx): Flow {
   let a: string;
   for (;;) {
     a = yield* choose(ctx, 'r203', `Day ${s.day}. What will you do today?`, [...legalActions(s), { id: 'hand', label: 'Use a possession or change something by hand' }]);
-    if (a !== 'hand') break;
-    yield* manualSection(ctx, 'e195');
+    if (a === 'hand') yield* manualSection(ctx, 'e195');
+    else {
+      s.today.action = a;
+      if ((yield* act(ctx, a)) !== 'stayed') break;
+      s.today.action = null;
+    }
     s.trail = ['r203'];
   }
-  s.today.action = a;
-  yield* act(ctx, a);
   if (isNorth(s.hex)) { s.trail = []; yield* runSection(ctx, 'e002'); }
   yield* evening(ctx);
   if (a === 'rest' && !s.today.fought && !s.today.escaped) heal(ctx);

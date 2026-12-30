@@ -79,6 +79,8 @@ export interface Today {
   pursued: boolean;
   /** Free food and lodging tonight (r212). */
   guest: boolean;
+  /** Gold spent tonight at full price, so that half prices halve the whole bill (r209). */
+  bill: number;
   byRoad: boolean;
   /** Another move is possible after this one. */
   moreMoves: boolean;
