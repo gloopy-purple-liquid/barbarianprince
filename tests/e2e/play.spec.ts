@@ -225,3 +225,27 @@ test('the caravan roll waits, shows where you land, and only then tells the rest
   await page.getByRole('button', { name: 'Go on' }).click();
   await expect(page.locator('article h2')).toContainText('r203');
 });
+
+test('a game with nothing rolled yet always opens on the first paragraph of e001', async ({ page }) => {
+  const opens = async () => {
+    await expect(page.locator('article h2')).toContainText('e001');
+    await expect(page.locator('article')).toContainText('Evil events have overtaken');
+  };
+  await page.goto('/');
+  await page.getByRole('button', { name: 'New game' }).click();
+  await opens();
+  await page.reload();
+  await opens();
+  await page.getByRole('button', { name: 'Go on' }).click();
+  await expect(page.locator('article h2')).toContainText('r202');
+  await page.reload();
+  await opens();
+});
+
+test('restarting from another tab turns back to the booklet', async ({ page }) => {
+  await start(page);
+  await page.getByRole('tab', { name: 'Party' }).click();
+  await page.getByRole('button', { name: 'Restart' }).click();
+  await page.locator('.restart').getByRole('button', { name: 'New game' }).click();
+  await expect(page.locator('article h2')).toContainText('e001');
+});

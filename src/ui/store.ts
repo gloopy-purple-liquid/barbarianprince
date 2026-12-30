@@ -58,6 +58,11 @@ const failed = (e: unknown) => {
   trouble.value = { message: `${e.message}. Your game is saved up to the step before. Please send the save file along with a note of what you were doing.`, save: JSON.stringify({ ...e.save, attempted: e.attempted }) };
 };
 
+/** The story opens on e001, before anything is rolled. Not part of the save, so a reload does this too. */
+function openStory() {
+  review.value = { section: 'e001', spot: null, note: 'First, find your starting attributes (r202). Then you come back here for the story.' };
+}
+
 export function newGame(opts: StartOptions = {}) {
   const asked = new URLSearchParams(location.search).get('seed');
   const seed = asked !== null && /^\d+$/.test(asked) ? +asked : crypto.getRandomValues(new Uint32Array(1))[0];
@@ -66,7 +71,7 @@ export function newGame(opts: StartOptions = {}) {
     const g = Game.start(seed, opts, playGame);
     game.value = g;
     settled(g, 0);
-    review.value = { section: 'e001', spot: null, note: 'First, find your starting attributes (r202). Then you come back here for the story.' };
+    openStory();
   } catch (e) { failed(e); }
 }
 
@@ -121,6 +126,7 @@ export function resume() {
     const g = Game.load(save, playGame);
     game.value = g;
     happened.value = g.state.log.slice(-3);
+    if (!save.answers.length) openStory();
     turn.value++;
   } catch (e) {
     trouble.value = {
