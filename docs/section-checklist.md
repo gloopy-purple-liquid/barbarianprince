@@ -215,7 +215,7 @@ Read against the booklet text beside the code on 2026-12-29. Every event plays b
 | r220 | Combat | automated | rout-loot, rout-tough, enemy-choice, both-down |
 | r221 | Wounds & Endurance | automated | r221-r206, lone-unconscious |
 | r222 | Rest & Healing Wounds | automated | heal-time |
-| r225 | Acquiring Treasure | automated | dead-mounts |
+| r225 | Acquiring Treasure | automated | dead-mounts, dead-items |
 | r226 | Treasure Table | automated |  |
 | r227 | Trap Locks | automated | trap-alone |
 | r228 | True Love | automated |  |

@@ -126,11 +126,11 @@ test('nobody can carry an unconscious prince: the party stays put (found by auto
   expect(run(c, travelAction(c)).prompts).toEqual([]);
 });
 
-test('a starving follower’s own gold does not hold the party up (found by autoplay, seed 18955)', () => {
+test('a starving follower leaves their gold behind, and the party goes on (found by autoplay, seed 18955)', () => {
   const c = mkCtx([1, 1, 1, 1]);
   c.s.party[0].gold = 0; c.s.party[0].starvedDays = 5;
   c.s.party.push(mk({ gold: 1, starvedDays: 5 }));
-  run(c, travelAction(c), [dry('0704')]);
+  run(c, travelAction(c), [p => (p as { options: { id: string }[] }).options[0].id, dry('0704')]);
   expect(c.s.hex).not.toBe('0704');
 });
 

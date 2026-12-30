@@ -187,7 +187,7 @@
   "sources": "r225",
   "ruling": "You do not get them. You only take their wealth, by a roll on the Treasure Table.",
   "why": "r225 lets you take the wealth of the dead and names nothing else.",
-  "decidedBy": "project"
+  "decidedBy": "owner"
  },
  {
   "id": "rout-loot",
@@ -452,9 +452,9 @@
   ],
   "issue": "Does gold you have given to followers count toward the party’s load?",
   "sources": "r206, r225",
-  "ruling": "No. Only the Prince’s own gold counts.",
-  "why": "It is their property, and you cannot make them drop it.",
-  "decidedBy": "project"
+  "ruling": "Yes. All the gold in the party counts, whoever holds it. What cannot be carried is left behind, and what a follower leaves is lost.",
+  "why": "r206 makes no exception for what followers own.",
+  "decidedBy": "owner"
  },
  {
   "id": "blown-edge",
@@ -665,7 +665,7 @@
   "sources": "e040, e188",
   "ruling": "Once.",
   "why": "The text speaks of one mount, which the talisman calls for you.",
-  "decidedBy": "project"
+  "decidedBy": "owner"
  },
  {
   "id": "charisma-more",
@@ -687,9 +687,9 @@
   ],
   "issue": "After result 3 you “must leave Drogat Castle tomorrow”. After result 5 you are “advised” not to ask again.",
   "sources": "e161",
-  "ruling": "On 3 you are only told to leave, but the Count sees you again only with a letter. On 5, once rewarded, there is no second audience.",
-  "why": "The text names no penalty for staying.",
-  "decidedBy": "project"
+  "ruling": "On 3 you can only leave on the next day, unless there is no way out, and the Count sees you again only with a letter. On 5, once rewarded, there is no second audience.",
+  "why": "The booklet says you must leave.",
+  "decidedBy": "owner"
  },
  {
   "id": "e145-flee",
@@ -747,5 +747,16 @@
   "ruling": "Yes, when the event happens again. On a later day of the same rain, only those without a cold roll.",
   "why": "The event has each character in the party roll. Only the rule for travelling on names those without a cold.",
   "decidedBy": "project"
+ },
+ {
+  "id": "dead-items",
+  "sections": [
+   "r225"
+  ],
+  "issue": "May you take the possessions an event gives to someone you kill, such as the elf's healing potion?",
+  "sources": "r225, e007",
+  "ruling": "Yes.",
+  "why": "The event says he carries it.",
+  "decidedBy": "owner"
  }
 ]

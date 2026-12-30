@@ -292,7 +292,9 @@ export function* e161(ctx: Ctx): Flow<Outcome> {
   switch (Math.min(6, total)) {
     case 1: say(ctx, 'e161', 'His eyes glow like red coals.'); return yield* runSection(ctx, 'e061');
     case 2: say(ctx, 'e161', 'He listens with half an ear. You may try again another day.'); return 'dayOver';
-    case 3: m.audience = { needs: 'letter' }; say(ctx, 'e161', 'He sends you off with flippant advice. Leave the castle tomorrow, and do not ask again without a letter.'); return 'dayOver';
+    case 3: m.audience = { needs: 'letter' };
+      if (s.hex === DROGAT) s.effects.push({ type: 'sentAway', untilDay: s.day + 1, data: DROGAT });
+      say(ctx, 'e161', 'He sends you off with flippant advice. Leave the castle tomorrow, and do not ask again without a letter.'); return 'dayOver';
     case 4: yield* gainGold(ctx, 100, 'e161'); yield* treasure(ctx, 110, 'e161'); return 'dayOver';
     case 5:
       if (s.kills < 5) { m.audience = { needs: 'kills' }; say(ctx, 'e161', `He dismisses you. You have killed ${s.kills} yourself, and he asks for five.`); return 'dayOver'; }

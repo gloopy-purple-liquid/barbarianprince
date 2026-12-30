@@ -62,6 +62,11 @@ export function legalActions(s: GameState): Action[] {
     if (s.hex === '1212' && s.party.some(c => c.heir)) actions.push({ id: 'coup', label: 'Attack the Baron by night', ...helpless });
   }
   if (s.secrets.includes('e146') && s.hex === '0323' && s.possessions.includes('foulbane')) actions.push({ id: 'jewels', label: 'Steal the Count’s jewels', ...helpless });
+  // The Count wants you gone today (e161). If there is no way to leave, you may stay.
+  if (s.effects.some(e => e.type === 'sentAway' && e.untilDay === s.day && e.data === s.hex)) {
+    const leaving = (x: Action) => ['travel', 'raft', 'arch', 'portal'].includes(x.id);
+    if (actions.some(x => leaving(x) && !x.disabled)) for (const x of actions) if (!leaving(x)) x.disabled ??= 'You must leave the castle today.';
+  }
   return actions;
 }
 

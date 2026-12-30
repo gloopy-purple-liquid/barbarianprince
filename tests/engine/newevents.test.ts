@@ -233,6 +233,16 @@ describe('lords', () => {
     expect(count(4, [5]).s.hexMemory['0323'].audience).toEqual({ needs: 'kills' });
     expect(count(5, [5, 1, 1]).prince.gold).toBeGreaterThan(510);
   });
+  test('e161: sent off by the Count, tomorrow you can only leave', () => {
+    const r = ev('e161', [3], [], at('0323')), open = () => legalActions(r.s).filter(a => !a.disabled).map(a => a.id);
+    r.s.day++;
+    expect(open()).toEqual(['travel']);
+    r.s.today.stranded = true; // no way out: then you may stay
+    expect(open()).toContain('rest');
+    r.s.today.stranded = false;
+    r.s.day++;
+    expect(open()).toContain('rest');
+  });
   test('e161: a 6 wins', () => expect(ev('e161', [6], [], at('0323')).s.result?.won).toBe(true));
 });
 

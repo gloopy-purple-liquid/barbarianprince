@@ -66,7 +66,8 @@ export function mountedIds(s: GameState): string[] {
 }
 
 /** Followers look after their own gold; only yours counts as a load. */
-export const goods = (s: GameState) => s.food + Math.ceil(prince(s).gold / 100) + s.possessions.filter(i => HEAVY.includes(i)).length;
+/** Food, everyone's gold and heavy possessions (r206a). */
+export const goods = (s: GameState) => s.food + Math.ceil(s.party.reduce((n, c) => n + c.gold, 0) / 100) + s.possessions.filter(i => HEAVY.includes(i)).length;
 export const load = (s: GameState) => goods(s) + 20 * s.party.filter(c => !isUp(c)).length;
 
 export function partySpeed(s: GameState): 1 | 2 {
@@ -88,6 +89,7 @@ export function* settleLoads(ctx: Ctx, mayStay = false): Flow<boolean> {
       ...(s.food > 0 ? [{ id: 'food', label: 'Leave some food' }] : []),
       ...(prince(s).gold > 0 ? [{ id: 'gold', label: s.today.noCache ? 'Leave some gold' : 'Bury some gold here' }] : []),
       ...HEAVY.filter(i => s.possessions.includes(i)).map(i => ({ id: 'item:' + i, label: `${s.today.noCache ? 'Leave' : 'Bury'} the ${itemName(i)}` })),
+      ...followers(s).filter(c => c.gold > 0).map(c => ({ id: 'purse:' + c.id, label: `Have ${c.name} leave ${c.gold} gold behind` })),
       ...out.filter(c => c !== love).map(c => ({ id: 'leave:' + c.id, label: `Leave ${c.name} behind` })),
     ];
     if (!options.length && !out.length) return true; // only the prince himself is left to carry
@@ -106,6 +108,12 @@ export function* settleLoads(ctx: Ctx, mayStay = false): Flow<boolean> {
       const n = yield* amount(ctx, 'r206', `Leave how much gold? You have ${prince(s).gold}.`, 0, prince(s).gold);
       bury(ctx, n, []);
     } else if (a.startsWith('item:')) bury(ctx, 0, [a.slice(5)]);
+    else if (a.startsWith('purse:')) {
+      // Not into your cache: it was never yours to take back (r225).
+      const c = find(s, a.slice(6))!;
+      say(ctx, 'r206', `${c.name} leaves ${c.gold} gold behind.`);
+      c.gold = 0;
+    }
     else yield* removeFromParty(ctx, a.slice(6), 'abandoned', 'r206');
   }
   return true;
