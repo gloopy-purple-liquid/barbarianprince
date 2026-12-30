@@ -34,6 +34,8 @@ export interface Character {
   /** Guides only when leaving this hex or one next to it (r212). */
   guideNear?: HexId;
   caughtCold?: boolean;
+  calling?: 'magician' | 'priest'; // for someone whose kind is something else, such as an elf
+  items?: string[]; // possessions of their own
   love?: boolean; // r228
 }
 
@@ -48,8 +50,11 @@ export interface HexMemory {
   offeringBonus?: number;
   /** No longer a working temple (r212). */
   abandoned?: boolean;
+  /** Something you were told about, found on arrival (e006, e008). */
+  secret?: 'mines' | 'halflings';
 }
 
+/** Active through the end of untilDay. */
 export interface Effect { type: string; untilDay: number; data?: unknown }
 
 export interface Mod { label: string; value: number }
@@ -74,6 +79,9 @@ export interface Today {
   pursued: boolean;
   /** Free food and lodging tonight (r212). */
   guest: boolean;
+  byRoad: boolean;
+  /** Another move is possible after this one. */
+  moreMoves: boolean;
 }
 
 export interface GameState {

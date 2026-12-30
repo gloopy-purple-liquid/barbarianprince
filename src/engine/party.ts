@@ -18,6 +18,9 @@ export function wits(s: GameState): number {
   return s.witsBase + (s.party.some(c => c.kind === 'elf' && c.id !== 'prince') ? 1 : 0) + (s.party.filter(c => c.love).length === 1 ? 1 : 0);
 }
 
+/** Is this character one of these, by kind or by calling? */
+export const isA = (c: Character, kinds: string[]) => kinds.includes(c.kind) || (!!c.calling && kinds.includes(c.calling));
+
 // ---- Transport (r206)
 
 export const allMounts = (s: GameState): Mount[] => [...s.party.flatMap(c => (c.mount ? [c.mount] : [])), ...s.spareMounts];
@@ -35,6 +38,8 @@ export function ridingCapacity(s: GameState): number | null {
   if (fit.length < riders || fit[riders - 1] < 20) return null;
   return fit.reduce((n, c) => n + c, 0) - 20 * riders;
 }
+export const anyMount = (s: GameState) => allMounts(s).length > 0;
+export const allWinged = (s: GameState) => allMounts(s).filter(m => m.kind === 'pegasus').length >= s.party.length;
 export const allMounted = (s: GameState) => allMounts(s).length >= s.party.length;
 /** Who has something to ride: owners first, then spare mounts go to the prince and on down the line. */
 export function mountedIds(s: GameState): string[] {
@@ -85,7 +90,7 @@ export function join(ctx: Ctx, cs: Character[], terms: Terms, section: string): 
   const { s } = ctx;
   const marked = s.effects.some(e => e.type === 'markOfCain');
   return cs.flatMap(c => {
-    if (marked && ['priest', 'monk'].includes(c.kind)) {
+    if (marked && isA(c, ['priest', 'monk'])) {
       say(ctx, section, `${c.name} sees the mark of Cain and will not join you.`);
       return [];
     }

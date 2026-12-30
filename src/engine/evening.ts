@@ -2,7 +2,7 @@
 import { hexInfo, isSettlement } from './board.ts';
 import { runSection } from './events/index.ts';
 import { amount, choose, roll, say, type Ctx } from './flow.ts';
-import { allMounts, find, followers, isUp, effectiveSkill, pay, prince, removeFromParty, wits, wound } from './party.ts';
+import { allMounts, find, followers, isA, isUp, effectiveSkill, pay, prince, removeFromParty, wits, wound } from './party.ts';
 import { tables } from './tables.ts';
 import type { Character, Flow, GameState, Mount, Option } from './types.ts';
 
@@ -162,7 +162,7 @@ function* wages(ctx: Ctx): Flow {
 
 const PRIVATE = ['priest', 'monk', 'magician', 'wizard', 'witch'];
 export function rooms(s: GameState): number {
-  const alone = followers(s).filter(c => PRIVATE.includes(c.kind)).length;
+  const alone = followers(s).filter(c => isA(c, PRIVATE)).length;
   return 1 + alone + Math.ceil((followers(s).length - alone) / 2);
 }
 

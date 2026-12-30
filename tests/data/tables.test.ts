@@ -25,6 +25,8 @@ test('option tables', () => {
   expect(tables.options.e002.negotiate[7]).toBeUndefined();
   expect(tables.options.e050.evade[5].ref).toBe('r318');
   expect(tables.options.e005.evade[4].ref).toBe('r319'); // ruling e005-r119
+  expect(tables.options.e006.talk[2]).toEqual({ ref: 'r332', amount: 10, label: 'bribe to hire (10)' }); // ruling e006-r332
+  expect(tables.options.e006.evade[1].ref).toBe('r322');
   expect(Object.keys(tables.options.e018)).toEqual(['talk', 'fight']);
 });
 

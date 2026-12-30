@@ -85,6 +85,8 @@ for (const f of ['sources/rules.html', 'sources/travel.html', 'sources/events.ht
 // The rules file ends with its page footer.
 const last = all.get('r343')!;
 last.body = last.body.slice(0, last.body.findIndex(b => 'p' in b && b.p.startsWith('Barbarian Prince Copyright')));
+const credits = all.get('e195')!;
+credits.body = credits.body.slice(0, credits.body.findIndex(b => 'p' in b && b.p === 'Credits'));
 useTravelPhoto();
 applyFixes(all, JSON.parse(read('data/text-fixes.json')));
 for (const e of JSON.parse(read('data/errata.json')) as { section: string; text: string; status: string }[])

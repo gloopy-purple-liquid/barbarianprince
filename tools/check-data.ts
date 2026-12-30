@@ -16,7 +16,7 @@ export function loadData(): Data {
 /** The first word of an option label tells which kind of section it must lead to. */
 const families: [RegExp, RegExp][] = [
   [/^surprised/i, /^Surprised/], [/^surprise/i, /^Surprise$/], [/^attacked/i, /^Attacked/], [/^attack/i, /^Attack$/],
-  [/^hide/i, /^Hide/], [/^bribe/i, /^Bribe/], [/^(\*?pass)/i, /^Pass/], [/^escapee/i, /^Escapee/],
+  [/^hide/i, /^Hide/], [/^bribe to hire/i, /^Bribe to Hire/], [/^bribe.*pass/i, /^Bribe to Pass/], [/^bribe/i, /^Bribe/], [/^(\*?pass)/i, /^Pass/], [/^escapee/i, /^Escapee/],
   [/^escape.*(mtd|mounted)/i, /Mounted/], [/^escape.*fly/i, /Flying/], [/^escape/i, /^Escape(?!e)/],
   [/^conver/i, /^Conversation/], [/^inquiry/i, /Inquiry/], [/^looter/i, /^Looter/], [/^hireling/i, /Hirelings/],
   [/^plead/i, /^Plead/], [/^ally/i, /^Ally/], [/^battle/i, /^Battle/],

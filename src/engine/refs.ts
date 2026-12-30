@@ -15,6 +15,10 @@ export interface Encounter {
   fightOptions?: Partial<FightOptions>;
   /** After every one of them has been killed. */
   onKilled?: (ctx: Ctx) => Flow;
+  /** They only hire out together. */
+  oneGroup?: boolean;
+  /** The option and result that led here. */
+  via?: { option: string; result: number };
   onJoined?: (ctx: Ctx, joined: Character[]) => Flow;
 }
 export interface RefOptions { amount?: number; dieMod?: number }
@@ -30,7 +34,7 @@ function* witsRoll(ctx: Ctx, ref: string, enc: Encounter, how: 'equal' | 'exceed
   return (yield* witsMargin(ctx, ref, enc, need, purpose)) >= need;
 }
 
-function* battle(ctx: Ctx, enc: Encounter, start: FightStart, extra: Partial<FightOptions> = {}): Flow<Outcome> {
+export function* battle(ctx: Ctx, enc: Encounter, start: FightStart, extra: Partial<FightOptions> = {}): Flow<Outcome> {
   const result = yield* fight(ctx, { section: enc.section, foes: enc.foes, start, ...enc.fightOptions, ...extra });
   if (result === 'escaped') return yield* escape(ctx);
   if (result === 'won' && enc.onKilled) yield* enc.onKilled(ctx);
@@ -38,7 +42,7 @@ function* battle(ctx: Ctx, enc: Encounter, start: FightStart, extra: Partial<Fig
 }
 
 function* joinAll(ctx: Ctx, enc: Encounter, cs: Character[], terms: Terms): Flow<Outcome> {
-  const joined = join(ctx, cs, terms, enc.section);
+  const joined = join(ctx, cs, enc.oneGroup && !terms.groupId ? { ...terms, groupId: newId(ctx.s, 'g') } : terms, enc.section);
   if (joined.length && enc.onJoined) yield* enc.onJoined(ctx, joined);
   return joined.length ? 'joined' : 'done';
 }
@@ -55,6 +59,11 @@ function* offer(ctx: Ctx, ref: string, n: number, text: string, yes: string): Fl
 function* hireSome(ctx: Ctx, ref: string, enc: Encounter, wage: number): Flow<Outcome | null> {
   const { s } = ctx, most = Math.min(enc.foes.length, Math.floor(prince(s).gold / wage));
   if (!most) say(ctx, ref, 'You cannot pay the first day’s wages.');
+  if (enc.oneGroup) {
+    const all = enc.foes.length;
+    if (!(yield* offer(ctx, ref, all * wage, `They only hire out together, at ${wage} gold a day each. Today's pay is due now.`, `Hire all ${all}`))) return null;
+    return yield* joinAll(ctx, enc, enc.foes, { type: 'wage', wage, paidThroughDay: s.day });
+  }
   const n = yield* amount(ctx, ref, `Hire how many, at ${wage} gold a day each? Today's pay is due now.`, 0, most);
   if (!n) return null;
   pay(ctx, n * wage, ref, 'in wages');
@@ -223,8 +232,8 @@ export interface EncounterOptions {
   dieMods?: (option: string) => Mod[];
   /** Options that skip the die roll, such as riding away. */
   shortcuts?: { id: string; label: string; ref: string }[];
-  /** Highest result reachable, when the booklet limits it. */
-  max?: number;
+  /** Runs once, after the first choice and before the roll. A result ends the encounter. */
+  afterChoice?: (option: string) => Flow<Outcome | null>;
 }
 const labels: Record<string, string> = { talk: 'Talk', negotiate: 'Negotiate', evade: 'Evade', avoid: 'Avoid', fight: 'Fight', follow: 'Follow' };
 
@@ -242,12 +251,18 @@ export function* encounter(ctx: Ctx, enc: Encounter, o: EncounterOptions = {}): 
     const pick = yield* choose(ctx, enc.section, `You face ${names}. What do you do?`, options);
     tried.add(pick);
     const short = o.shortcuts?.find(x => x.id === pick);
+    if (tried.size === 1 && o.afterChoice) {
+      const end = yield* o.afterChoice(pick);
+      if (end) return end;
+    }
     let out: Outcome;
     if (short) out = yield* runRef(ctx, short.ref, enc);
     else {
       const col = table[pick], rolls = Object.keys(col).map(Number);
       const { total } = yield* roll(ctx, 1, labels[pick] ?? pick, { section: enc.section, mods: o.dieMods?.(pick) });
-      const row = col[Math.min(o.max ?? 99, Math.max(...rolls), Math.max(Math.min(...rolls), total))];
+      const result = Math.min(Math.max(...rolls), Math.max(Math.min(...rolls), total));
+      enc.via = { option: pick, result };
+      const row = col[result];
       out = yield* runRef(ctx, row.ref, enc, { amount: row.amount });
     }
     if (out !== 'retry') return out;

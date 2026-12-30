@@ -1,6 +1,6 @@
 import type { Character, GameState, Today } from './types.ts';
 
-export const newDay = (startHex: string): Today => ({ startHex, action: null, fought: false, escaped: false, hiding: false, afterMeal: [], mealOver: false, pursued: false, guest: false });
+export const newDay = (startHex: string): Today => ({ startHex, action: null, fought: false, escaped: false, hiding: false, afterMeal: [], mealOver: false, pursued: false, guest: false, byRoad: false, moreMoves: false });
 
 export function newPrince(): Character {
   return {

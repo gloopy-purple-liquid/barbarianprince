@@ -1,5 +1,5 @@
 import { confirm, roll, say, type Ctx } from './flow.ts';
-import { addWounds, afterWounds, effectiveSkill, isDead, isSerious, isUp, prince } from './party.ts';
+import { addWounds, afterWounds, effectiveSkill, isDead, isSerious, isUp, prince, removeFromParty, wound } from './party.ts';
 import { tables } from './tables.ts';
 import { loot } from './treasure.ts';
 import type { Character, FightStart, Flow, Mod } from './types.ts';
@@ -50,7 +50,9 @@ export function* fight(ctx: Ctx, o: FightOptions): Flow<'won' | 'escaped' | 'rou
   s.today.fought = true;
   say(ctx, o.section, { weSurprise: 'You surprise them.', weFirst: 'You strike first.', theyFirst: 'They strike first.', theySurprise: 'They surprise you.' }[o.start]);
 
-  for (let round = o.start === 'weSurprise' || o.start === 'theySurprise' ? 0 : 1; ; round++) {
+  if (o.start === 'theySurprise' && (yield* theirBomb(ctx, o))) return 'escaped';
+
+  for (let round = o.start === 'theySurprise' && bombed(o.foes) ? 1 : o.start === 'weSurprise' || o.start === 'theySurprise' ? 0 : 1; ; round++) {
     const free = round === 0; // only the side with surprise strikes
     const theirs = alive(), up = s.party.filter(isUp), ours = up.length ? up : [...s.party];
     if (!theirs.length) break;
@@ -91,9 +93,30 @@ export function* fight(ctx: Ctx, o: FightOptions): Flow<'won' | 'escaped' | 'rou
     }
     if (!free && o.afterRound) yield* o.afterRound(ctx, alive());
   }
-  say(ctx, o.section, 'You have won the fight.');
+  if (o.foes.some(isDead)) say(ctx, o.section, 'You have won the fight.');
   if (!o.noLoot) yield* loot(ctx, o.foes, o.section);
   return 'won';
+}
+
+/** Someone who surprises you with a nerve gas bomb throws it instead of striking (e190). True if the Prince flees. */
+const BOMB = 'e190';
+const thrown = new WeakSet<Character[]>();
+const bombed = (foes: Character[]) => thrown.has(foes);
+function* theirBomb(ctx: Ctx, o: FightOptions): Flow<boolean> {
+  const { s } = ctx, thrower = o.foes.find(f => f.items?.includes(BOMB));
+  if (!thrower) return false;
+  thrower.items = thrower.items!.filter(i => i !== BOMB);
+  thrown.add(o.foes);
+  say(ctx, BOMB, `${thrower.name} throws a nerve gas bomb.`);
+  let fled = false;
+  for (const c of [...s.party].reverse()) {
+    if (!s.party.includes(c)) continue;
+    const { total } = yield* roll(ctx, 1, `The gas reaches ${c.name}. 1 to 4: killed, 5: flees, 6: unharmed`, { section: BOMB });
+    if (total <= 4) yield* wound(ctx, c.id, c.endurance, BOMB);
+    else if (total === 5 && c.id === 'prince') fled = true;
+    else if (total === 5) yield* removeFromParty(ctx, c.id, 'deserted', BOMB);
+  }
+  return fled;
 }
 
 /** One side strikes; the wounds count only after everyone on it has struck. */

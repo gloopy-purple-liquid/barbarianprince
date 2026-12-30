@@ -1,5 +1,6 @@
 import { hexInfo, isNorth, isSettlement } from './board.ts';
 import { evening } from './evening.ts';
+import { wakeUp } from './events/hazards.ts';
 import { runSection } from './events/index.ts';
 import { choose, finish, roll, say, type Ctx } from './flow.ts';
 import type { StartOptions } from './game.ts';
@@ -63,6 +64,7 @@ function* act(ctx: Ctx, a: string): Flow {
 export function* day(ctx: Ctx): Flow {
   const { s } = ctx;
   s.today = newDay(s.hex);
+  yield* wakeUp(ctx);
   s.trail = ['r203'];
   let a: string;
   for (;;) {

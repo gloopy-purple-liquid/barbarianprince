@@ -42,7 +42,7 @@ function* apply(ctx: Ctx, id: string, e: ManualEdit): Flow {
     note(`${c.name} is offered a place.`);
     join(ctx, [joined], c.wage ? { type: 'wage', wage: c.wage, paidThroughDay: s.day } : { type: 'free' }, id);
   }
-  for (const r of e.remove ?? []) { if (find(s, r)) { note(`${find(s, r)!.name} is gone.`); yield* removeFromParty(ctx, r, 'left', id); } }
+  for (const r of e.remove ?? []) { if (find(s, r)) { note(`${find(s, r)!.name} is gone.`); yield* removeFromParty(ctx, r, 'dismissed', id); } }
   if (e.hex) { note(`moved to ${e.hex}.`); yield* moveTo(ctx, e.hex, id); (s.hexMemory[e.hex] ??= {}).visited = true; }
   if (e.day !== undefined && e.day !== s.day) { s.day = e.day; note(`the time track moves to day ${e.day}.`); }
   for (const [who, n] of Object.entries(e.wounds ?? {})) {

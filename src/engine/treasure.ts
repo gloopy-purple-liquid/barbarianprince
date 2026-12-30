@@ -2,7 +2,7 @@ import { roll, say, type Ctx } from './flow.ts';
 import { gainGold, newHorse } from './party.ts';
 import { tables } from './tables.ts';
 import type { Character, Flow } from './types.ts';
-import { sections } from './sections.ts';
+import { itemName, sections } from './sections.ts';
 
 /** Roll on the Treasure Table (r226). Returns gold; special possessions go straight to the party. */
 export function* rollWealth(ctx: Ctx, code: number, section: string, whose = 'Treasure'): Flow<number> {
@@ -32,6 +32,7 @@ export function* loot(ctx: Ctx, dead: Character[], section: string): Flow {
   let gold = 0;
   for (const f of dead) {
     gold += yield* rollWealth(ctx, f.wealth, section, f.name);
+    for (const item of f.items ?? []) { ctx.s.possessions.push(item); say(ctx, section, `You take ${f.name}'s ${itemName(item)}.`); }
     if (f.mount) { ctx.s.spareMounts.push(f.mount); say(ctx, section, `You take ${f.name}'s ${f.mount.kind}.`); }
   }
   yield* gainGold(ctx, gold, section);

@@ -1,5 +1,6 @@
 import { dirBetween, distance, hexInfo, isSettlement, neighbor, neighbors, riverBetween, roadBetween } from './board.ts';
 import { runSection } from './events/index.ts';
+import { badGoing, lameHorses, rideInRain } from './events/hazards.ts';
 import { roll, say, turnTo, type Ctx } from './flow.ts';
 import { followers, partySpeed, removeFromParty, settleLoads } from './party.ts';
 import { tables, type Line } from './tables.ts';
@@ -54,11 +55,12 @@ export function* travelEvent(ctx: Ctx, line: Line): Flow<Outcome | null> {
 function* enter(ctx: Ctx, to: HexId): Flow<boolean> {
   const { s } = ctx, from = s.hex, terrain = hexInfo(to).terrain;
   const stopped = (o: Outcome | null) => o === 'dayOver' || s.today.escaped || s.today.hiding;
-  if (roadBetween(from, to)) {
+  s.today.byRoad = roadBetween(from, to);
+  if (s.today.byRoad) {
     yield* moveTo(ctx, to, 'r204');
     const o = (yield* travelEvent(ctx, 'road')) ?? (yield* travelEvent(ctx, terrain));
     memory(s, to).visited = true;
-    return !stopped(o);
+    return !stopped(yield* findSecret(ctx, to, o));
   }
   const wasAcross = s.acrossRiver !== null, crossing = mustCross(s, to);
   if (crossing) {
@@ -69,18 +71,32 @@ function* enter(ctx: Ctx, to: HexId): Flow<boolean> {
   }
   // Once over the river, the terrain ahead decides whether you get lost (r205d).
   const lost = yield* lostRoll(ctx, crossing || wasAcross ? terrain : hexInfo(from).terrain);
-  if (!lost) yield* moveTo(ctx, to, 'r204');
+  if (lost) { s.today.moreMoves = false; yield* travelEvent(ctx, terrain); return false; }
+  yield* moveTo(ctx, to, 'r204');
   const o = yield* travelEvent(ctx, terrain);
-  if (!lost) memory(s, to).visited = true;
-  return !lost && !stopped(o);
+  memory(s, to).visited = true;
+  return !stopped(yield* findSecret(ctx, to, o));
+}
+
+/** Something you were told is in this hex, found after the normal travel events (e006, e008). */
+function* findSecret(ctx: Ctx, to: HexId, o: Outcome | null): Flow<Outcome | null> {
+  const { s } = ctx, secret = memory(s, to).secret;
+  if (!secret || s.hex !== to || s.today.hiding) return o;
+  delete memory(s, to).secret;
+  s.trail = [];
+  if (secret === 'halflings') return yield* runSection(ctx, 'e070');
+  const { total } = yield* roll(ctx, 1, 'You reach the ancient mines. What do you find?', { section: 'e006' });
+  return yield* runSection(ctx, ['e059', 'e059', 'e064', 'e064', 'e056', 'e028'][total - 1]);
 }
 
 /** The Travel action (r204), on foot or mounted. */
 export function* travelAction(ctx: Ctx): Flow {
   const { s } = ctx;
+  const walking = yield* rideInRain(ctx), speed = () => (walking ? 1 : partySpeed(s));
   for (let moved = 0; ; moved++) {
     yield* settleLoads(ctx);
-    if (moved && partySpeed(s) <= moved) return;
+    if (moved && speed() <= moved) return;
+    s.today.moreMoves = moved + 1 < speed();
     s.trail = ['r204'];
     const hexes = neighbors(s.hex).filter(h => !s.hexMemory[h]?.barred).map(id => {
       const road = roadBetween(s.hex, id), crossing = !road && mustCross(s, id), terrain = hexInfo(id).terrain;
@@ -92,7 +108,10 @@ export function* travelAction(ctx: Ctx): Flow {
       };
     });
     const to = (yield { kind: 'hex', sectionId: 'r204', text: moved ? 'You can ride on one more hex today.' : 'Where do you want to go?', hexes, canStop: moved > 0 }) as string;
-    if (to === 'stop' || !(yield* enter(ctx, to))) return;
+    if (to === 'stop') return;
+    const from = s.hex, risky = !walking && badGoing(s), more = yield* enter(ctx, to);
+    if (risky && s.hex !== from) yield* lameHorses(ctx);
+    if (!more) return;
   }
 }
 

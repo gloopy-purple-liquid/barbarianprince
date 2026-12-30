@@ -365,5 +365,84 @@
   "ruling": "Read it as 12 or 2.",
   "why": "The list has no other results.",
   "decidedBy": "project"
+ },
+ {
+  "id": "e008-join",
+  "sections": [
+   "e008"
+  ],
+  "issue": "\"The halfling will wander off\" whatever the conversation, but r341 and r342 can make him join.",
+  "sources": "e008, r341, r342",
+  "ruling": "If the reference makes him join, he joins. Otherwise he wanders off.",
+  "why": "You may have paid him; the reference is the more specific result.",
+  "decidedBy": "project"
+ },
+ {
+  "id": "e006-mines",
+  "sections": [
+   "e006",
+   "e008"
+  ],
+  "issue": "The mines or the village may turn out to lie off the map.",
+  "sources": "e006, e008",
+  "ruling": "Stop at the last hex on the map. For the village, roll the direction again.",
+  "why": "The booklet does not cover it.",
+  "decidedBy": "project"
+ },
+ {
+  "id": "e075-mounts",
+  "sections": [
+   "e075"
+  ],
+  "issue": "Which mount do the wolves kill?",
+  "sources": "e075",
+  "ruling": "Spare mounts first, then those of your followers, then yours.",
+  "why": "The booklet leaves it open; this is the kindest order.",
+  "decidedBy": "project"
+ },
+ {
+  "id": "e078-ride",
+  "sections": [
+   "e078"
+  ],
+  "issue": "What counts as \"travelling on mounts\"?",
+  "sources": "e078",
+  "ruling": "Your whole party can ride, and you chose to travel today.",
+  "why": "A party with anyone on foot walks at walking speed.",
+  "decidedBy": "project"
+ },
+ {
+  "id": "e007-bomb",
+  "sections": [
+   "e007",
+   "e190"
+  ],
+  "issue": "What does the elf magician’s bomb do to the Prince?",
+  "sources": "e190",
+  "ruling": "The same as to anyone: 1 to 4 kills, 5 means you flee (r218), 6 leaves you unharmed.",
+  "why": "The text says each character.",
+  "decidedBy": "project"
+ },
+ {
+  "id": "e052-after",
+  "sections": [
+   "e052"
+  ],
+  "issue": "After following the goblins, is the day over?",
+  "sources": "r219, e052",
+  "ruling": "Yes.",
+  "why": "r219 ends the day’s travel.",
+  "decidedBy": "project"
+ },
+ {
+  "id": "e006-r332",
+  "sections": [
+   "e006"
+  ],
+  "issue": "Talk result 2, \"bribe to hire (10)\", cites r322, which is Bribe to Pass.",
+  "sources": "e006, r322, r332",
+  "ruling": "Read as r332, Bribe to Hire.",
+  "why": "The label matches the title of r332, and only one digit differs.",
+  "decidedBy": "project"
  }
 ]

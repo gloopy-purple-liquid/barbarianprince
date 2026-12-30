@@ -3,7 +3,7 @@ import { allHexes, distance, hexInfo } from './board.ts';
 import { make, makeMany } from './events/build.ts';
 import { runSection } from './events/index.ts';
 import { amount, choose, confirm, roll, say, type Ctx } from './flow.ts';
-import { followers, gainGold, join, newHorse, pay, prince, removeFromParty, wits } from './party.ts';
+import { followers, gainGold, isA, join, newHorse, pay, prince, removeFromParty, wits } from './party.ts';
 import { escape, memory, travelEvent } from './travel.ts';
 import { rollWealth } from './treasure.ts';
 import type { Character, Flow, Mod, Outcome } from './types.ts';
@@ -115,8 +115,8 @@ const MAGIC = ['magician', 'wizard', 'witch'], CLERGY = ['priest', 'monk'];
 
 export function* audienceAction(ctx: Ctx): Flow {
   const { s } = ctx, site = hexInfo(s.hex).site!, { from, results } = AUDIENCE[site === 'castle' ? s.hex : site], mods: Mod[] = [];
-  const magic = followers(s).filter(c => MAGIC.includes(c.kind));
-  if (site === 'temple') mods.push({ label: 'clergy in your party', value: followers(s).some(c => CLERGY.includes(c.kind)) ? 1 : 0 });
+  const magic = followers(s).filter(c => isA(c, MAGIC));
+  if (site === 'temple') mods.push({ label: 'clergy in your party', value: followers(s).some(c => isA(c, CLERGY)) ? 1 : 0 });
   if (magic.length && (site === 'temple' || s.hex === '1212')) {
     const names = magic.map(c => c.name).join(', ');
     const go = (yield* choose(ctx, 'r211', site === 'temple' ? `The temple dislikes ${names}: -2 on the roll unless you send them away.` : `The Baron would take ${names} into his service: +1 on the roll if you let them go.`, [

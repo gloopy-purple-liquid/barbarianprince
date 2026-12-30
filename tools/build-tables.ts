@@ -11,7 +11,7 @@ type T = { head: string[]; rows: string[][] };
 const tablesOf = (s: Section) => s.body.filter((b): b is Extract<Block, { table: unknown }> => 'table' in b).map(b => b.table as T);
 
 /** Broken references, corrected as listed in data/rulings.json. */
-const refFixes: Record<string, Record<string, string>> = { e005: { r119: 'r319' } };
+const refFixes: Record<string, Record<string, string>> = { e005: { r119: 'r319' }, e006: { 'bribe to hire (10) r322': 'r332' } };
 
 const names: Record<string, string> = { 'Cross River': 'river', 'On Road': 'road' };
 const travel = Object.fromEntries(tablesOf(rules.r207)[0].rows.map(([name, lost, event, ...rest]) => [
@@ -40,7 +40,7 @@ for (const s of Object.values(events)) {
       const words = r[i + 1]?.replace(/^\W+/, '');
       if (!m) { if (words) col[parseInt(r[0])] = { ref: 'special', label: words }; continue; }
       const amount = m[1].match(/\((\d+)\)/)?.[1] ?? m[3];
-      col[parseInt(r[0])] = { ref: refFixes[s.id]?.[m[2]] ?? m[2], ...(amount ? { amount: +amount } : {}), label: m[1] };
+      col[parseInt(r[0])] = { ref: refFixes[s.id]?.[m[2]] ?? refFixes[s.id]?.[r[i + 1]] ?? m[2], ...(amount ? { amount: +amount } : {}), label: m[1] };
     }
     options[s.id][h.replace(/\W/g, '').toLowerCase()] = col;
   });
