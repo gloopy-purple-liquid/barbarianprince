@@ -1,4 +1,5 @@
 // Renders the miniatures to public/minis. They are sculpted as formulas (see the .glsl files), so there is no model file.
+// Only the skull comes from a real model: see skull.mjs.
 // Run: npm run minis            all of them
 //      npm run minis -- prince  one, and with a second argument a file to write a large picture to
 import { chromium } from '@playwright/test';
@@ -28,7 +29,6 @@ for (const [name, kind] of Object.entries(BEASTS)) {
   SHOTS[name] = { ...view, yaw: Math.PI - .75 };
   if (['griffon', 'eagle'].includes(name)) SHOTS[name + '-friend'] = { ...view, yaw: .75 };
 }
-SHOTS.skull = { model: 'skull', w: 720, h: 720, scale: 2.2, look: [0, .82, 0], yaw: .28, pitch: .04 };
 SHOTS['prince-friend'] = { ...stage, model: 'prince', yaw: -.55 };
 const [only, big] = process.argv.slice(2);
 const browser = await chromium.launch({ args: ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist'] });

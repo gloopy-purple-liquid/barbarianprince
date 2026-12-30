@@ -163,7 +163,7 @@ button.figure-at:hover:not(.at-risk, .up-next) img { filter: url(#glow-hover); }
 
 /* The end of a prince. */
 .doom { position: fixed; inset: 0; width: 100%; height: 100%; max-width: none; max-height: none; box-sizing: border-box; border: 0; margin: 0; padding: 2vh 1rem; overflow: auto; color: #efe6d2; background: radial-gradient(circle at 50% 38%, #3a0d0dee, #0b0608f7 65%); display: flex; flex-direction: column; align-items: center; justify-content: safe center; text-align: center; animation: dusk 1.2s ease-out; }
-.doom::backdrop { background: none; } .doom > img { flex: 0 1 auto; min-height: 9rem; height: 62vh; max-width: 100%; object-fit: contain; filter: drop-shadow(0 0 3rem #000); animation: loom 1.8s cubic-bezier(.2, .8, .3, 1); }
-.epitaph { max-width: 34rem; margin-top: -5vh; position: relative; animation: dusk 1s .9s ease-out backwards; } .epitaph h2 { font-size: 2.4rem; margin: 0; color: #fff; } .epitaph .new-game { display: flex; flex-direction: column; align-items: center; gap: .5rem; margin-top: .8rem; } .epitaph button.quiet { color: inherit; background: none; margin-top: .8rem; }
+.doom::backdrop { background: none; } .doom > img { flex: 0 1 auto; min-height: 9rem; height: 68vh; max-width: 100%; object-fit: contain; filter: drop-shadow(0 0 3rem #000); animation: loom 1.8s cubic-bezier(.2, .8, .3, 1); }
+.epitaph { max-width: 34rem; margin-top: 0; position: relative; animation: dusk 1s .9s ease-out backwards; } .epitaph h2 { font-size: 2.4rem; margin: 0; color: #fff; } .epitaph .new-game { display: flex; flex-direction: column; align-items: center; gap: .5rem; margin-top: .8rem; } .epitaph button.quiet { color: inherit; background: none; margin-top: .8rem; }
 @keyframes dusk { from { opacity: 0; } } @keyframes loom { from { transform: translateY(45vh) scale(.25); opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .doom, .doom > img, .epitaph { animation: none; } }

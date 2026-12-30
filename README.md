@@ -24,6 +24,7 @@ npm run dev
 ## Where the rules come from
 
 - `tools/minis/` holds the miniatures and the dice, sculpted as formulas after the box cover and the metal figure that came with the game. `npm run minis` renders them to `public/minis/`.
+- The skull shown when you lose is rendered by `tools/minis/skull.mjs` from "Skull - Realistic" in Blender Studio's Human Base Meshes (Dan Ulrich, Paul Kotelevets, Tonatiuh de San Julián, Julien Kaspar), which is public domain (CC0).
 - `sources/` holds the original files. `data/sections/` is generated from them by `npm run import-text`.
 - `data/text-fixes.json` lists every typing error corrected in the retyped booklets.
 - `data/errata.json` lists the official errata.
