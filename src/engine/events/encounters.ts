@@ -1,5 +1,6 @@
 // Events about meeting people: e002 to e008, e018, e022, e050 to e052 and e128.
 import { hexInfo, nearestSettlement, neighbor } from '../board.ts';
+import { eventHex } from '../places.ts';
 import { amount, choose, confirm, roll, say, type Ctx } from '../flow.ts';
 import { sellTrophies } from '../evening.ts';
 import { allMounted, allWinged, anyMount, cost, followers, newHorse, pay, prince, removeFromParty, wits } from '../party.ts';
@@ -70,7 +71,7 @@ function* mines(ctx: Ctx): Flow {
 }
 
 export function* e007(ctx: Ctx): Flow<Outcome> {
-  const { s } = ctx, forest = hexInfo(s.hex).terrain === 'forest', elf = make(ctx, 'Elf', 'elf', 5, 5, 15), foes = [elf];
+  const { s } = ctx, forest = hexInfo(eventHex(s)).terrain === 'forest', elf = make(ctx, 'Elf', 'elf', 5, 5, 15), foes = [elf];
   return yield* encounter(ctx, { section: 'e007', foes, witsMod: mod('-1 against an elf', -1) }, {
     shortcuts: !forest && anyMount(s) ? [ride] : [],
     *afterChoice() {
@@ -90,7 +91,9 @@ export function* e007(ctx: Ctx): Flow<Outcome> {
 }
 
 export function* e008(ctx: Ctx): Flow<Outcome> {
-  const { s } = ctx, foes = [make(ctx, 'Halfling', 'halfling', 3, 6, 4)], enc: Encounter = { section: 'e008', foes };
+  const { s } = ctx, foes = [make(ctx, 'Halfling', 'halfling', 3, 6, 4)];
+  // "Regardless of the outcome of the conversation, the halfling will wander off."
+  const enc: Encounter = { section: 'e008', foes, *instead(ctx) { say(ctx, 'e008', 'He likes the idea, but wanders off all the same.'); return 'done'; } };
   const a = yield* choose(ctx, 'e008', 'You meet a halfling.', [{ id: 'attack', label: 'Attack him' }, { id: 'talk', label: 'Talk with him' }, { id: 'pass', label: 'Pass by' }]);
   if (a === 'pass') return 'done';
   if (a === 'attack') return yield* battle(ctx, { ...enc, fightOptions: { *afterRound(ctx, alive) {

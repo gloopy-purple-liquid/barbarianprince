@@ -1,7 +1,7 @@
 import type { Character, GameState, Today } from './types.ts';
 
 export const newDay = (startHex: string): Today => ({ startHex, action: null, fought: false, escaped: false, hiding: false, afterMeal: [], mealOver: false, pursued: false, guest: false, bill: 0, byRoad: false, moreMoves: false,
-  fed: false, asTown: false, noHunt: false, eagles: false, loyal: false, noCache: false, stranded: false, scouted: false, sure: false, lost: false, crossing: null, storm: false, flew: false, escorted: false, beforeMeal: [], supper: false, flying: false, range: 3, elsewhere: false,
+  fed: false, asTown: false, noHunt: false, eagles: false, loyal: false, noCache: false, stranded: false, scouted: false, sure: false, lost: null, crossing: null, storm: false, flew: false, escorted: false, beforeMeal: [], supper: false, flying: false, range: 3, elsewhere: false,
 });
 
 export function newPrince(): Character {

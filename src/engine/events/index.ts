@@ -1,4 +1,5 @@
 import { hexInfo } from '../board.ts';
+import { eventHex } from '../places.ts';
 import { roll, turnTo, type Ctx } from '../flow.ts';
 import { manualSection } from '../manual.ts';
 import { theft } from '../town.ts';
@@ -32,8 +33,8 @@ export const handlers: Record<string, (ctx: Ctx) => Flow<Outcome>> = {
 };
 /** r281: another event for the terrain you are in. */
 function* travelLine(ctx: Ctx): Flow<Outcome> {
-  const { total } = yield* roll(ctx, 1, `Which event? (${hexInfo(ctx.s.hex).terrain})`, { section: 'r207' });
-  return yield* runSection(ctx, tables.travel[hexInfo(ctx.s.hex).terrain].refs[total - 1]);
+  const { total } = yield* roll(ctx, 1, `Which event? (${hexInfo(eventHex(ctx.s)).terrain})`, { section: 'r207' });
+  return yield* runSection(ctx, tables.travel[hexInfo(eventHex(ctx.s)).terrain].refs[total - 1]);
 }
 
 export function* runSection(ctx: Ctx, id: string): Flow<Outcome> {

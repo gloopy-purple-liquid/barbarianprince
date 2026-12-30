@@ -201,12 +201,12 @@ for (const auto of ['off', 'on']) test(`the first time you get lost, the rules a
   await expect(title).not.toContainText('r205');
 });
 
-test('an event that asks nothing still gets its page', async ({ page }) => {
-  const { save } = find((p, s) => ['e087', 'e078', 'e079'].some(e => s.log.slice(-6).some(l => l.section === e && !l.roll)) && p.sectionId === 'r215', ['travel']);
-  const at = (n: number) => Game.load({ ...save, answers: save.answers.slice(0, n) }, playGame), n = save.answers.length;
-  const event = at(n).state.log.findLast(l => ['e087', 'e078', 'e079'].includes(l.section))!;
-  let k = n;
-  while (at(k).state.log.some(l => l.section === event.section)) k--;
+for (const [what, ids, prefer] of [['met on the road', ['e087', 'e078', 'e079'], ['travel']], ['found in a ruin', ['e135'], ['ruins', 'rest']]] as const) test(`an event that asks nothing still gets its page: ${what}`, async ({ page }) => {
+  const is = (l: { section: string; roll?: unknown }) => (ids as readonly string[]).includes(l.section) && !l.roll;
+  const { save, state } = find((p, s) => s.log.slice(-6).some(is) && p.sectionId === 'r215', [...prefer]);
+  const event = state.log.findLast(is)!;
+  let k = save.answers.length;
+  while (Game.load({ ...save, answers: save.answers.slice(0, k) }, playGame).state.log.some(l => l.section === event.section)) k--;
   await open(page, { ...save, answers: save.answers.slice(0, k) });
   const title = page.locator('article h2');
   for (let i = 0; i < 4 && !(await title.innerText()).includes(event.section); i++) {
@@ -216,5 +216,5 @@ test('an event that asks nothing still gets its page', async ({ page }) => {
   await expect(title).toContainText(event.section);
   await expect(page.locator('.ask')).toContainText(event.text);
   await page.getByRole('button', { name: 'Go on' }).click();
-  await expect(title).toContainText('r215');
+  await expect(title).not.toContainText(event.section);
 });

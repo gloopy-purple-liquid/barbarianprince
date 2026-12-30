@@ -377,15 +377,6 @@ test('gold hidden in a cache is marked on the map', async ({ page }) => {
   expect(inside).toBe(true);
 });
 
-test('a game saved just before a change that leaves the rules alone still opens', async ({ page }) => {
-  await start(page);
-  await toMorning(page);
-  await page.evaluate(() => { localStorage['bp.save'] = JSON.stringify({ ...JSON.parse(localStorage['bp.save']), version: '6a636f65f796' }); });
-  await page.goto('/');
-  await expect(page.getByText('What will you do today?')).toBeVisible();
-  await expect(page.getByRole('alert')).toHaveCount(0);
-});
-
 test('the first page of the story lists where the caravan can take you', async ({ page }) => {
   await start(page);
   for (const name of [/^Roll/, /^Roll/, 'Go on']) await page.getByRole('button', { name }).click();

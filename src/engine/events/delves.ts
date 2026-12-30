@@ -2,7 +2,7 @@
 import { allHexes, distance, hexInfo, neighbor } from '../board.ts';
 import { choose, confirm, DayEnds, oneOf, passDays, roll, say, type Ctx } from '../flow.ts';
 import { gainItem, resist } from '../items.ts';
-import { find, followers, gainGold, isA, isDead, newHorse, prince, princeDies, removeFromParty, scatter, settleLoads, strip, wits, wound } from '../party.ts';
+import { find, followers, gainGold, isA, isDead, isUp, newHorse, prince, princeDies, removeFromParty, scatter, settleLoads, strip, wits, wound } from '../party.ts';
 import { memory } from '../places.ts';
 import { anyItem, anyOf, CLERGY, LEARNED, MAGIC } from '../possessions.ts';
 import { battle, runRef } from '../refs.ts';
@@ -26,15 +26,35 @@ function* turnOver(ctx: Ctx, section: string, question: string, six: string[]): 
   say(ctx, section, 'You find nothing.');
   return 'dayOver';
 }
-/** r227. You open it yourself, so that what is inside is yours. */
-export function* trap(ctx: Ctx): Flow {
+/** Who opens it? They take the risk, and what is inside is theirs (r227). */
+function* opener(ctx: Ctx, section: string): Flow<string> {
+  const able = ctx.s.party.filter(isUp);
+  if (!able.some(c => c.id !== 'prince')) return 'prince';
+  return yield* choose(ctx, section, 'Who opens it? Whoever does takes the risk, and keeps what is inside.', able.map(c => ({ id: c.id, label: c.id === 'prince' ? 'You do' : c.name })));
+}
+/** The contents, for whoever opened it. If the trap killed them, it falls to you (r225). */
+function* contents(ctx: Ctx, by: string, section: string, code: number, pegasus: 'mount' | 'lineA' | 'talisman' = 'mount'): Flow {
+  const { s } = ctx, c = find(s, by);
+  if (!c || c.id === 'prince') return yield* treasure(ctx, code, section, pegasus);
+  const things = s.possessions.length, mounts = s.spareMounts.length, gold = yield* rollWealth(ctx, code, section, undefined, pegasus);
+  (c.items ??= []).push(...s.possessions.splice(things));
+  if (!c.mount && s.spareMounts.length > mounts) c.mount = s.spareMounts.pop()!;
+  c.gold += gold;
+  say(ctx, section, `${c.name} keeps what is inside, with ${gold} gold.`);
+}
+/** r227, for whoever opens it. */
+export function* trap(ctx: Ctx, by = 'prince'): Flow {
   const { s } = ctx, sec = 'r227', { total } = yield* roll(ctx, 1, 'What does the trap do?', { section: sec });
   const n = function* (q: string): Flow<number> { return (yield* roll(ctx, 1, q, { section: sec })).total; };
-  if (total === 1) yield* wound(ctx, 'prince', 1, sec, true);
-  else if (total === 2) yield* wound(ctx, 'prince', yield* n('How many wounds from the acid?'), sec);
-  else if (total === 3) yield* wound(ctx, 'prince', yield* n('How many poison wounds from the gas?'), sec, true);
-  else if (total === 4) { const k = Math.ceil((yield* n('How bad is the plague dust? (half the die, rounded up)')) / 2); s.effects.push({ type: 'r227', untilDay: Infinity, data: k }); say(ctx, sec, `You will suffer ${k} wound${k === 1 ? '' : 's'} each evening until you recover.`); }
-  else if (total === 5) yield* wound(ctx, 'prince', (yield* n('How many wounds from the spikes? (the die plus 3)')) + 3, sec);
+  if (total === 1) yield* wound(ctx, by, 1, sec, true);
+  else if (total === 2) yield* wound(ctx, by, yield* n('How many wounds from the acid?'), sec);
+  else if (total === 3) yield* wound(ctx, by, yield* n('How many poison wounds from the gas?'), sec, true);
+  else if (total === 4) {
+    const k = Math.ceil((yield* n('How bad is the plague dust? (half the die, rounded up)')) / 2);
+    s.effects.push({ type: 'r227', untilDay: Infinity, data: { by, k } });
+    say(ctx, sec, `${by === 'prince' ? 'You' : find(s, by)!.name} will suffer ${k} wound${k === 1 ? '' : 's'} each evening until ${by === 'prince' ? 'you recover' : 'recovery'}.`);
+  }
+  else if (total === 5) yield* wound(ctx, by, (yield* n('How many wounds from the spikes? (the die plus 3)')) + 3, sec);
   else say(ctx, sec, 'The trap does nothing.');
 }
 
@@ -72,11 +92,14 @@ export function* e028(ctx: Ctx): Flow<Outcome> {
 export function* e029(ctx: Ctx): Flow<Outcome> { return yield* runSection(ctx, yield* oneOf(ctx, 'e029', 'Danger or treasure?', ['e028', 'e032', 'e036', 'e037', 'e038', 'e044'])); }
 export function* e030(ctx: Ctx): Flow<Outcome> { yield* gainGold(ctx, 1, 'e030'); return 'dayOver'; }
 export function* e031(ctx: Ctx): Flow<Outcome> {
-  const w = wits(ctx.s);
-  if ((yield* roll(ctx, 1, `Do you outwit the trap? Less than ${w}: yes`, { section: 'e031' })).total >= w) yield* trap(ctx);
-  yield* treasure(ctx, 50, 'e031');
+  const w = wits(ctx.s), by = yield* opener(ctx, 'e031');
+  if ((yield* roll(ctx, 1, `Do you outwit the trap? Less than ${w}: yes`, { section: 'e031' })).total >= w) yield* trap(ctx, by);
+  yield* contents(ctx, by, 'e031', 50);
   if ((yield* roll(ctx, 1, 'Does the Gift of Charm turn to dust? 5 or 6: yes', { section: 'e031' })).total >= 5) say(ctx, 'e031', 'The gift turns to dust.');
-  else gainItem(ctx, 'e182', 'e031');
+  else {
+    const c = find(ctx.s, by);
+    if (c && by !== 'prince') { (c.items ??= []).push('e182'); say(ctx, 'e031', `${c.name} has a Gift of Charm (e182).`); } else gainItem(ctx, 'e182', 'e031');
+  }
   return 'dayOver';
 }
 export function* e032(ctx: Ctx): Flow<Outcome> {
@@ -120,15 +143,17 @@ export function* e037(ctx: Ctx): Flow<Outcome> { gainItem(ctx, yield* oneOf(ctx,
 export function* e038(ctx: Ctx): Flow<Outcome> { gainItem(ctx, yield* oneOf(ctx, 'e038', 'What is in the cache?', ['e180', 'e181', 'e182', 'e185', 'e187', 'e190']), 'e038'); return 'dayOver'; }
 export function* e039(ctx: Ctx): Flow<Outcome> {
   if (!(yield* confirm(ctx, 'e039', 'You find a locked chest.', 'Open it', 'Leave it'))) return 'dayOver';
-  if ((yield* roll(ctx, 1, 'Is the lock trapped? 3 or more: yes', { section: 'e039' })).total >= 3) yield* trap(ctx);
+  const by = yield* opener(ctx, 'e039');
+  if ((yield* roll(ctx, 1, 'Is the lock trapped? 3 or more: yes', { section: 'e039' })).total >= 3) yield* trap(ctx, by);
   if ((yield* roll(ctx, 1, 'Is the chest empty? 6: yes', { section: 'e039' })).total === 6) say(ctx, 'e039', 'The chest is empty.');
-  else yield* treasure(ctx, 60, 'e039', 'lineA');
+  else yield* contents(ctx, by, 'e039', 60, 'lineA');
   return 'dayOver';
 }
 export function* e040(ctx: Ctx): Flow<Outcome> {
   if (!(yield* confirm(ctx, 'e040', 'You find a treasure chest with a trap on it.', 'Try to open it', 'Leave it'))) return 'dayOver';
-  if (yield* outwits(ctx, 'e040', 'Do you spring the trap?')) yield* trap(ctx);
-  yield* treasure(ctx, yield* oneOf(ctx, 'e040', 'How rich is the treasure?', [5, 25, 50, 60, 70, 100]), 'e040', 'talisman');
+  const by = yield* opener(ctx, 'e040');
+  if (yield* outwits(ctx, 'e040', 'Do you spring the trap?')) yield* trap(ctx, by);
+  yield* contents(ctx, by, 'e040', yield* oneOf(ctx, 'e040', 'How rich is the treasure?', [5, 25, 50, 60, 70, 100]), 'talisman');
   return 'dayOver';
 }
 export function* e041(ctx: Ctx): Flow<Outcome> { return yield* turnOver(ctx, 'e041', 'What do you see in the stone?', ['e143', 'e144', 'e145', 'e146', 'e147', '']); }

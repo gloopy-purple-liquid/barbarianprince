@@ -133,3 +133,18 @@ test('clergy will not follow a man with the mark of Cain', () => {
   join(c, [mk({ kind: 'priest' }), mk({ kind: 'human' })], { type: 'free' }, 'r334');
   expect(c.s.party.map(x => x.kind)).toEqual(['prince', 'human']);
 });
+
+test('gold in the hands of followers weighs as much as yours (r206)', () => {
+  const c = mkCtx();
+  c.s.party[0].gold = 60;
+  const before = load(c.s);
+  c.s.party.push(mk({ gold: 150 }));
+  expect([before, load(c.s)]).toEqual([1, 3]);
+});
+test('what nobody can carry is left behind, a follower’s gold too, and not in your cache', () => {
+  const c = mkCtx();
+  Object.assign(c.s.party[0], { gold: 0, starvedDays: 9 });
+  c.s.party.push(mk({ id: 'pal', gold: 5, starvedDays: 9 }));
+  run(c, settleLoads(c), ['purse:pal']);
+  expect([c.s.party[1].gold, c.s.party[0].gold, c.s.hexMemory[c.s.hex]?.caches]).toEqual([0, 0, undefined]);
+});

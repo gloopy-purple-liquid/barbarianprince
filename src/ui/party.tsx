@@ -54,7 +54,6 @@ export function PartySheet() {
           <li>Feed: it grazes for free in farmland, countryside, forest and hills. In other country it eats 2 food a day, and in a settlement 1 gold or 2 food. <Ref id="r215" /></li>
           <li>Stable: in a settlement it needs a place for the night, at 1 gold. Without one it is stolen on a 4 or more. <Ref id="r217" /></li>
         </ul>
-        <p>You take the mounts of enemies you kill, along with their gold. <Ref id="r225" /></p>
       </>}
       <h3>Possessions</h3>
       {s.possessions.length ? <ul>{s.possessions.map(i => <li>{sections[i] ? <button class="ref" onClick={() => { open(i); }}>{itemName(i)}</button> : itemName(i)}</li>)}</ul> : <p>None.</p>}

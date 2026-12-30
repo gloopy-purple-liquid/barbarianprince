@@ -43,13 +43,12 @@ export function* rollItem(ctx: Ctx, letter: string, section: string, what: strin
   say(ctx, section, `You find a special possession: ${sections[item].title} (${item}).`);
 }
 
-/** Take the wealth and mounts of the dead (r225). */
+/** Take the wealth of the dead (r225). Their mounts are not yours to take. */
 export function* loot(ctx: Ctx, dead: Character[], section: string): Flow {
   let gold = 0;
   for (const f of dead) {
     gold += (yield* rollWealth(ctx, f.wealth, section, f.name)) + f.gold;
     for (const item of f.items ?? []) { ctx.s.possessions.push(item); say(ctx, section, `You take ${f.name}'s ${itemName(item)}.`); }
-    if (f.mount) { ctx.s.spareMounts.push(f.mount); say(ctx, section, `${f.name} no longer needs the ${f.mount.kind}, so you take it.`); }
   }
   yield* gainGold(ctx, gold, section);
 }

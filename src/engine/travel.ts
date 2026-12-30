@@ -98,7 +98,7 @@ function* enter(ctx: Ctx, to: HexId): Flow<boolean> {
   }
   // Once over the river, the terrain ahead decides whether you get lost (r205d).
   const lost = yield* lostRoll(ctx, crossing || wasAcross ? terrain : hexInfo(from).terrain);
-  if (lost) { s.today.moreMoves = false; s.today.lost = true; yield* travelEvent(ctx, terrain); s.today.lost = false; return false; }
+  if (lost) { s.today.moreMoves = false; s.today.lost = to; yield* travelEvent(ctx, terrain); s.today.lost = null; return false; }
   if (pass) yield* highPass(ctx);
   yield* moveTo(ctx, to, 'r204');
   if (memory(s, to).keep) { yield* runSection(ctx, 'e061'); return false; }

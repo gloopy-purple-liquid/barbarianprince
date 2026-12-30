@@ -8,7 +8,7 @@ import { spot, tablePage, type Spot } from './lookup.ts';
 
 const SAVE = 'bp.save', LAST = 'bp.lastResult', AUTO = 'bp.autoRoll', KEY = 'bp.mapKey';
 /** Earlier versions that play exactly like this one: only the page or the words beside a choice have changed. */
-const SAME_RULES = ['6a636f65f796', 'f866a6717d0c', '8672785e72c0', '4f80deb892d1', '8f90e766a402'];
+const SAME_RULES: string[] = [];
 const read = (key: string) => { try { return localStorage.getItem(key); } catch { return null; } };
 /** Shown when the browser refuses to store anything. */
 export const cannotSave = signal(false);
@@ -180,6 +180,11 @@ export function act(promptNo: number, a: Answer, event?: Event) {
     const lost = gotLost(g, from);
     if (lost && review.value) review.value = { ...review.value, note: `${review.value.note ?? ''} ${lost.note}`.trim() };
     toShow = [...(lost?.first ? [{ section: 'r205', spot: null, note: `You are lost. ${lost.note}` }] : []), ...(g.state.result ? [] : passedBy(g, from, seen))];
+    // An event that left no trace at all is still what the table sent you to.
+    if (at?.row !== undefined && !g.state.result) {
+      const row = pageTables(tablePage(p as Prompt & { kind: 'roll' }))[at.table].rows[at.row], id = (at.col === undefined ? row.at(-1) : row[at.col])!.trim();
+      if (/^e\d{3}$/.test(id) && !visited.includes(id) && !g.state.log.slice(from).some(l => l.section === id)) toShow.unshift({ section: id, spot: null, note: 'This changes nothing for you here.' });
+    }
     if (!review.value) review.value = toShow.shift() ?? null;
   } catch (e) { failed(e); }
 }

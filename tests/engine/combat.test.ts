@@ -53,6 +53,11 @@ describe('fight', () => {
     expect(r.value).toBe('escaped');
     expect(c.s.party[0].wounds).toBe(1);
   });
+  test('the dead leave their wealth, but not their mounts (r225)', () => {
+    const c = mkCtx([5, 6, 1]);
+    run(c, fight(c, { section: 'e003', foes: [foe({ endurance: 2, wealth: 2, mount: { id: 'h', kind: 'horse', starvedDays: 0 } })], start: 'weFirst' }), [auto]);
+    expect([c.s.spareMounts, c.s.party[0].mount]).toEqual([[], null]);
+  });
   test('killing one may frighten off the rest; only the dead can be looted', () => {
     const c = mkCtx([5, 6, 6, 6]); // kill, rout, wealth 2 on a 6 -> 4
     const r = run(c, fight(c, { section: 'e003', foes: [foe({ endurance: 3, wealth: 2 }), foe({ wealth: 100 })], start: 'weFirst' }), [auto, 'yes']);

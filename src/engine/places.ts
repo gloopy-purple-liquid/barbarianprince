@@ -17,3 +17,6 @@ export function transport(s: GameState, to: HexId) {
   Object.assign(s, { hex: to, acrossRiver: null, blocked: null, raft: null, cameFrom: s.hex === to ? s.cameFrom : null });
   memory(s, to).visited = true;
 }
+
+/** Where an event takes place: lost on the edge of a hex, you count as being in it (r205). */
+export const eventHex = (s: GameState): HexId => s.today.lost ?? s.hex;

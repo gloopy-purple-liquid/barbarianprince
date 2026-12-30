@@ -233,6 +233,16 @@ describe('lords', () => {
     expect(count(4, [5]).s.hexMemory['0323'].audience).toEqual({ needs: 'kills' });
     expect(count(5, [5, 1, 1]).prince.gold).toBeGreaterThan(510);
   });
+  test('e161: sent off by the Count, tomorrow you can only leave', () => {
+    const r = ev('e161', [3], [], at('0323')), open = () => legalActions(r.s).filter(a => !a.disabled).map(a => a.id);
+    r.s.day++;
+    expect(open()).toEqual(['travel']);
+    r.s.today.stranded = true; // no way out: then you may stay
+    expect(open()).toContain('rest');
+    r.s.today.stranded = false;
+    r.s.day++;
+    expect(open()).toContain('rest');
+  });
   test('e161: a 6 wins', () => expect(ev('e161', [6], [], at('0323')).s.result?.won).toBe(true));
 });
 
@@ -314,4 +324,22 @@ test('comings and goings are marked in the journey', () => {
   const w = win('e016', [6, 6, 1, 1], ['yes'], [], [], s => { s.witsBase = 6; });
   expect(w.s.log.find(l => l.text === 'Magician joins your party.')?.people).toBe(true);
   expect(w.s.log.filter(l => l.people)).toHaveLength(1);
+});
+
+describe('a trap lock (r227)', () => {
+  test('someone else may open the chest: they take the wounds and keep what is inside', () => {
+    const r = ev('e039', [3, 2, 1, 1, 2, 4], ['yes', 'pal'], s => { s.party.push(mk({ id: 'pal' })); });
+    const pal = r.s.party[1];
+    expect([r.prince.wounds, pal.wounds]).toEqual([0, 1]);
+    expect(pal.gold).toBeGreaterThan(0);
+    expect([r.prince.gold, r.s.possessions.length]).toEqual([10, 0]);
+    expect(pal.items).toHaveLength(1);
+  });
+  test('alone, nobody asks who opens it', () => {
+    expect(ev('e039', [1, 6], ['yes']).prompts.filter(p => p.kind === 'choose')).toHaveLength(1);
+  });
+});
+test('e048: you take the fugitive in or you fight, as the booklet says', () => {
+  const p = ev('e048', [6, 4], ['join']).prompts.find(p => p.kind === 'choose') as { options: { id: string }[] };
+  expect(p.options.map(o => o.id)).toEqual(['join', 'fight']);
 });

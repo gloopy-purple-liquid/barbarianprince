@@ -165,8 +165,8 @@ export interface Today {
   scouted: boolean;
   /** You cannot get lost (e107). */
   sure: boolean;
-  /** Trying to enter a hex, but lost on its edge (r205). */
-  lost: boolean;
+  /** The hex you tried to enter when you got lost: its event happens as if you were there (r205). */
+  lost: HexId | null;
   /** The hexside of the river being crossed. */
   crossing: [HexId, HexId] | null;
   /** Storm clouds ahead (e105). */
