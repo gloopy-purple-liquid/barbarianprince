@@ -54,11 +54,17 @@ function Table() {
 function Title() {
   return (
     <main class="title">
-      <h1>Barbarian<br />Prince</h1>
-      <p>A solo adventure from 1981. You are Cal Arath, rightful heir to the Northlands. You win the moment you are north of the Tragoth River with 500 gold of your own. You have ten weeks.</p>
-      <p>This is the board game as printed, with its map and booklets. The game rolls the dice, keeps the books and finds the right section.</p>
-      {!trouble.value && <NewGame />}
-      <details class="first"><summary>New to the game? How to play</summary><Help /></details>
+      <div class="shelf">
+        <div class="stand"><div class="box"><img class="front" src="cover.jpg" width={352} height={598} alt="The box of Barbarian Prince, a game by Arnold Hendrick. Cover painting by Frank Cirocco: Cal Arath in a winged helmet, with sword and shield." /><span class="spine" /></div></div>
+        <img class="figure" src="minis/prince.webp" alt="" />
+      </div>
+      <div class="intro">
+        <h1>Barbarian<br />Prince</h1>
+        <p>A solo adventure from 1981. You are Cal Arath, rightful heir to the Northlands. You win the moment you are north of the Tragoth River with 500 gold of your own. You have ten weeks.</p>
+        <p>This is the board game as printed, with its map and booklets. The game rolls the dice, keeps the books and finds the right section.</p>
+        {!trouble.value && <NewGame />}
+        <details class="first"><summary>New to the game? How to play</summary><Help /></details>
+      </div>
     </main>
   );
 }

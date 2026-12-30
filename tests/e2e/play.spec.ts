@@ -444,3 +444,15 @@ test('the tabs, the switches and Restart share one line', async ({ page }) => {
   const top = async (name: string) => (await page.getByRole('button', { name }).boundingBox())!.y, tab = (await page.getByRole('tab', { name: 'Help' }).boundingBox())!;
   expect(await top('Restart')).toBeLessThan(tab.y + tab.height);
 });
+
+test('the box stands on the title page, and New game is in view', async ({ page }) => {
+  for (const [width, height] of [[1280, 800], [390, 780]]) {
+    await page.setViewportSize({ width, height });
+    await page.goto('/');
+    const box = page.getByAltText(/The box of Barbarian Prince/);
+    await expect(box).toBeVisible();
+    expect(await box.evaluate(e => (e as HTMLImageElement).naturalWidth)).toBe(352);
+    if (width > 1000) await expect(page.getByRole('button', { name: 'New game' })).toBeInViewport();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  }
+});

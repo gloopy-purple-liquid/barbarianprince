@@ -142,7 +142,7 @@ export function MapView() {
         })}
         {trip && <g ref={wagon} class="wagon" data-testid="wagon" aria-hidden="true"><g class="jolt"><image href={`minis/caravan-${hexCenter(state.hex)[0] < W / 2 ? 'left' : 'right'}.webp`} x={-240} y={-215} width={480} height={330} /></g></g>}
         {arrived && !trip && <g class="token" data-testid="token" data-hex={state.hex} transform={`translate(${tx} ${ty})`} role="img" aria-label={`You are in ${hexTitle(state.hex)}`}>
-          <g ref={piece}><image href="minis/prince.webp" x={-80} y={-118} width={160} height={174.5} /></g>
+          <g ref={piece}><image href="minis/prince.webp" x={-90} y={-133} width={180} height={180} /></g>
         </g>}
       </svg>
       <div class="map-info" data-testid="hex-info">

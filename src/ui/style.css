@@ -23,7 +23,15 @@ input, select { border: 1px solid var(--ink); border-radius: 3px; padding: .3em 
 input[type=number] { width: 6em; }
 .check { display: flex; align-items: center; gap: .4em; }
 
-.title { max-width: 34rem; margin: auto; padding: 2rem; }
+.title { max-width: 66rem; margin: auto; padding: 2rem; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 2rem 4.5rem; align-items: center; } .title h1 { font-size: clamp(2.6rem, 6vw, 5rem); margin-top: 0; }
+/* The box stands on the table, turned a little, with the Prince in front of it. */
+.stand { perspective: 1500px; filter: drop-shadow(18px 14px 14px #0005); }
+.shelf { position: relative; padding: 0 1rem 1.5rem 2.6rem; align-self: start; }
+.box { position: relative; transform-style: preserve-3d; transform: rotateY(20deg); width: min(352px, 62vw); }
+.front { display: block; width: 100%; height: auto; }
+.spine { position: absolute; top: 0; right: 100%; width: 60px; height: 100%; transform-origin: right; transform: rotateY(-90deg); background: linear-gradient(90deg, #b9b1b6, #d8d2d5); }
+.figure { position: absolute; right: -2.8rem; bottom: -.6rem; width: 11rem; height: 11rem; }
+@media (max-width: 760px) { .title { grid-template-columns: minmax(0, 1fr); padding: 1.2rem; } .shelf { justify-self: center; padding-bottom: 0; } .box { width: min(230px, 56vw); } .figure { width: 8rem; height: 8rem; } }
 .title .first { margin-top: 1.5em; } .title .first summary { cursor: pointer; color: var(--purple); } .title .first article { margin-top: 1em; } .help li { margin-bottom: .35em; }
 .new-game { display: flex; flex-direction: column; align-items: flex-start; gap: .6em; }
 .trouble { margin: 0; padding: .8em 1.2em; border-bottom: 3px solid var(--alarm); }
