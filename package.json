@@ -12,9 +12,9 @@
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "import-text": "node tools/import-text.ts",
+    "import-text": "node tools/import-text.ts && node tools/build-tables.ts",
     "check-data": "node tools/check-data.ts",
-    "check": "npm run typecheck && npm run test",
+    "check": "npm run typecheck && npm run check-data && npm run test",
     "autoplay": "node tools/autoplay.ts",
     "e2e": "playwright test"
   },

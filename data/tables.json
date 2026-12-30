@@ -1,0 +1,2526 @@
+{
+ "travel": {
+  "farmland": {
+   "lost": 10,
+   "event": 8,
+   "refs": [
+    "e009",
+    "r231",
+    "r232",
+    "r233",
+    "r234",
+    "r235"
+   ],
+   "hunt": true,
+   "fodder": true
+  },
+  "countryside": {
+   "lost": 9,
+   "event": 9,
+   "refs": [
+    "r232",
+    "r236",
+    "r237",
+    "r238",
+    "r239",
+    "r240"
+   ],
+   "hunt": true,
+   "fodder": true
+  },
+  "forest": {
+   "lost": 8,
+   "event": 9,
+   "refs": [
+    "r232",
+    "r241",
+    "r242",
+    "r243",
+    "r244",
+    "r240"
+   ],
+   "hunt": true,
+   "fodder": true
+  },
+  "hills": {
+   "lost": 8,
+   "event": 10,
+   "refs": [
+    "r232",
+    "r245",
+    "r246",
+    "r247",
+    "r248",
+    "r249"
+   ],
+   "hunt": true,
+   "fodder": true
+  },
+  "mountains": {
+   "lost": 7,
+   "event": 9,
+   "refs": [
+    "r232",
+    "r250",
+    "r251",
+    "r252",
+    "r253",
+    "r248"
+   ],
+   "hunt": false,
+   "fodder": false
+  },
+  "swamp": {
+   "lost": 5,
+   "event": 10,
+   "refs": [
+    "r232",
+    "r254",
+    "r255",
+    "r256",
+    "r257",
+    "r258"
+   ],
+   "hunt": true,
+   "fodder": false
+  },
+  "desert": {
+   "lost": 6,
+   "event": 10,
+   "refs": [
+    "r259",
+    "r260",
+    "r261",
+    "r262",
+    "r263",
+    "r264"
+   ],
+   "hunt": false,
+   "fodder": false
+  },
+  "river": {
+   "lost": 8,
+   "event": 10,
+   "refs": [
+    "r232",
+    "r265",
+    "r266",
+    "r267",
+    "r268",
+    "r269"
+   ],
+   "hunt": false,
+   "fodder": false
+  },
+  "road": {
+   "lost": null,
+   "event": 9,
+   "refs": [
+    "r270",
+    "r271",
+    "r272",
+    "r273",
+    "r274",
+    "r275"
+   ],
+   "hunt": false,
+   "fodder": false
+  },
+  "airborne": {
+   "lost": 12,
+   "event": 10,
+   "refs": [
+    "r276",
+    "r277",
+    "r278",
+    "r279",
+    "r280",
+    "r281"
+   ],
+   "hunt": false,
+   "fodder": false
+  },
+  "rafting": {
+   "lost": null,
+   "event": 10,
+   "refs": [
+    "r230",
+    "r230",
+    "r230",
+    "r230",
+    "r230",
+    "r230"
+   ],
+   "hunt": false,
+   "fodder": false
+  }
+ },
+ "refs": {
+  "r231": [
+   "e018",
+   "e018",
+   "e022",
+   "e022",
+   "e023",
+   "e130"
+  ],
+  "r232": [
+   "e003",
+   "e004",
+   "e005",
+   "e006",
+   "e007",
+   "e008"
+  ],
+  "r233": [
+   "e128",
+   "e128",
+   "e128",
+   "e128",
+   "e129",
+   "e017"
+  ],
+  "r234": [
+   "e049",
+   "e048",
+   "e032",
+   "e081",
+   "e050",
+   "e050"
+  ],
+  "r235": [
+   "e078",
+   "e078",
+   "e079",
+   "e079",
+   "e009",
+   "e009"
+  ],
+  "r236": [
+   "e009",
+   "e009",
+   "e050",
+   "e018",
+   "e022",
+   "e023"
+  ],
+  "r237": [
+   "e052",
+   "e055",
+   "e057",
+   "e051",
+   "e034",
+   "e072"
+  ],
+  "r238": [
+   "e077",
+   "e075",
+   "e075",
+   "e075",
+   "e076",
+   "e081"
+  ],
+  "r239": [
+   "e044",
+   "e046",
+   "e067",
+   "e064",
+   "e068",
+   "e069"
+  ],
+  "r240": [
+   "e078",
+   "e078",
+   "e078",
+   "e078",
+   "e079",
+   "e079"
+  ],
+  "r241": [
+   "e074",
+   "e074",
+   "e073",
+   "e009",
+   "e051",
+   "e128"
+  ],
+  "r242": [
+   "e072",
+   "e072",
+   "e052",
+   "e082",
+   "e080",
+   "e080"
+  ],
+  "r243": [
+   "e083",
+   "e083",
+   "e084",
+   "e084",
+   "e076",
+   "e075"
+  ],
+  "r244": [
+   "e165",
+   "e166",
+   "e065",
+   "e064",
+   "e087",
+   "e087"
+  ],
+  "r245": [
+   "e098",
+   "e112",
+   "e023",
+   "e051",
+   "e068",
+   "e022"
+  ],
+  "r246": [
+   "e028",
+   "e028",
+   "e058",
+   "e070",
+   "e055",
+   "e056"
+  ],
+  "r247": [
+   "e076",
+   "e076",
+   "e076",
+   "e075",
+   "e128",
+   "e128"
+  ],
+  "r248": [
+   "e118",
+   "e052",
+   "e059",
+   "e067",
+   "e066",
+   "e064"
+  ],
+  "r249": [
+   "e078",
+   "e078",
+   "e078",
+   "e085",
+   "e079",
+   "e079"
+  ],
+  "r250": [
+   "e099",
+   "e100",
+   "e023",
+   "e068",
+   "e101",
+   "e112"
+  ],
+  "r251": [
+   "e028",
+   "e028",
+   "e058",
+   "e055",
+   "e052",
+   "e054"
+  ],
+  "r252": [
+   "e078",
+   "e078",
+   "e079",
+   "e079",
+   "e088",
+   "e065"
+  ],
+  "r253": [
+   "e085",
+   "e085",
+   "e086",
+   "e086",
+   "e086",
+   "e095"
+  ],
+  "r254": [
+   "e022",
+   "e009",
+   "e073",
+   "e051",
+   "e051",
+   "e074"
+  ],
+  "r255": [
+   "e034",
+   "e082",
+   "e164",
+   "e052",
+   "e057",
+   "e098"
+  ],
+  "r256": [
+   "e091",
+   "e091",
+   "e094",
+   "e094",
+   "e092",
+   "e092"
+  ],
+  "r257": [
+   "e089",
+   "e089",
+   "e089",
+   "e090",
+   "e064",
+   "e093"
+  ],
+  "r258": [
+   "e078",
+   "e078",
+   "e078",
+   "e095",
+   "e095",
+   "e097"
+  ],
+  "r259": [
+   "e022",
+   "e129",
+   "e128",
+   "e051",
+   "e023",
+   "e068"
+  ],
+  "r260": [
+   "e028",
+   "e082",
+   "e055",
+   "e003",
+   "e004",
+   "e028"
+  ],
+  "r261": [
+   "e005",
+   "e120",
+   "e120",
+   "e120",
+   "e067",
+   "e066"
+  ],
+  "r262": [
+   "e034",
+   "e164",
+   "e164",
+   "e091",
+   "e091",
+   "e120"
+  ],
+  "r263": [
+   "e064",
+   "e064",
+   "e121",
+   "e121",
+   "e121",
+   "e093"
+  ],
+  "r264": [
+   "e078",
+   "e078",
+   "e078",
+   "e078",
+   "e096",
+   "e096"
+  ],
+  "r265": [
+   "e122",
+   "e122",
+   "e122",
+   "e009",
+   "e051",
+   "e074"
+  ],
+  "r266": [
+   "e123",
+   "e123",
+   "e057",
+   "e057",
+   "e052",
+   "e055"
+  ],
+  "r267": [
+   "e094",
+   "e094",
+   "e091",
+   "e091",
+   "e075",
+   "e084"
+  ],
+  "r268": [
+   "e083",
+   "e076",
+   "e077",
+   "e124",
+   "e124",
+   "e124"
+  ],
+  "r269": [
+   "e122",
+   "e122",
+   "e122",
+   "e125",
+   "e126",
+   "e127"
+  ],
+  "r270": [
+   "e018",
+   "e022",
+   "e023",
+   "e073",
+   "e009",
+   "e009"
+  ],
+  "r271": [
+   "e050",
+   "e051",
+   "e051",
+   "e051",
+   "e003",
+   "e003"
+  ],
+  "r272": [
+   "e004",
+   "e004",
+   "e005",
+   "e006",
+   "e006",
+   "e008"
+  ],
+  "r273": [
+   "e007",
+   "e007",
+   "e057",
+   "e130",
+   "e128",
+   "e128"
+  ],
+  "r274": [
+   "e049",
+   "e048",
+   "e081",
+   "e128",
+   "e129",
+   "e129"
+  ],
+  "r275": [
+   "e078",
+   "e078",
+   "e079",
+   "e079",
+   "e128",
+   "e129"
+  ],
+  "r276": [
+   "e102",
+   "e102",
+   "e103",
+   "e103",
+   "e104",
+   "e104"
+  ],
+  "r277": [
+   "e112",
+   "e112",
+   "e112",
+   "e112",
+   "e108",
+   "e108"
+  ],
+  "r278": [
+   "e106",
+   "e106",
+   "e105",
+   "e105",
+   "e079",
+   "e079"
+  ],
+  "r279": [
+   "e107",
+   "e109",
+   "e077",
+   "e101",
+   "e110",
+   "e111"
+  ],
+  "r280": [
+   "e099",
+   "e098",
+   "e100",
+   "e101",
+   "e064",
+   "e065"
+  ]
+ },
+ "treasure": {
+  "0": [
+   "0",
+   "0",
+   "0",
+   "0",
+   "0",
+   "0"
+  ],
+  "1": [
+   "0",
+   "0",
+   "1",
+   "1",
+   "2",
+   "2"
+  ],
+  "2": [
+   "0",
+   "1",
+   "2",
+   "2",
+   "3",
+   "4"
+  ],
+  "4": [
+   "2",
+   "3",
+   "4",
+   "4",
+   "5",
+   "6"
+  ],
+  "5": [
+   "2",
+   "3+A",
+   "4",
+   "6+A",
+   "7",
+   "8+A"
+  ],
+  "7": [
+   "3",
+   "4",
+   "6",
+   "8",
+   "10",
+   "11"
+  ],
+  "10": [
+   "6",
+   "8",
+   "9",
+   "11",
+   "12",
+   "14"
+  ],
+  "12": [
+   "5",
+   "9+C",
+   "11+A",
+   "12",
+   "15+A",
+   "20"
+  ],
+  "15": [
+   "10",
+   "12",
+   "14",
+   "16",
+   "18",
+   "20"
+  ],
+  "21": [
+   "15",
+   "18",
+   "20",
+   "22",
+   "24",
+   "27"
+  ],
+  "25": [
+   "20+A",
+   "22",
+   "24+A",
+   "26",
+   "28+A",
+   "30"
+  ],
+  "30": [
+   "23",
+   "27",
+   "29",
+   "31",
+   "33",
+   "37"
+  ],
+  "50": [
+   "40",
+   "45",
+   "48",
+   "52",
+   "55",
+   "60"
+  ],
+  "60": [
+   "45+A",
+   "50+C",
+   "55",
+   "60+B",
+   "70+A",
+   "80"
+  ],
+  "70": [
+   "55",
+   "60",
+   "65",
+   "70",
+   "80",
+   "90"
+  ],
+  "100": [
+   "85",
+   "90",
+   "95",
+   "100",
+   "110",
+   "120"
+  ],
+  "110": [
+   "80+B",
+   "90+C",
+   "100+B",
+   "110+A",
+   "130+C",
+   "150+A"
+  ],
+  "A": [
+   "e180",
+   "e181",
+   "e182",
+   "e183",
+   "e184",
+   "e185"
+  ],
+  "B": [
+   "e180",
+   "e186",
+   "e187",
+   "e188",
+   "e190",
+   "e193"
+  ],
+  "C": [
+   "e186",
+   "e188",
+   "e189",
+   "e191",
+   "e192",
+   "e194"
+  ]
+ },
+ "combat": {
+  "3": 1,
+  "5": 1,
+  "8": 1,
+  "10": 2,
+  "11": 1,
+  "12": 2,
+  "13": 2,
+  "14": 3,
+  "16": 5,
+  "17": 2,
+  "18": 5,
+  "19": 5,
+  "20": 6,
+  "-1": 1
+ },
+ "options": {
+  "e002": {
+   "negotiate": {
+    "1": {
+     "ref": "r327",
+     "label": "pass"
+    },
+    "2": {
+     "ref": "r328",
+     "label": "pass"
+    },
+    "3": {
+     "ref": "r329",
+     "label": "pass"
+    },
+    "4": {
+     "ref": "r323",
+     "amount": 15,
+     "label": "bribe to pass (15)"
+    },
+    "5": {
+     "ref": "r323",
+     "amount": 25,
+     "label": "bribe to pass (25)"
+    },
+    "6": {
+     "ref": "r306",
+     "label": "attacked"
+    }
+   },
+   "evade": {
+    "1": {
+     "ref": "r307",
+     "label": "attacked"
+    },
+    "2": {
+     "ref": "r306",
+     "label": "attack"
+    },
+    "3": {
+     "ref": "r304",
+     "label": "attack"
+    },
+    "4": {
+     "ref": "r318",
+     "label": "hide"
+    },
+    "5": {
+     "ref": "r311",
+     "label": "escape"
+    },
+    "6": {
+     "ref": "r312",
+     "label": "escape mtd"
+    },
+    "7": {
+     "ref": "r312",
+     "label": "escape mtd"
+    }
+   },
+   "fight": {
+    "1": {
+     "ref": "r300",
+     "label": "surprise"
+    },
+    "2": {
+     "ref": "r301",
+     "label": "surprise"
+    },
+    "3": {
+     "ref": "r303",
+     "label": "surprise"
+    },
+    "4": {
+     "ref": "r304",
+     "label": "attack"
+    },
+    "5": {
+     "ref": "r305",
+     "label": "attack"
+    },
+    "6": {
+     "ref": "r306",
+     "label": "attacked"
+    }
+   }
+  },
+  "e003": {
+   "talk": {
+    "1": {
+     "ref": "r341",
+     "label": "converse"
+    },
+    "2": {
+     "ref": "r341",
+     "label": "converse"
+    },
+    "3": {
+     "ref": "r340",
+     "label": "looter"
+    },
+    "4": {
+     "ref": "r339",
+     "label": "hireling"
+    },
+    "5": {
+     "ref": "r333",
+     "label": "hireling"
+    },
+    "6": {
+     "ref": "r332",
+     "amount": 10,
+     "label": "bribe (10)"
+    }
+   },
+   "evade": {
+    "1": {
+     "ref": "r312",
+     "label": "escape mtd"
+    },
+    "2": {
+     "ref": "r315",
+     "label": "escape"
+    },
+    "3": {
+     "ref": "r317",
+     "label": "hide"
+    },
+    "4": {
+     "ref": "r322",
+     "amount": 5,
+     "label": "bribe (5)"
+    },
+    "5": {
+     "ref": "r325",
+     "label": "pass"
+    },
+    "6": {
+     "ref": "r325",
+     "label": "pass"
+    }
+   },
+   "fight": {
+    "1": {
+     "ref": "r303",
+     "label": "surprise"
+    },
+    "2": {
+     "ref": "r304",
+     "label": "attack"
+    },
+    "3": {
+     "ref": "r305",
+     "label": "attack"
+    },
+    "4": {
+     "ref": "r306",
+     "label": "attacked"
+    },
+    "5": {
+     "ref": "r307",
+     "label": "attacked"
+    },
+    "6": {
+     "ref": "r308",
+     "label": "surprised"
+    }
+   }
+  },
+  "e004": {
+   "talk": {
+    "1": {
+     "ref": "r341",
+     "label": "conversation"
+    },
+    "2": {
+     "ref": "r332",
+     "amount": 20,
+     "label": "bribe to hire (20)"
+    },
+    "3": {
+     "ref": "r338",
+     "label": "hirelings"
+    },
+    "4": {
+     "ref": "r339",
+     "label": "hirelings"
+    },
+    "5": {
+     "ref": "r340",
+     "label": "looters"
+    },
+    "6": {
+     "ref": "r306",
+     "label": "attacked"
+    }
+   },
+   "evade": {
+    "1": {
+     "ref": "r319",
+     "label": "hide"
+    },
+    "2": {
+     "ref": "r328",
+     "label": "pass"
+    },
+    "3": {
+     "ref": "r329",
+     "label": "pass"
+    },
+    "4": {
+     "ref": "r317",
+     "label": "hide"
+    },
+    "5": {
+     "ref": "r327",
+     "label": "pass"
+    },
+    "6": {
+     "ref": "r312",
+     "label": "escape mtd"
+    }
+   },
+   "fight": {
+    "1": {
+     "ref": "r301",
+     "label": "surprise"
+    },
+    "2": {
+     "ref": "r302",
+     "label": "surprise"
+    },
+    "3": {
+     "ref": "r303",
+     "label": "surprise"
+    },
+    "4": {
+     "ref": "r304",
+     "label": "attack"
+    },
+    "5": {
+     "ref": "r305",
+     "label": "attack"
+    },
+    "6": {
+     "ref": "r306",
+     "label": "attack"
+    }
+   }
+  },
+  "e005": {
+   "talk": {
+    "1": {
+     "ref": "r341",
+     "label": "conversation"
+    },
+    "2": {
+     "ref": "r338",
+     "label": "hirelings"
+    },
+    "3": {
+     "ref": "r339",
+     "label": "hirelings"
+    },
+    "4": {
+     "ref": "r340",
+     "label": "looters"
+    },
+    "5": {
+     "ref": "r327",
+     "label": "pass"
+    },
+    "6": {
+     "ref": "r306",
+     "label": "attacked"
+    }
+   },
+   "evade": {
+    "1": {
+     "ref": "r311",
+     "label": "escape"
+    },
+    "2": {
+     "ref": "r314",
+     "label": "escape"
+    },
+    "3": {
+     "ref": "r315",
+     "label": "escape"
+    },
+    "4": {
+     "ref": "r319",
+     "label": "hide"
+    },
+    "5": {
+     "ref": "r328",
+     "label": "pass"
+    },
+    "6": {
+     "ref": "r317",
+     "label": "hide"
+    }
+   },
+   "fight": {
+    "1": {
+     "ref": "r302",
+     "label": "surprise"
+    },
+    "2": {
+     "ref": "r303",
+     "label": "surprise"
+    },
+    "3": {
+     "ref": "r304",
+     "label": "attack"
+    },
+    "4": {
+     "ref": "r305",
+     "label": "attack"
+    },
+    "5": {
+     "ref": "r306",
+     "label": "attacked"
+    },
+    "6": {
+     "ref": "r330",
+     "label": "battle"
+    }
+   }
+  },
+  "e006": {
+   "talk": {
+    "1": {
+     "ref": "r308",
+     "label": "surprised"
+    },
+    "2": {
+     "ref": "r322",
+     "amount": 10,
+     "label": "bribe to hire (10)"
+    },
+    "3": {
+     "ref": "r340",
+     "label": "looter"
+    },
+    "4": {
+     "ref": "r339",
+     "label": "hirelings"
+    },
+    "5": {
+     "ref": "r333",
+     "label": "hirelings"
+    },
+    "6": {
+     "ref": "r341",
+     "label": "conversation"
+    },
+    "7": {
+     "ref": "r334",
+     "label": "ally"
+    }
+   },
+   "evade": {
+    "1": {
+     "ref": "r322",
+     "amount": 5,
+     "label": "bribe (5)"
+    },
+    "2": {
+     "ref": "r328",
+     "label": "pass"
+    },
+    "3": {
+     "ref": "r314",
+     "label": "escape"
+    },
+    "4": {
+     "ref": "r315",
+     "label": "escape"
+    },
+    "5": {
+     "ref": "r311",
+     "label": "escape"
+    },
+    "6": {
+     "ref": "r306",
+     "label": "attacked"
+    },
+    "7": {
+     "ref": "r311",
+     "label": "escape"
+    }
+   },
+   "fight": {
+    "1": {
+     "ref": "r308",
+     "label": "surprised"
+    },
+    "2": {
+     "ref": "r306",
+     "label": "attacked"
+    },
+    "3": {
+     "ref": "r306",
+     "label": "attacked"
+    },
+    "4": {
+     "ref": "r305",
+     "label": "attack"
+    },
+    "5": {
+     "ref": "r305",
+     "label": "attack"
+    },
+    "6": {
+     "ref": "r304",
+     "label": "attack"
+    },
+    "7": {
+     "ref": "r303",
+     "label": "surprise"
+    }
+   }
+  },
+  "e007": {
+   "talk": {
+    "1": {
+     "ref": "r342",
+     "label": "inquiry"
+    },
+    "2": {
+     "ref": "r341",
+     "label": "conversation"
+    },
+    "3": {
+     "ref": "r342",
+     "label": "inquiry"
+    },
+    "4": {
+     "ref": "r341",
+     "label": "conversation"
+    },
+    "5": {
+     "ref": "r335",
+     "label": "escapee"
+    },
+    "6": {
+     "ref": "r336",
+     "label": "plead comrades"
+    },
+    "7": {
+     "ref": "r328",
+     "label": "pass"
+    },
+    "8": {
+     "ref": "r329",
+     "label": "pass"
+    }
+   },
+   "evade": {
+    "1": {
+     "ref": "r317",
+     "label": "hide"
+    },
+    "2": {
+     "ref": "r318",
+     "label": "hide"
+    },
+    "3": {
+     "ref": "r314",
+     "label": "escape"
+    },
+    "4": {
+     "ref": "r315",
+     "label": "escape"
+    },
+    "5": {
+     "ref": "r315",
+     "label": "escape"
+    },
+    "6": {
+     "ref": "r326",
+     "label": "pass"
+    },
+    "7": {
+     "ref": "r329",
+     "label": "pass"
+    },
+    "8": {
+     "ref": "r310",
+     "label": "surprised"
+    }
+   },
+   "fight": {
+    "1": {
+     "ref": "r302",
+     "label": "surprise"
+    },
+    "2": {
+     "ref": "r305",
+     "label": "attack"
+    },
+    "3": {
+     "ref": "r306",
+     "label": "attacked"
+    },
+    "4": {
+     "ref": "r306",
+     "label": "attacked"
+    },
+    "5": {
+     "ref": "r308",
+     "label": "surprised"
+    },
+    "6": {
+     "ref": "r330",
+     "label": "battle"
+    },
+    "7": {
+     "ref": "r309",
+     "label": "surprised"
+    },
+    "8": {
+     "ref": "r310",
+     "label": "surprised"
+    }
+   }
+  },
+  "e018": {
+   "talk": {
+    "1": {
+     "ref": "r336",
+     "label": "plead comrade"
+    },
+    "2": {
+     "ref": "r336",
+     "label": "plead comrade"
+    },
+    "3": {
+     "ref": "r337",
+     "label": "plead comrade"
+    },
+    "4": {
+     "ref": "r341",
+     "label": "conversation"
+    },
+    "5": {
+     "ref": "r342",
+     "label": "inquiry"
+    },
+    "6": {
+     "ref": "r325",
+     "label": "pass"
+    }
+   },
+   "fight": {
+    "1": {
+     "ref": "r301",
+     "label": "surprise"
+    },
+    "2": {
+     "ref": "r303",
+     "label": "surprise"
+    },
+    "3": {
+     "ref": "r304",
+     "label": "attack"
+    },
+    "4": {
+     "ref": "r305",
+     "label": "attack"
+    },
+    "5": {
+     "ref": "r305",
+     "label": "attack"
+    },
+    "6": {
+     "ref": "r306",
+     "label": "attack"
+    }
+   }
+  },
+  "e019": {
+   "talk": {
+    "1": {
+     "ref": "r342",
+     "label": "inquiry"
+    },
+    "2": {
+     "ref": "r341",
+     "label": "conversation"
+    },
+    "3": {
+     "ref": "r336",
+     "label": "plead comrades"
+    },
+    "4": {
+     "ref": "r336",
+     "label": "plead comrades"
+    },
+    "5": {
+     "ref": "r325",
+     "label": "pass"
+    },
+    "6": {
+     "ref": "r325",
+     "label": "pass"
+    }
+   },
+   "avoid": {
+    "1": {
+     "ref": "r325",
+     "label": "pass"
+    },
+    "2": {
+     "ref": "r325",
+     "label": "pass"
+    },
+    "3": {
+     "ref": "r325",
+     "label": "pass"
+    },
+    "4": {
+     "ref": "r326",
+     "label": "pass"
+    },
+    "5": {
+     "ref": "r310",
+     "label": "surprised"
+    },
+    "6": {
+     "ref": "e022",
+     "label": "monk"
+    }
+   },
+   "fight": {
+    "1": {
+     "ref": "r305",
+     "label": "attack"
+    },
+    "2": {
+     "ref": "r305",
+     "label": "attack"
+    },
+    "3": {
+     "ref": "r306",
+     "label": "attacked"
+    },
+    "4": {
+     "ref": "r306",
+     "label": "attacked"
+    },
+    "5": {
+     "ref": "r307",
+     "label": "attacked"
+    },
+    "6": {
+     "ref": "r308",
+     "label": "surprised"
+    }
+   }
+  },
+  "e020": {
+   "talk": {
+    "1": {
+     "ref": "r341",
+     "label": "conversation"
+    },
+    "2": {
+     "ref": "r341",
+     "label": "conversation"
+    },
+    "3": {
+     "ref": "r342",
+     "label": "inquiry"
+    },
+    "4": {
+     "ref": "r336",
+     "label": "plead comrades"
+    },
+    "5": {
+     "ref": "r337",
+     "label": "plead comrades"
+    },
+    "6": {
+     "ref": "r309",
+     "label": "surprised"
+    }
+   },
+   "evade": {
+    "1": {
+     "ref": "r325",
+     "label": "pass"
+    },
+    "2": {
+     "ref": "r325",
+     "label": "pass"
+    },
+    "3": {
+     "ref": "r326",
+     "label": "pass"
+    },
+    "4": {
+     "ref": "r342",
+     "label": "inquiry"
+    },
+    "5": {
+     "ref": "r342",
+     "label": "inquiry"
+    },
+    "6": {
+     "ref": "r311",
+     "label": "escape"
+    }
+   },
+   "fight": {
+    "1": {
+     "ref": "r302",
+     "label": "surprise"
+    },
+    "2": {
+     "ref": "r304",
+     "label": "attack"
+    },
+    "3": {
+     "ref": "r305",
+     "label": "attack"
+    },
+    "4": {
+     "ref": "r305",
+     "label": "attack"
+    },
+    "5": {
+     "ref": "r306",
+     "label": "attacked"
+    },
+    "6": {
+     "ref": "r306",
+     "label": "attacked"
+    }
+   }
+  },
+  "e021": {
+   "talk": {
+    "1": {
+     "ref": "r341",
+     "label": "conversation"
+    },
+    "2": {
+     "ref": "r342",
+     "label": "inquiry"
+    },
+    "3": {
+     "ref": "r329",
+     "label": "pass"
+    },
+    "4": {
+     "ref": "r323",
+     "amount": 10,
+     "label": "bribe to pass (10)"
+    },
+    "5": {
+     "ref": "r306",
+     "label": "attacked"
+    },
+    "6": {
+     "ref": "special",
+     "label": "roll again"
+    }
+   },
+   "evade": {
+    "1": {
+     "ref": "r325",
+     "label": "pass"
+    },
+    "2": {
+     "ref": "r317",
+     "label": "hide"
+    },
+    "3": {
+     "ref": "r319",
+     "label": "hide"
+    },
+    "4": {
+     "ref": "r315",
+     "label": "escape"
+    },
+    "5": {
+     "ref": "r324",
+     "amount": 10,
+     "label": "bribe (10)"
+    },
+    "6": {
+     "ref": "r329",
+     "label": "pass"
+    }
+   },
+   "fight": {
+    "1": {
+     "ref": "r301",
+     "label": "surprise"
+    },
+    "2": {
+     "ref": "r302",
+     "label": "surprise"
+    },
+    "3": {
+     "ref": "r304",
+     "label": "attack"
+    },
+    "4": {
+     "ref": "r305",
+     "label": "attack"
+    },
+    "5": {
+     "ref": "r306",
+     "label": "attacked"
+    },
+    "6": {
+     "ref": "r306",
+     "label": "attacked"
+    }
+   }
+  },
+  "e023": {
+   "talk": {
+    "1": {
+     "ref": "r342",
+     "label": "inquiry"
+    },
+    "2": {
+     "ref": "r342",
+     "label": "inquiry"
+    },
+    "3": {
+     "ref": "r341",
+     "label": "conversation"
+    },
+    "4": {
+     "ref": "e024",
+     "label": "see"
+    },
+    "5": {
+     "ref": "r328",
+     "label": "pass"
+    },
+    "6": {
+     "ref": "r334",
+     "label": "ally"
+    }
+   },
+   "evade": {
+    "1": {
+     "ref": "r325",
+     "label": "pass"
+    },
+    "2": {
+     "ref": "r325",
+     "label": "pass"
+    },
+    "3": {
+     "ref": "r321",
+     "amount": 5,
+     "label": "bribe-pass (5)"
+    },
+    "4": {
+     "ref": "r314",
+     "label": "escape"
+    },
+    "5": {
+     "ref": "r313",
+     "label": "escape"
+    },
+    "6": {
+     "ref": "e024",
+     "label": "see"
+    }
+   },
+   "fight": {
+    "1": {
+     "ref": "r305",
+     "label": "attack"
+    },
+    "2": {
+     "ref": "r306",
+     "label": "attacked"
+    },
+    "3": {
+     "ref": "e024",
+     "label": "see"
+    },
+    "4": {
+     "ref": "e024",
+     "label": "see"
+    },
+    "5": {
+     "ref": "r308",
+     "label": "surprised"
+    },
+    "6": {
+     "ref": "r307",
+     "label": "attacked"
+    }
+   }
+  },
+  "e050": {
+   "negotiate": {
+    "1": {
+     "ref": "r308",
+     "label": "surprised"
+    },
+    "2": {
+     "ref": "r306",
+     "label": "attacked"
+    },
+    "3": {
+     "ref": "r322",
+     "amount": 10,
+     "label": "bribe-pass (10)"
+    },
+    "4": {
+     "ref": "r323",
+     "amount": 15,
+     "label": "bribe-pass (15)"
+    },
+    "5": {
+     "ref": "r329",
+     "label": "pass"
+    },
+    "6": {
+     "ref": "r306",
+     "label": "attacked"
+    },
+    "7": {
+     "ref": "r325",
+     "label": "pass"
+    },
+    "8": {
+     "ref": "r326",
+     "label": "pass"
+    }
+   },
+   "evade": {
+    "1": {
+     "ref": "r306",
+     "label": "attacked"
+    },
+    "2": {
+     "ref": "r320",
+     "label": "hide"
+    },
+    "3": {
+     "ref": "r311",
+     "label": "escape"
+    },
+    "4": {
+     "ref": "r315",
+     "label": "escape"
+    },
+    "5": {
+     "ref": "r318",
+     "label": "hide"
+    },
+    "6": {
+     "ref": "r305",
+     "label": "attacked"
+    },
+    "7": {
+     "ref": "r325",
+     "label": "pass"
+    },
+    "8": {
+     "ref": "r325",
+     "label": "pass"
+    }
+   },
+   "fight": {
+    "1": {
+     "ref": "r308",
+     "label": "surprised"
+    },
+    "2": {
+     "ref": "r307",
+     "label": "attacked"
+    },
+    "3": {
+     "ref": "r306",
+     "label": "attacked"
+    },
+    "4": {
+     "ref": "r305",
+     "label": "attack"
+    },
+    "5": {
+     "ref": "r304",
+     "label": "attacked"
+    },
+    "6": {
+     "ref": "r303",
+     "label": "surprise"
+    },
+    "7": {
+     "ref": "r302",
+     "label": "surprise"
+    },
+    "8": {
+     "ref": "r301",
+     "label": "surprise"
+    }
+   }
+  },
+  "e058": {
+   "talk": {
+    "1": {
+     "ref": "r342",
+     "label": "inquiry"
+    },
+    "2": {
+     "ref": "r331",
+     "amount": 30,
+     "label": "bribe-join (30)"
+    },
+    "3": {
+     "ref": "r332",
+     "amount": 10,
+     "label": "bribe-hire (10)"
+    },
+    "4": {
+     "ref": "r339",
+     "label": "hirelings"
+    },
+    "5": {
+     "ref": "r328",
+     "label": "pass"
+    },
+    "6": {
+     "ref": "r306",
+     "label": "attacked"
+    }
+   },
+   "evade": {
+    "1": {
+     "ref": "r311",
+     "label": "escape"
+    },
+    "2": {
+     "ref": "r314",
+     "label": "escape"
+    },
+    "3": {
+     "ref": "r315",
+     "label": "escape"
+    },
+    "4": {
+     "ref": "r317",
+     "label": "hide"
+    },
+    "5": {
+     "ref": "r319",
+     "label": "hide"
+    },
+    "6": {
+     "ref": "r306",
+     "label": "attacked"
+    }
+   },
+   "fight": {
+    "1": {
+     "ref": "r302",
+     "label": "surprise"
+    },
+    "2": {
+     "ref": "r303",
+     "label": "surprise"
+    },
+    "3": {
+     "ref": "r304",
+     "label": "attack"
+    },
+    "4": {
+     "ref": "r305",
+     "label": "attack"
+    },
+    "5": {
+     "ref": "r306",
+     "label": "attacked"
+    },
+    "6": {
+     "ref": "r308",
+     "label": "surprised"
+    }
+   }
+  },
+  "e071": {
+   "talk": {
+    "0": {
+     "ref": "e072",
+     "label": "follow"
+    },
+    "1": {
+     "ref": "r342",
+     "label": "inquiry"
+    },
+    "2": {
+     "ref": "r342",
+     "label": "inquiry"
+    },
+    "3": {
+     "ref": "r341",
+     "label": "conversation"
+    },
+    "4": {
+     "ref": "r325",
+     "label": "pass"
+    },
+    "5": {
+     "ref": "e072",
+     "label": "follow"
+    },
+    "6": {
+     "ref": "r309",
+     "label": "surprised"
+    },
+    "7": {
+     "ref": "r309",
+     "label": "surprised"
+    }
+   },
+   "evade": {
+    "0": {
+     "ref": "r325",
+     "label": "pass"
+    },
+    "1": {
+     "ref": "r313",
+     "label": "escape-fly"
+    },
+    "2": {
+     "ref": "r315",
+     "label": "escape"
+    },
+    "3": {
+     "ref": "r318",
+     "label": "hide"
+    },
+    "4": {
+     "ref": "r320",
+     "label": "hide"
+    },
+    "5": {
+     "ref": "r306",
+     "label": "attacked"
+    },
+    "6": {
+     "ref": "r309",
+     "label": "surprised"
+    },
+    "7": {
+     "ref": "r313",
+     "label": "escape-fly"
+    }
+   },
+   "fight": {
+    "0": {
+     "ref": "r301",
+     "label": "surprise"
+    },
+    "1": {
+     "ref": "r302",
+     "label": "surprise"
+    },
+    "2": {
+     "ref": "r305",
+     "label": "attack"
+    },
+    "3": {
+     "ref": "r306",
+     "label": "attacked"
+    },
+    "4": {
+     "ref": "r307",
+     "label": "attacked"
+    },
+    "5": {
+     "ref": "r308",
+     "label": "surprised"
+    },
+    "6": {
+     "ref": "r310",
+     "label": "surprised"
+    },
+    "7": {
+     "ref": "r305",
+     "label": "attack"
+    }
+   }
+  },
+  "e081": {
+   "talk": {
+    "1": {
+     "ref": "r342",
+     "label": "inquiry"
+    },
+    "2": {
+     "ref": "r327",
+     "label": "pass"
+    },
+    "3": {
+     "ref": "r322",
+     "amount": 10,
+     "label": "bribe-pass (10)"
+    },
+    "4": {
+     "ref": "r324",
+     "amount": 8,
+     "label": "bribe-pass (8)"
+    },
+    "5": {
+     "ref": "r306",
+     "label": "attacked"
+    },
+    "6": {
+     "ref": "r308",
+     "label": "surprised"
+    }
+   },
+   "evade": {
+    "1": {
+     "ref": "r312",
+     "label": "escape-mid"
+    },
+    "2": {
+     "ref": "r312",
+     "label": "escape-mtd"
+    },
+    "3": {
+     "ref": "r314",
+     "label": "escape"
+    },
+    "4": {
+     "ref": "r318",
+     "label": "hide"
+    },
+    "5": {
+     "ref": "r306",
+     "label": "attacked"
+    },
+    "6": {
+     "ref": "r308",
+     "label": "surprised"
+    }
+   },
+   "fight": {
+    "1": {
+     "ref": "r302",
+     "label": "surprise"
+    },
+    "2": {
+     "ref": "r305",
+     "label": "attack"
+    },
+    "3": {
+     "ref": "r305",
+     "label": "attack"
+    },
+    "4": {
+     "ref": "r306",
+     "label": "attacked"
+    },
+    "5": {
+     "ref": "r306",
+     "label": "attacked"
+    },
+    "6": {
+     "ref": "r308",
+     "label": "surprised"
+    }
+   }
+  },
+  "e098": {
+   "evade": {
+    "1": {
+     "ref": "r313",
+     "label": "escape flying"
+    },
+    "2": {
+     "ref": "r315",
+     "label": "escape"
+    },
+    "3": {
+     "ref": "r318",
+     "label": "hide"
+    },
+    "4": {
+     "ref": "r320",
+     "label": "hide"
+    },
+    "5": {
+     "ref": "r306",
+     "label": "attacked"
+    },
+    "6": {
+     "ref": "r308",
+     "label": "surprised"
+    }
+   },
+   "fight": {
+    "1": {
+     "ref": "r302",
+     "label": "surprise"
+    },
+    "2": {
+     "ref": "r303",
+     "label": "surprise"
+    },
+    "3": {
+     "ref": "r305",
+     "label": "attack"
+    },
+    "4": {
+     "ref": "r306",
+     "label": "attacked"
+    },
+    "5": {
+     "ref": "r308",
+     "label": "surprised"
+    },
+    "6": {
+     "ref": "r309",
+     "label": "surprised"
+    }
+   }
+  },
+  "e099": {
+   "evade": {
+    "1": {
+     "ref": "r313",
+     "label": "escape flying"
+    },
+    "2": {
+     "ref": "r313",
+     "label": "escape flying"
+    },
+    "3": {
+     "ref": "r317",
+     "label": "hide"
+    },
+    "4": {
+     "ref": "r319",
+     "label": "hide"
+    },
+    "5": {
+     "ref": "r305",
+     "label": "attack"
+    },
+    "6": {
+     "ref": "r308",
+     "label": "surprised"
+    }
+   },
+   "fight": {
+    "1": {
+     "ref": "r301",
+     "label": "surprise"
+    },
+    "2": {
+     "ref": "r303",
+     "label": "surprise"
+    },
+    "3": {
+     "ref": "r304",
+     "label": "attack"
+    },
+    "4": {
+     "ref": "r305",
+     "label": "attack"
+    },
+    "5": {
+     "ref": "r306",
+     "label": "attacked"
+    },
+    "6": {
+     "ref": "r308",
+     "label": "surprised"
+    }
+   }
+  },
+  "e100": {
+   "talk": {
+    "1": {
+     "ref": "r342",
+     "label": "inquiry"
+    },
+    "2": {
+     "ref": "r337",
+     "label": "plead comrades"
+    },
+    "3": {
+     "ref": "r306",
+     "label": "attacked"
+    },
+    "4": {
+     "ref": "r307",
+     "label": "attacked"
+    },
+    "5": {
+     "ref": "r308",
+     "label": "surprised"
+    },
+    "6": {
+     "ref": "r309",
+     "label": "surprised"
+    }
+   },
+   "evade": {
+    "1": {
+     "ref": "r313",
+     "label": "escape-fly"
+    },
+    "2": {
+     "ref": "r315",
+     "label": "escape"
+    },
+    "3": {
+     "ref": "r317",
+     "label": "hide"
+    },
+    "4": {
+     "ref": "r318",
+     "label": "hide"
+    },
+    "5": {
+     "ref": "r325",
+     "label": "pass"
+    },
+    "6": {
+     "ref": "r306",
+     "label": "attacked"
+    }
+   },
+   "fight": {
+    "1": {
+     "ref": "r303",
+     "label": "surprise"
+    },
+    "2": {
+     "ref": "r305",
+     "label": "attack"
+    },
+    "3": {
+     "ref": "r305",
+     "label": "attack"
+    },
+    "4": {
+     "ref": "r306",
+     "label": "attacked"
+    },
+    "5": {
+     "ref": "r306",
+     "label": "attacked"
+    },
+    "6": {
+     "ref": "r308",
+     "label": "surprised"
+    }
+   }
+  },
+  "e101": {
+   "talk": {
+    "1": {
+     "ref": "r342",
+     "label": "inquiry"
+    },
+    "2": {
+     "ref": "r329",
+     "label": "pass"
+    },
+    "3": {
+     "ref": "r340",
+     "label": "looter"
+    },
+    "4": {
+     "ref": "r340",
+     "label": "looter"
+    },
+    "5": {
+     "ref": "r308",
+     "label": "surprised"
+    },
+    "6": {
+     "ref": "r310",
+     "label": "surprised"
+    }
+   },
+   "evade": {
+    "1": {
+     "ref": "r313",
+     "label": "escape-fly"
+    },
+    "2": {
+     "ref": "r325",
+     "label": "pass"
+    },
+    "3": {
+     "ref": "r326",
+     "label": "pass"
+    },
+    "4": {
+     "ref": "r327",
+     "label": "pass"
+    },
+    "5": {
+     "ref": "r328",
+     "label": "pass"
+    },
+    "6": {
+     "ref": "r329",
+     "label": "pass"
+    }
+   },
+   "fight": {
+    "1": {
+     "ref": "r302",
+     "label": "surprise"
+    },
+    "2": {
+     "ref": "r304",
+     "label": "attack"
+    },
+    "3": {
+     "ref": "r305",
+     "label": "attack"
+    },
+    "4": {
+     "ref": "r305",
+     "label": "attack"
+    },
+    "5": {
+     "ref": "r306",
+     "label": "attack"
+    },
+    "6": {
+     "ref": "r309",
+     "label": "surprised"
+    }
+   }
+  },
+  "e112": {
+   "evade": {
+    "1": {
+     "ref": "r325",
+     "label": "pass"
+    },
+    "2": {
+     "ref": "r325",
+     "label": "pass"
+    },
+    "3": {
+     "ref": "r326",
+     "label": "pass"
+    },
+    "4": {
+     "ref": "r326",
+     "label": "pass"
+    },
+    "5": {
+     "ref": "r341",
+     "label": "conversation"
+    },
+    "6": {
+     "ref": "r342",
+     "label": "inquiry"
+    }
+   },
+   "follow": {
+    "1": {
+     "ref": "e113",
+     "label": "ambush"
+    },
+    "2": {
+     "ref": "e114",
+     "label": "hunt"
+    },
+    "3": {
+     "ref": "e114",
+     "label": "hunt"
+    },
+    "4": {
+     "ref": "e115",
+     "label": "lair"
+    },
+    "5": {
+     "ref": "e116",
+     "label": "help"
+    },
+    "6": {
+     "ref": "e117",
+     "label": "allies"
+    }
+   },
+   "fight": {
+    "1": {
+     "ref": "r304",
+     "label": "attack"
+    },
+    "2": {
+     "ref": "r305",
+     "label": "attacked"
+    },
+    "3": {
+     "ref": "r306",
+     "label": "attacked"
+    },
+    "4": {
+     "ref": "r306",
+     "label": "attacked"
+    },
+    "5": {
+     "ref": "r308",
+     "label": "surprised"
+    },
+    "6": {
+     "ref": "r309",
+     "label": "surprised"
+    }
+   }
+  },
+  "e118": {
+   "talk": {
+    "1": {
+     "ref": "r342",
+     "label": "inquiry"
+    },
+    "2": {
+     "ref": "r337",
+     "label": "plead comrades"
+    },
+    "3": {
+     "ref": "r340",
+     "label": "looter"
+    },
+    "4": {
+     "ref": "r328",
+     "label": "pass"
+    },
+    "5": {
+     "ref": "r306",
+     "label": "attacked"
+    },
+    "6": {
+     "ref": "r308",
+     "label": "surprised"
+    }
+   },
+   "evade": {
+    "1": {
+     "ref": "r313",
+     "label": "escape-fly"
+    },
+    "2": {
+     "ref": "r312",
+     "label": "escape-mid"
+    },
+    "3": {
+     "ref": "r316",
+     "label": "hide"
+    },
+    "4": {
+     "ref": "r317",
+     "label": "hide"
+    },
+    "5": {
+     "ref": "r319",
+     "label": "hide"
+    },
+    "6": {
+     "ref": "r320",
+     "label": "hide"
+    }
+   },
+   "fight": {
+    "1": {
+     "ref": "r301",
+     "label": "surprise"
+    },
+    "2": {
+     "ref": "r302",
+     "label": "surprise"
+    },
+    "3": {
+     "ref": "r304",
+     "label": "attack"
+    },
+    "4": {
+     "ref": "r305",
+     "label": "attack"
+    },
+    "5": {
+     "ref": "r306",
+     "label": "attacked"
+    },
+    "6": {
+     "ref": "r306",
+     "label": "attacked"
+    }
+   }
+  },
+  "e130": {
+   "talk": {
+    "1": {
+     "ref": "r327",
+     "label": "pass"
+    },
+    "2": {
+     "ref": "r329",
+     "label": "pass"
+    },
+    "3": {
+     "ref": "e060",
+     "label": "arrested"
+    },
+    "4": {
+     "ref": "special",
+     "label": "audience"
+    },
+    "5": {
+     "ref": "r342",
+     "label": "inquiry"
+    },
+    "6": {
+     "ref": "r307",
+     "label": "attacked"
+    }
+   },
+   "evade": {
+    "1": {
+     "ref": "r312",
+     "label": "escape-mtd"
+    },
+    "2": {
+     "ref": "r314",
+     "label": "escape"
+    },
+    "3": {
+     "ref": "r315",
+     "label": "escape"
+    },
+    "4": {
+     "ref": "r317",
+     "label": "hide"
+    },
+    "5": {
+     "ref": "r319",
+     "label": "hide"
+    },
+    "6": {
+     "ref": "r306",
+     "label": "attacked"
+    }
+   },
+   "fight": {
+    "1": {
+     "ref": "r303",
+     "label": "surprise"
+    },
+    "2": {
+     "ref": "r305",
+     "label": "attack"
+    },
+    "3": {
+     "ref": "r306",
+     "label": "attacked"
+    },
+    "4": {
+     "ref": "r306",
+     "label": "attacked"
+    },
+    "5": {
+     "ref": "r307",
+     "label": "attacked"
+    },
+    "6": {
+     "ref": "r309",
+     "label": "surprised"
+    }
+   }
+  }
+ }
+}

@@ -161,5 +161,21 @@
   "ruling": "The photo wins: r237 (5: e034, 6: e072), r242 (1, 2: e072), r245 (2: e112), r250 (6: e112).",
   "why": "The photo is the original print, and the errata do not mention a change.",
   "decidedBy": "project"
+ },
+ {
+  "id": "attack-attacked",
+  "sections": [
+   "e002",
+   "e004",
+   "e018",
+   "e050",
+   "e101",
+   "e112"
+  ],
+  "issue": "Some option tables say \"attack\" beside an \"attacked\" section number, or the reverse (r304, r305, r306).",
+  "sources": "option tables",
+  "ruling": "The section number decides.",
+  "why": "The number is what the player is told to look up; the words are used loosely.",
+  "decidedBy": "project"
  }
 ]
