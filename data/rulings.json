@@ -1,0 +1,165 @@
+[
+ {
+  "id": "win-500",
+  "sections": [
+   "e001"
+  ],
+  "issue": "The booklet says to collect 500 gold, raise a force and return, but not exactly when that wins.",
+  "sources": "e001",
+  "ruling": "You win the moment you are north of the Tragoth River with 500 gold of your own, within the 70 days. Going south first is not required. Cached gold and gold given to followers do not count.",
+  "why": "Closest to the text; decided by the project owner.",
+  "decidedBy": "owner"
+ },
+ {
+  "id": "start-0901",
+  "sections": [
+   "e001"
+  ],
+  "issue": "The start table puts the Ruins of Jakor's Keep in hex 0801. The map draws them in 0901.",
+  "sources": "e001, map",
+  "ruling": "A roll of 3 starts you at the ruins, in 0901.",
+  "why": "The table names the ruins, and the number is one column off.",
+  "decidedBy": "project"
+ },
+ {
+  "id": "r230-e226",
+  "sections": [
+   "r230"
+  ],
+  "issue": "Result 3 on the raft table points to e226, which does not exist.",
+  "sources": "r230",
+  "ruling": "Read as e126, Raft caught in Current.",
+  "why": "Nearest existing raft event.",
+  "decidedBy": "project"
+ },
+ {
+  "id": "r211-e250",
+  "sections": [
+   "r211"
+  ],
+  "issue": "Temple audience result 9 points to e250, which does not exist.",
+  "sources": "r211",
+  "ruling": "Read as e150, Pay Your Respects.",
+  "why": "The label matches the title of e150.",
+  "decidedBy": "project"
+ },
+ {
+  "id": "e005-r119",
+  "sections": [
+   "e005"
+  ],
+  "issue": "Evade result 4 points to r119, which does not exist.",
+  "sources": "e005",
+  "ruling": "Read as r319, Hide.",
+  "why": "The label says hide.",
+  "decidedBy": "project"
+ },
+ {
+  "id": "e341",
+  "sections": [
+   "e008",
+   "e049"
+  ],
+  "issue": "Both point to e341, which does not exist.",
+  "sources": "e008, e049",
+  "ruling": "Read as r341, Conversation.",
+  "why": "The label says conversation.",
+  "decidedBy": "project"
+ },
+ {
+  "id": "r212-r229",
+  "sections": [
+   "r212"
+  ],
+  "issue": "Result 10 points to r229, which does not exist.",
+  "sources": "r212",
+  "ruling": "Read as r228, True Love.",
+  "why": "The text is about falling in love.",
+  "decidedBy": "project"
+ },
+ {
+  "id": "e076-r343",
+  "sections": [
+   "e076"
+  ],
+  "issue": "The official erratum sends victim selection to r341, which is Conversation.",
+  "sources": "e076, errata",
+  "ruling": "Read as r343, Victim Selection.",
+  "why": "Only r343 is about choosing a victim.",
+  "decidedBy": "project"
+ },
+ {
+  "id": "e112-r219",
+  "sections": [
+   "e112"
+  ],
+  "issue": "The follow option cites r319, which is Hide.",
+  "sources": "e112",
+  "ruling": "Read as r219, Following.",
+  "why": "The text describes following.",
+  "decidedBy": "project"
+ },
+ {
+  "id": "r221-r206",
+  "sections": [
+   "r221"
+  ],
+  "issue": "Carrying the unconscious Prince cites r207, the Travel Table.",
+  "sources": "r221b",
+  "ruling": "Read as r206, Transport.",
+  "why": "The text is about loads.",
+  "decidedBy": "project"
+ },
+ {
+  "id": "r205-river",
+  "sections": [
+   "r204",
+   "r205"
+  ],
+  "issue": "After crossing a river you check for getting lost again. The booklet is not clear whether to use the terrain you are leaving or entering.",
+  "sources": "r204e, r205d",
+  "ruling": "Use the terrain being entered.",
+  "why": "r205d says \"in the terrain of the new hex\".",
+  "decidedBy": "project"
+ },
+ {
+  "id": "r202-wits",
+  "sections": [
+   "r202"
+  ],
+  "issue": "A returning player may adjust wit & wiles from the last game.",
+  "sources": "r202",
+  "ruling": "After a win you may start one lower; after a loss you may start one higher. Otherwise roll. Kept between 2 and 6.",
+  "why": "Follows r202; the limits are the range of the die roll.",
+  "decidedBy": "project"
+ },
+ {
+  "id": "map-0820",
+  "sections": [],
+  "issue": "The map prints \"0821\" on two hexes in column 8.",
+  "sources": "map",
+  "ruling": "The upper one is 0820.",
+  "why": "Its neighbours are 0819 and 0821.",
+  "decidedBy": "project"
+ },
+ {
+  "id": "map-mixed",
+  "sections": [],
+  "issue": "Seven hexes show two kinds of terrain.",
+  "sources": "map",
+  "ruling": "0618 farmland, 1121 mountains, 1310 desert, 1501 farmland, 1711 hills, 1820 forest, 1910 mountains.",
+  "why": "Judged by which terrain covers the printed hex number or most of the hex.",
+  "decidedBy": "project"
+ },
+ {
+  "id": "travel-photo",
+  "sections": [
+   "r231"
+  ],
+  "issue": "Six cells of the travel table differ between the retyped file and a photo of the 1981 sheet.",
+  "sources": "r231, photo",
+  "ruling": "The photo wins: r237 (5: e034, 6: e072), r242 (1, 2: e072), r245 (2: e112), r250 (6: e112).",
+  "why": "The photo is the original print, and the errata do not mention a change.",
+  "decidedBy": "project"
+ }
+]

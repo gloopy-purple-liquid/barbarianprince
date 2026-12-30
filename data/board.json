@@ -1,0 +1,2242 @@
+{
+ "hexes": {
+  "0101": {
+   "terrain": "countryside",
+   "site": "town",
+   "name": "Ogon"
+  },
+  "0102": {
+   "terrain": "countryside"
+  },
+  "0103": {
+   "terrain": "mountains"
+  },
+  "0104": {
+   "terrain": "countryside"
+  },
+  "0105": {
+   "terrain": "hills"
+  },
+  "0106": {
+   "terrain": "desert"
+  },
+  "0107": {
+   "terrain": "hills"
+  },
+  "0108": {
+   "terrain": "countryside"
+  },
+  "0109": {
+   "terrain": "countryside",
+   "site": "town",
+   "name": "Angleae"
+  },
+  "0110": {
+   "terrain": "countryside"
+  },
+  "0111": {
+   "terrain": "forest"
+  },
+  "0112": {
+   "terrain": "countryside"
+  },
+  "0113": {
+   "terrain": "countryside"
+  },
+  "0114": {
+   "terrain": "swamp"
+  },
+  "0115": {
+   "terrain": "swamp"
+  },
+  "0116": {
+   "terrain": "forest"
+  },
+  "0117": {
+   "terrain": "forest"
+  },
+  "0118": {
+   "terrain": "forest"
+  },
+  "0119": {
+   "terrain": "countryside"
+  },
+  "0120": {
+   "terrain": "countryside"
+  },
+  "0121": {
+   "terrain": "countryside"
+  },
+  "0122": {
+   "terrain": "countryside"
+  },
+  "0123": {
+   "terrain": "forest"
+  },
+  "0201": {
+   "terrain": "mountains"
+  },
+  "0202": {
+   "terrain": "forest"
+  },
+  "0203": {
+   "terrain": "forest"
+  },
+  "0204": {
+   "terrain": "hills"
+  },
+  "0205": {
+   "terrain": "hills"
+  },
+  "0206": {
+   "terrain": "desert",
+   "site": "ruins",
+   "name": "Ruins (Dead Plains)",
+   "oasis": true
+  },
+  "0207": {
+   "terrain": "hills"
+  },
+  "0208": {
+   "terrain": "countryside"
+  },
+  "0209": {
+   "terrain": "countryside"
+  },
+  "0210": {
+   "terrain": "countryside"
+  },
+  "0211": {
+   "terrain": "countryside"
+  },
+  "0212": {
+   "terrain": "countryside"
+  },
+  "0213": {
+   "terrain": "swamp"
+  },
+  "0214": {
+   "terrain": "swamp"
+  },
+  "0215": {
+   "terrain": "forest"
+  },
+  "0216": {
+   "terrain": "farmland",
+   "site": "town",
+   "name": "Galden"
+  },
+  "0217": {
+   "terrain": "farmland"
+  },
+  "0218": {
+   "terrain": "forest"
+  },
+  "0219": {
+   "terrain": "countryside"
+  },
+  "0220": {
+   "terrain": "forest"
+  },
+  "0221": {
+   "terrain": "forest"
+  },
+  "0222": {
+   "terrain": "farmland"
+  },
+  "0223": {
+   "terrain": "countryside"
+  },
+  "0301": {
+   "terrain": "mountains"
+  },
+  "0302": {
+   "terrain": "forest"
+  },
+  "0303": {
+   "terrain": "forest"
+  },
+  "0304": {
+   "terrain": "mountains"
+  },
+  "0305": {
+   "terrain": "countryside"
+  },
+  "0306": {
+   "terrain": "desert"
+  },
+  "0307": {
+   "terrain": "hills"
+  },
+  "0308": {
+   "terrain": "countryside"
+  },
+  "0309": {
+   "terrain": "forest"
+  },
+  "0310": {
+   "terrain": "forest"
+  },
+  "0311": {
+   "terrain": "countryside"
+  },
+  "0312": {
+   "terrain": "swamp"
+  },
+  "0313": {
+   "terrain": "swamp"
+  },
+  "0314": {
+   "terrain": "forest"
+  },
+  "0315": {
+   "terrain": "forest"
+  },
+  "0316": {
+   "terrain": "countryside"
+  },
+  "0317": {
+   "terrain": "farmland"
+  },
+  "0318": {
+   "terrain": "countryside"
+  },
+  "0319": {
+   "terrain": "farmland"
+  },
+  "0320": {
+   "terrain": "countryside"
+  },
+  "0321": {
+   "terrain": "countryside"
+  },
+  "0322": {
+   "terrain": "farmland"
+  },
+  "0323": {
+   "terrain": "farmland",
+   "site": "castle",
+   "name": "Drogat Castle"
+  },
+  "0401": {
+   "terrain": "forest"
+  },
+  "0402": {
+   "terrain": "forest"
+  },
+  "0403": {
+   "terrain": "mountains"
+  },
+  "0404": {
+   "terrain": "mountains"
+  },
+  "0405": {
+   "terrain": "mountains"
+  },
+  "0406": {
+   "terrain": "hills"
+  },
+  "0407": {
+   "terrain": "desert"
+  },
+  "0408": {
+   "terrain": "forest"
+  },
+  "0409": {
+   "terrain": "forest"
+  },
+  "0410": {
+   "terrain": "countryside"
+  },
+  "0411": {
+   "terrain": "swamp"
+  },
+  "0412": {
+   "terrain": "countryside"
+  },
+  "0413": {
+   "terrain": "countryside"
+  },
+  "0414": {
+   "terrain": "forest"
+  },
+  "0415": {
+   "terrain": "countryside"
+  },
+  "0416": {
+   "terrain": "countryside"
+  },
+  "0417": {
+   "terrain": "countryside"
+  },
+  "0418": {
+   "terrain": "farmland"
+  },
+  "0419": {
+   "terrain": "farmland",
+   "site": "town",
+   "name": "Halowich"
+  },
+  "0420": {
+   "terrain": "farmland"
+  },
+  "0421": {
+   "terrain": "forest"
+  },
+  "0422": {
+   "terrain": "farmland",
+   "site": "town",
+   "name": "Lower Drogat"
+  },
+  "0423": {
+   "terrain": "farmland"
+  },
+  "0501": {
+   "terrain": "forest"
+  },
+  "0502": {
+   "terrain": "countryside"
+  },
+  "0503": {
+   "terrain": "mountains"
+  },
+  "0504": {
+   "terrain": "mountains"
+  },
+  "0505": {
+   "terrain": "forest"
+  },
+  "0506": {
+   "terrain": "hills"
+  },
+  "0507": {
+   "terrain": "countryside"
+  },
+  "0508": {
+   "terrain": "forest"
+  },
+  "0509": {
+   "terrain": "forest"
+  },
+  "0510": {
+   "terrain": "countryside"
+  },
+  "0511": {
+   "terrain": "swamp"
+  },
+  "0512": {
+   "terrain": "countryside"
+  },
+  "0513": {
+   "terrain": "forest"
+  },
+  "0514": {
+   "terrain": "forest"
+  },
+  "0515": {
+   "terrain": "countryside"
+  },
+  "0516": {
+   "terrain": "forest"
+  },
+  "0517": {
+   "terrain": "countryside"
+  },
+  "0518": {
+   "terrain": "forest"
+  },
+  "0519": {
+   "terrain": "farmland"
+  },
+  "0520": {
+   "terrain": "countryside"
+  },
+  "0521": {
+   "terrain": "countryside"
+  },
+  "0522": {
+   "terrain": "forest"
+  },
+  "0523": {
+   "terrain": "countryside"
+  },
+  "0601": {
+   "terrain": "countryside"
+  },
+  "0602": {
+   "terrain": "countryside"
+  },
+  "0603": {
+   "terrain": "mountains"
+  },
+  "0604": {
+   "terrain": "countryside"
+  },
+  "0605": {
+   "terrain": "hills"
+  },
+  "0606": {
+   "terrain": "forest"
+  },
+  "0607": {
+   "terrain": "countryside"
+  },
+  "0608": {
+   "terrain": "countryside"
+  },
+  "0609": {
+   "terrain": "swamp"
+  },
+  "0610": {
+   "terrain": "forest"
+  },
+  "0611": {
+   "terrain": "swamp"
+  },
+  "0612": {
+   "terrain": "countryside"
+  },
+  "0613": {
+   "terrain": "countryside"
+  },
+  "0614": {
+   "terrain": "countryside"
+  },
+  "0615": {
+   "terrain": "countryside"
+  },
+  "0616": {
+   "terrain": "forest"
+  },
+  "0617": {
+   "terrain": "countryside"
+  },
+  "0618": {
+   "terrain": "farmland"
+  },
+  "0619": {
+   "terrain": "farmland"
+  },
+  "0620": {
+   "terrain": "countryside"
+  },
+  "0621": {
+   "terrain": "countryside"
+  },
+  "0622": {
+   "terrain": "countryside"
+  },
+  "0623": {
+   "terrain": "countryside"
+  },
+  "0701": {
+   "terrain": "countryside"
+  },
+  "0702": {
+   "terrain": "countryside"
+  },
+  "0703": {
+   "terrain": "mountains"
+  },
+  "0704": {
+   "terrain": "countryside"
+  },
+  "0705": {
+   "terrain": "forest"
+  },
+  "0706": {
+   "terrain": "countryside"
+  },
+  "0707": {
+   "terrain": "countryside"
+  },
+  "0708": {
+   "terrain": "countryside"
+  },
+  "0709": {
+   "terrain": "forest"
+  },
+  "0710": {
+   "terrain": "swamp"
+  },
+  "0711": {
+   "terrain": "forest",
+   "site": "temple",
+   "name": "Branwyn's Temple"
+  },
+  "0712": {
+   "terrain": "forest"
+  },
+  "0713": {
+   "terrain": "swamp"
+  },
+  "0714": {
+   "terrain": "countryside"
+  },
+  "0715": {
+   "terrain": "forest"
+  },
+  "0716": {
+   "terrain": "forest"
+  },
+  "0717": {
+   "terrain": "countryside"
+  },
+  "0718": {
+   "terrain": "countryside"
+  },
+  "0719": {
+   "terrain": "farmland",
+   "site": "town",
+   "name": "Brigud"
+  },
+  "0720": {
+   "terrain": "countryside"
+  },
+  "0721": {
+   "terrain": "forest"
+  },
+  "0722": {
+   "terrain": "countryside"
+  },
+  "0723": {
+   "terrain": "forest"
+  },
+  "0801": {
+   "terrain": "hills"
+  },
+  "0802": {
+   "terrain": "forest"
+  },
+  "0803": {
+   "terrain": "forest"
+  },
+  "0804": {
+   "terrain": "mountains"
+  },
+  "0805": {
+   "terrain": "forest"
+  },
+  "0806": {
+   "terrain": "hills"
+  },
+  "0807": {
+   "terrain": "forest"
+  },
+  "0808": {
+   "terrain": "forest"
+  },
+  "0809": {
+   "terrain": "forest"
+  },
+  "0810": {
+   "terrain": "countryside"
+  },
+  "0811": {
+   "terrain": "forest"
+  },
+  "0812": {
+   "terrain": "forest"
+  },
+  "0813": {
+   "terrain": "forest"
+  },
+  "0814": {
+   "terrain": "forest"
+  },
+  "0815": {
+   "terrain": "forest"
+  },
+  "0816": {
+   "terrain": "farmland"
+  },
+  "0817": {
+   "terrain": "countryside"
+  },
+  "0818": {
+   "terrain": "countryside"
+  },
+  "0819": {
+   "terrain": "countryside"
+  },
+  "0820": {
+   "terrain": "countryside"
+  },
+  "0821": {
+   "terrain": "countryside"
+  },
+  "0822": {
+   "terrain": "countryside"
+  },
+  "0823": {
+   "terrain": "countryside"
+  },
+  "0901": {
+   "terrain": "mountains",
+   "site": "ruins",
+   "name": "Jakor's Keep"
+  },
+  "0902": {
+   "terrain": "countryside"
+  },
+  "0903": {
+   "terrain": "forest"
+  },
+  "0904": {
+   "terrain": "hills"
+  },
+  "0905": {
+   "terrain": "countryside"
+  },
+  "0906": {
+   "terrain": "countryside"
+  },
+  "0907": {
+   "terrain": "countryside"
+  },
+  "0908": {
+   "terrain": "forest"
+  },
+  "0909": {
+   "terrain": "countryside"
+  },
+  "0910": {
+   "terrain": "countryside"
+  },
+  "0911": {
+   "terrain": "forest"
+  },
+  "0912": {
+   "terrain": "hills"
+  },
+  "0913": {
+   "terrain": "forest"
+  },
+  "0914": {
+   "terrain": "swamp"
+  },
+  "0915": {
+   "terrain": "forest"
+  },
+  "0916": {
+   "terrain": "farmland",
+   "site": "town",
+   "name": "Erwyn"
+  },
+  "0917": {
+   "terrain": "countryside"
+  },
+  "0918": {
+   "terrain": "forest"
+  },
+  "0919": {
+   "terrain": "countryside"
+  },
+  "0920": {
+   "terrain": "countryside"
+  },
+  "0921": {
+   "terrain": "countryside"
+  },
+  "0922": {
+   "terrain": "hills"
+  },
+  "0923": {
+   "terrain": "hills"
+  },
+  "1001": {
+   "terrain": "hills"
+  },
+  "1002": {
+   "terrain": "forest"
+  },
+  "1003": {
+   "terrain": "hills"
+  },
+  "1004": {
+   "terrain": "countryside",
+   "site": "town",
+   "name": "Cumry"
+  },
+  "1005": {
+   "terrain": "countryside"
+  },
+  "1006": {
+   "terrain": "mountains"
+  },
+  "1007": {
+   "terrain": "forest"
+  },
+  "1008": {
+   "terrain": "countryside"
+  },
+  "1009": {
+   "terrain": "farmland",
+   "site": "town",
+   "name": "Cawther"
+  },
+  "1010": {
+   "terrain": "hills"
+  },
+  "1011": {
+   "terrain": "hills"
+  },
+  "1012": {
+   "terrain": "countryside"
+  },
+  "1013": {
+   "terrain": "countryside"
+  },
+  "1014": {
+   "terrain": "countryside"
+  },
+  "1015": {
+   "terrain": "swamp"
+  },
+  "1016": {
+   "terrain": "swamp"
+  },
+  "1017": {
+   "terrain": "countryside"
+  },
+  "1018": {
+   "terrain": "forest"
+  },
+  "1019": {
+   "terrain": "hills"
+  },
+  "1020": {
+   "terrain": "mountains"
+  },
+  "1021": {
+   "terrain": "mountains",
+   "site": "temple",
+   "name": "Sulwyth Temple"
+  },
+  "1022": {
+   "terrain": "mountains"
+  },
+  "1023": {
+   "terrain": "hills"
+  },
+  "1101": {
+   "terrain": "hills"
+  },
+  "1102": {
+   "terrain": "hills"
+  },
+  "1103": {
+   "terrain": "swamp"
+  },
+  "1104": {
+   "terrain": "countryside"
+  },
+  "1105": {
+   "terrain": "mountains"
+  },
+  "1106": {
+   "terrain": "mountains"
+  },
+  "1107": {
+   "terrain": "hills"
+  },
+  "1108": {
+   "terrain": "hills"
+  },
+  "1109": {
+   "terrain": "hills"
+  },
+  "1110": {
+   "terrain": "countryside"
+  },
+  "1111": {
+   "terrain": "mountains"
+  },
+  "1112": {
+   "terrain": "hills"
+  },
+  "1113": {
+   "terrain": "hills"
+  },
+  "1114": {
+   "terrain": "mountains"
+  },
+  "1115": {
+   "terrain": "countryside"
+  },
+  "1116": {
+   "terrain": "countryside"
+  },
+  "1117": {
+   "terrain": "forest"
+  },
+  "1118": {
+   "terrain": "countryside"
+  },
+  "1119": {
+   "terrain": "swamp"
+  },
+  "1120": {
+   "terrain": "forest"
+  },
+  "1121": {
+   "terrain": "mountains"
+  },
+  "1122": {
+   "terrain": "mountains"
+  },
+  "1123": {
+   "terrain": "mountains"
+  },
+  "1201": {
+   "terrain": "forest"
+  },
+  "1202": {
+   "terrain": "forest"
+  },
+  "1203": {
+   "terrain": "hills"
+  },
+  "1204": {
+   "terrain": "mountains"
+  },
+  "1205": {
+   "terrain": "countryside"
+  },
+  "1206": {
+   "terrain": "mountains"
+  },
+  "1207": {
+   "terrain": "mountains"
+  },
+  "1208": {
+   "terrain": "hills"
+  },
+  "1209": {
+   "terrain": "hills"
+  },
+  "1210": {
+   "terrain": "hills"
+  },
+  "1211": {
+   "terrain": "mountains"
+  },
+  "1212": {
+   "terrain": "mountains",
+   "site": "castle",
+   "name": "Huldra Castle"
+  },
+  "1213": {
+   "terrain": "countryside"
+  },
+  "1214": {
+   "terrain": "mountains"
+  },
+  "1215": {
+   "terrain": "hills"
+  },
+  "1216": {
+   "terrain": "countryside"
+  },
+  "1217": {
+   "terrain": "countryside"
+  },
+  "1218": {
+   "terrain": "forest"
+  },
+  "1219": {
+   "terrain": "forest"
+  },
+  "1220": {
+   "terrain": "forest"
+  },
+  "1221": {
+   "terrain": "countryside"
+  },
+  "1222": {
+   "terrain": "forest"
+  },
+  "1223": {
+   "terrain": "mountains"
+  },
+  "1301": {
+   "terrain": "countryside"
+  },
+  "1302": {
+   "terrain": "swamp"
+  },
+  "1303": {
+   "terrain": "countryside"
+  },
+  "1304": {
+   "terrain": "forest"
+  },
+  "1305": {
+   "terrain": "countryside"
+  },
+  "1306": {
+   "terrain": "hills"
+  },
+  "1307": {
+   "terrain": "mountains"
+  },
+  "1308": {
+   "terrain": "desert"
+  },
+  "1309": {
+   "terrain": "desert",
+   "site": "temple",
+   "name": "Donat's Temple"
+  },
+  "1310": {
+   "terrain": "desert"
+  },
+  "1311": {
+   "terrain": "mountains"
+  },
+  "1312": {
+   "terrain": "forest"
+  },
+  "1313": {
+   "terrain": "mountains"
+  },
+  "1314": {
+   "terrain": "countryside"
+  },
+  "1315": {
+   "terrain": "countryside"
+  },
+  "1316": {
+   "terrain": "farmland"
+  },
+  "1317": {
+   "terrain": "countryside"
+  },
+  "1318": {
+   "terrain": "countryside"
+  },
+  "1319": {
+   "terrain": "countryside"
+  },
+  "1320": {
+   "terrain": "countryside"
+  },
+  "1321": {
+   "terrain": "countryside"
+  },
+  "1322": {
+   "terrain": "countryside"
+  },
+  "1323": {
+   "terrain": "countryside"
+  },
+  "1401": {
+   "terrain": "swamp"
+  },
+  "1402": {
+   "terrain": "countryside"
+  },
+  "1403": {
+   "terrain": "countryside"
+  },
+  "1404": {
+   "terrain": "forest"
+  },
+  "1405": {
+   "terrain": "hills"
+  },
+  "1406": {
+   "terrain": "hills"
+  },
+  "1407": {
+   "terrain": "hills"
+  },
+  "1408": {
+   "terrain": "desert"
+  },
+  "1409": {
+   "terrain": "desert",
+   "oasis": true
+  },
+  "1410": {
+   "terrain": "hills"
+  },
+  "1411": {
+   "terrain": "hills"
+  },
+  "1412": {
+   "terrain": "hills"
+  },
+  "1413": {
+   "terrain": "forest"
+  },
+  "1414": {
+   "terrain": "farmland"
+  },
+  "1415": {
+   "terrain": "farmland",
+   "site": "town",
+   "name": "Tulith"
+  },
+  "1416": {
+   "terrain": "countryside"
+  },
+  "1417": {
+   "terrain": "forest"
+  },
+  "1418": {
+   "terrain": "countryside"
+  },
+  "1419": {
+   "terrain": "forest"
+  },
+  "1420": {
+   "terrain": "countryside"
+  },
+  "1421": {
+   "terrain": "swamp"
+  },
+  "1422": {
+   "terrain": "swamp"
+  },
+  "1423": {
+   "terrain": "swamp"
+  },
+  "1501": {
+   "terrain": "farmland",
+   "site": "town",
+   "name": "Weshor"
+  },
+  "1502": {
+   "terrain": "swamp"
+  },
+  "1503": {
+   "terrain": "forest"
+  },
+  "1504": {
+   "terrain": "forest"
+  },
+  "1505": {
+   "terrain": "mountains"
+  },
+  "1506": {
+   "terrain": "mountains"
+  },
+  "1507": {
+   "terrain": "desert"
+  },
+  "1508": {
+   "terrain": "desert"
+  },
+  "1509": {
+   "terrain": "desert"
+  },
+  "1510": {
+   "terrain": "desert"
+  },
+  "1511": {
+   "terrain": "hills"
+  },
+  "1512": {
+   "terrain": "hills"
+  },
+  "1513": {
+   "terrain": "countryside"
+  },
+  "1514": {
+   "terrain": "countryside"
+  },
+  "1515": {
+   "terrain": "farmland"
+  },
+  "1516": {
+   "terrain": "countryside"
+  },
+  "1517": {
+   "terrain": "forest"
+  },
+  "1518": {
+   "terrain": "forest"
+  },
+  "1519": {
+   "terrain": "forest"
+  },
+  "1520": {
+   "terrain": "forest"
+  },
+  "1521": {
+   "terrain": "forest"
+  },
+  "1522": {
+   "terrain": "swamp"
+  },
+  "1523": {
+   "terrain": "swamp"
+  },
+  "1601": {
+   "terrain": "farmland"
+  },
+  "1602": {
+   "terrain": "countryside"
+  },
+  "1603": {
+   "terrain": "mountains"
+  },
+  "1604": {
+   "terrain": "forest"
+  },
+  "1605": {
+   "terrain": "mountains"
+  },
+  "1606": {
+   "terrain": "desert"
+  },
+  "1607": {
+   "terrain": "desert",
+   "oasis": true
+  },
+  "1608": {
+   "terrain": "desert"
+  },
+  "1609": {
+   "terrain": "desert",
+   "oasis": true
+  },
+  "1610": {
+   "terrain": "hills"
+  },
+  "1611": {
+   "terrain": "mountains"
+  },
+  "1612": {
+   "terrain": "hills"
+  },
+  "1613": {
+   "terrain": "countryside"
+  },
+  "1614": {
+   "terrain": "countryside"
+  },
+  "1615": {
+   "terrain": "countryside"
+  },
+  "1616": {
+   "terrain": "countryside"
+  },
+  "1617": {
+   "terrain": "swamp"
+  },
+  "1618": {
+   "terrain": "forest"
+  },
+  "1619": {
+   "terrain": "countryside"
+  },
+  "1620": {
+   "terrain": "countryside"
+  },
+  "1621": {
+   "terrain": "forest"
+  },
+  "1622": {
+   "terrain": "swamp"
+  },
+  "1623": {
+   "terrain": "swamp"
+  },
+  "1701": {
+   "terrain": "hills"
+  },
+  "1702": {
+   "terrain": "hills"
+  },
+  "1703": {
+   "terrain": "mountains"
+  },
+  "1704": {
+   "terrain": "countryside"
+  },
+  "1705": {
+   "terrain": "mountains"
+  },
+  "1706": {
+   "terrain": "mountains"
+  },
+  "1707": {
+   "terrain": "desert"
+  },
+  "1708": {
+   "terrain": "desert"
+  },
+  "1709": {
+   "terrain": "hills"
+  },
+  "1710": {
+   "terrain": "desert"
+  },
+  "1711": {
+   "terrain": "hills"
+  },
+  "1712": {
+   "terrain": "mountains"
+  },
+  "1713": {
+   "terrain": "hills"
+  },
+  "1714": {
+   "terrain": "countryside"
+  },
+  "1715": {
+   "terrain": "hills"
+  },
+  "1716": {
+   "terrain": "forest"
+  },
+  "1717": {
+   "terrain": "forest"
+  },
+  "1718": {
+   "terrain": "countryside"
+  },
+  "1719": {
+   "terrain": "hills"
+  },
+  "1720": {
+   "terrain": "countryside",
+   "site": "town",
+   "name": "Lullwyn"
+  },
+  "1721": {
+   "terrain": "swamp"
+  },
+  "1722": {
+   "terrain": "forest"
+  },
+  "1723": {
+   "terrain": "countryside"
+  },
+  "1801": {
+   "terrain": "mountains"
+  },
+  "1802": {
+   "terrain": "mountains"
+  },
+  "1803": {
+   "terrain": "countryside"
+  },
+  "1804": {
+   "terrain": "mountains"
+  },
+  "1805": {
+   "terrain": "mountains",
+   "site": "temple",
+   "name": "Temple of Zhor"
+  },
+  "1806": {
+   "terrain": "mountains"
+  },
+  "1807": {
+   "terrain": "mountains"
+  },
+  "1808": {
+   "terrain": "hills"
+  },
+  "1809": {
+   "terrain": "mountains"
+  },
+  "1810": {
+   "terrain": "mountains"
+  },
+  "1811": {
+   "terrain": "hills"
+  },
+  "1812": {
+   "terrain": "hills"
+  },
+  "1813": {
+   "terrain": "hills"
+  },
+  "1814": {
+   "terrain": "countryside"
+  },
+  "1815": {
+   "terrain": "forest"
+  },
+  "1816": {
+   "terrain": "swamp"
+  },
+  "1817": {
+   "terrain": "forest"
+  },
+  "1818": {
+   "terrain": "hills"
+  },
+  "1819": {
+   "terrain": "countryside"
+  },
+  "1820": {
+   "terrain": "forest"
+  },
+  "1821": {
+   "terrain": "forest"
+  },
+  "1822": {
+   "terrain": "farmland"
+  },
+  "1823": {
+   "terrain": "countryside"
+  },
+  "1901": {
+   "terrain": "mountains"
+  },
+  "1902": {
+   "terrain": "mountains"
+  },
+  "1903": {
+   "terrain": "mountains"
+  },
+  "1904": {
+   "terrain": "hills"
+  },
+  "1905": {
+   "terrain": "countryside"
+  },
+  "1906": {
+   "terrain": "countryside"
+  },
+  "1907": {
+   "terrain": "mountains"
+  },
+  "1908": {
+   "terrain": "mountains"
+  },
+  "1909": {
+   "terrain": "mountains"
+  },
+  "1910": {
+   "terrain": "mountains"
+  },
+  "1911": {
+   "terrain": "countryside"
+  },
+  "1912": {
+   "terrain": "hills"
+  },
+  "1913": {
+   "terrain": "hills"
+  },
+  "1914": {
+   "terrain": "countryside"
+  },
+  "1915": {
+   "terrain": "countryside"
+  },
+  "1916": {
+   "terrain": "forest"
+  },
+  "1917": {
+   "terrain": "forest"
+  },
+  "1918": {
+   "terrain": "countryside"
+  },
+  "1919": {
+   "terrain": "countryside"
+  },
+  "1920": {
+   "terrain": "forest"
+  },
+  "1921": {
+   "terrain": "farmland"
+  },
+  "1922": {
+   "terrain": "farmland"
+  },
+  "1923": {
+   "terrain": "farmland",
+   "site": "castle",
+   "name": "Aeravir Castle"
+  },
+  "2001": {
+   "terrain": "mountains"
+  },
+  "2002": {
+   "terrain": "mountains"
+  },
+  "2003": {
+   "terrain": "hills"
+  },
+  "2004": {
+   "terrain": "countryside"
+  },
+  "2005": {
+   "terrain": "hills"
+  },
+  "2006": {
+   "terrain": "mountains"
+  },
+  "2007": {
+   "terrain": "hills"
+  },
+  "2008": {
+   "terrain": "mountains"
+  },
+  "2009": {
+   "terrain": "hills",
+   "site": "ruins",
+   "name": "Ruins of Pelgar"
+  },
+  "2010": {
+   "terrain": "hills"
+  },
+  "2011": {
+   "terrain": "mountains"
+  },
+  "2012": {
+   "terrain": "mountains"
+  },
+  "2013": {
+   "terrain": "hills"
+  },
+  "2014": {
+   "terrain": "countryside"
+  },
+  "2015": {
+   "terrain": "forest"
+  },
+  "2016": {
+   "terrain": "swamp"
+  },
+  "2017": {
+   "terrain": "forest"
+  },
+  "2018": {
+   "terrain": "countryside",
+   "site": "temple",
+   "name": "Temple of Duffyd"
+  },
+  "2019": {
+   "terrain": "countryside"
+  },
+  "2020": {
+   "terrain": "forest"
+  },
+  "2021": {
+   "terrain": "farmland"
+  },
+  "2022": {
+   "terrain": "farmland"
+  },
+  "2023": {
+   "terrain": "farmland"
+  }
+ },
+ "rivers": [
+  [
+   "0101",
+   "0102"
+  ],
+  [
+   "0102",
+   "0201"
+  ],
+  [
+   "0113",
+   "0213"
+  ],
+  [
+   "0114",
+   "0115"
+  ],
+  [
+   "0114",
+   "0213"
+  ],
+  [
+   "0114",
+   "0214"
+  ],
+  [
+   "0201",
+   "0202"
+  ],
+  [
+   "0202",
+   "0302"
+  ],
+  [
+   "0212",
+   "0213"
+  ],
+  [
+   "0212",
+   "0313"
+  ],
+  [
+   "0302",
+   "0303"
+  ],
+  [
+   "0302",
+   "0402"
+  ],
+  [
+   "0311",
+   "0411"
+  ],
+  [
+   "0312",
+   "0313"
+  ],
+  [
+   "0312",
+   "0411"
+  ],
+  [
+   "0312",
+   "0412"
+  ],
+  [
+   "0401",
+   "0402"
+  ],
+  [
+   "0402",
+   "0502"
+  ],
+  [
+   "0410",
+   "0411"
+  ],
+  [
+   "0410",
+   "0511"
+  ],
+  [
+   "0502",
+   "0503"
+  ],
+  [
+   "0502",
+   "0602"
+  ],
+  [
+   "0510",
+   "0511"
+  ],
+  [
+   "0510",
+   "0610"
+  ],
+  [
+   "0601",
+   "0602"
+  ],
+  [
+   "0601",
+   "0702"
+  ],
+  [
+   "0607",
+   "0708"
+  ],
+  [
+   "0608",
+   "0708"
+  ],
+  [
+   "0608",
+   "0709"
+  ],
+  [
+   "0609",
+   "0610"
+  ],
+  [
+   "0609",
+   "0709"
+  ],
+  [
+   "0609",
+   "0710"
+  ],
+  [
+   "0701",
+   "0702"
+  ],
+  [
+   "0702",
+   "0801"
+  ],
+  [
+   "0707",
+   "0708"
+  ],
+  [
+   "0707",
+   "0807"
+  ],
+  [
+   "0709",
+   "0710"
+  ],
+  [
+   "0710",
+   "0809"
+  ],
+  [
+   "0710",
+   "0810"
+  ],
+  [
+   "0711",
+   "0810"
+  ],
+  [
+   "0711",
+   "0811"
+  ],
+  [
+   "0712",
+   "0811"
+  ],
+  [
+   "0801",
+   "0802"
+  ],
+  [
+   "0801",
+   "0902"
+  ],
+  [
+   "0806",
+   "0807"
+  ],
+  [
+   "0806",
+   "0907"
+  ],
+  [
+   "0811",
+   "0812"
+  ],
+  [
+   "0812",
+   "0912"
+  ],
+  [
+   "0901",
+   "0902"
+  ],
+  [
+   "0902",
+   "1001"
+  ],
+  [
+   "0906",
+   "0907"
+  ],
+  [
+   "0906",
+   "1006"
+  ],
+  [
+   "0912",
+   "0913"
+  ],
+  [
+   "0913",
+   "1012"
+  ],
+  [
+   "0913",
+   "1013"
+  ],
+  [
+   "0914",
+   "1013"
+  ],
+  [
+   "0914",
+   "1014"
+  ],
+  [
+   "0915",
+   "1014"
+  ],
+  [
+   "0915",
+   "1015"
+  ],
+  [
+   "0916",
+   "1015"
+  ],
+  [
+   "0916",
+   "1016"
+  ],
+  [
+   "0917",
+   "1016"
+  ],
+  [
+   "1001",
+   "1002"
+  ],
+  [
+   "1001",
+   "1102"
+  ],
+  [
+   "1003",
+   "1104"
+  ],
+  [
+   "1004",
+   "1104"
+  ],
+  [
+   "1004",
+   "1105"
+  ],
+  [
+   "1005",
+   "1006"
+  ],
+  [
+   "1005",
+   "1105"
+  ],
+  [
+   "1005",
+   "1106"
+  ],
+  [
+   "1016",
+   "1017"
+  ],
+  [
+   "1017",
+   "1117"
+  ],
+  [
+   "1017",
+   "1118"
+  ],
+  [
+   "1018",
+   "1118"
+  ],
+  [
+   "1101",
+   "1102"
+  ],
+  [
+   "1102",
+   "1201"
+  ],
+  [
+   "1103",
+   "1104"
+  ],
+  [
+   "1103",
+   "1203"
+  ],
+  [
+   "1118",
+   "1119"
+  ],
+  [
+   "1119",
+   "1218"
+  ],
+  [
+   "1119",
+   "1219"
+  ],
+  [
+   "1120",
+   "1219"
+  ],
+  [
+   "1201",
+   "1202"
+  ],
+  [
+   "1201",
+   "1302"
+  ],
+  [
+   "1202",
+   "1203"
+  ],
+  [
+   "1202",
+   "1303"
+  ],
+  [
+   "1218",
+   "1219"
+  ],
+  [
+   "1218",
+   "1319"
+  ],
+  [
+   "1219",
+   "1220"
+  ],
+  [
+   "1220",
+   "1320"
+  ],
+  [
+   "1301",
+   "1302"
+  ],
+  [
+   "1301",
+   "1401"
+  ],
+  [
+   "1302",
+   "1303"
+  ],
+  [
+   "1302",
+   "1402"
+  ],
+  [
+   "1318",
+   "1319"
+  ],
+  [
+   "1318",
+   "1418"
+  ],
+  [
+   "1320",
+   "1321"
+  ],
+  [
+   "1321",
+   "1420"
+  ],
+  [
+   "1401",
+   "1402"
+  ],
+  [
+   "1401",
+   "1501"
+  ],
+  [
+   "1401",
+   "1502"
+  ],
+  [
+   "1417",
+   "1418"
+  ],
+  [
+   "1417",
+   "1518"
+  ],
+  [
+   "1420",
+   "1421"
+  ],
+  [
+   "1421",
+   "1521"
+  ],
+  [
+   "1421",
+   "1522"
+  ],
+  [
+   "1422",
+   "1522"
+  ],
+  [
+   "1422",
+   "1523"
+  ],
+  [
+   "1423",
+   "1523"
+  ],
+  [
+   "1501",
+   "1502"
+  ],
+  [
+   "1502",
+   "1601"
+  ],
+  [
+   "1517",
+   "1518"
+  ],
+  [
+   "1522",
+   "1523"
+  ],
+  [
+   "1523",
+   "1622"
+  ],
+  [
+   "1601",
+   "1602"
+  ],
+  [
+   "1601",
+   "1702"
+  ],
+  [
+   "1622",
+   "1623"
+  ],
+  [
+   "1622",
+   "1723"
+  ],
+  [
+   "1701",
+   "1702"
+  ],
+  [
+   "1702",
+   "1801"
+  ],
+  [
+   "1715",
+   "1815"
+  ],
+  [
+   "1716",
+   "1815"
+  ],
+  [
+   "1722",
+   "1723"
+  ],
+  [
+   "1723",
+   "1822"
+  ],
+  [
+   "1801",
+   "1802"
+  ],
+  [
+   "1801",
+   "1902"
+  ],
+  [
+   "1813",
+   "1914"
+  ],
+  [
+   "1814",
+   "1815"
+  ],
+  [
+   "1814",
+   "1914"
+  ],
+  [
+   "1814",
+   "1915"
+  ],
+  [
+   "1822",
+   "1823"
+  ],
+  [
+   "1823",
+   "1923"
+  ],
+  [
+   "1901",
+   "1902"
+  ],
+  [
+   "1902",
+   "2001"
+  ],
+  [
+   "1912",
+   "2012"
+  ],
+  [
+   "1913",
+   "1914"
+  ],
+  [
+   "1913",
+   "2012"
+  ],
+  [
+   "1913",
+   "2013"
+  ],
+  [
+   "2001",
+   "2002"
+  ],
+  [
+   "2011",
+   "2012"
+  ]
+ ],
+ "roads": [
+  [
+   "0109",
+   "0208"
+  ],
+  [
+   "0206",
+   "0207"
+  ],
+  [
+   "0207",
+   "0208"
+  ],
+  [
+   "0216",
+   "0317"
+  ],
+  [
+   "0317",
+   "0318"
+  ],
+  [
+   "0318",
+   "0319"
+  ],
+  [
+   "0319",
+   "0419"
+  ],
+  [
+   "0322",
+   "0323"
+  ],
+  [
+   "0322",
+   "0421"
+  ],
+  [
+   "0323",
+   "0422"
+  ],
+  [
+   "0419",
+   "0420"
+  ],
+  [
+   "0419",
+   "0520"
+  ],
+  [
+   "0420",
+   "0421"
+  ],
+  [
+   "0520",
+   "0619"
+  ],
+  [
+   "0619",
+   "0719"
+  ],
+  [
+   "0719",
+   "0818"
+  ],
+  [
+   "0719",
+   "0819"
+  ],
+  [
+   "0816",
+   "0817"
+  ],
+  [
+   "0816",
+   "0916"
+  ],
+  [
+   "0817",
+   "0818"
+  ],
+  [
+   "0819",
+   "0820"
+  ],
+  [
+   "0820",
+   "0921"
+  ],
+  [
+   "0921",
+   "1021"
+  ],
+  [
+   "1009",
+   "1010"
+  ],
+  [
+   "1009",
+   "1109"
+  ],
+  [
+   "1010",
+   "1011"
+  ],
+  [
+   "1011",
+   "1112"
+  ],
+  [
+   "1109",
+   "1208"
+  ],
+  [
+   "1112",
+   "1113"
+  ],
+  [
+   "1113",
+   "1213"
+  ],
+  [
+   "1213",
+   "1314"
+  ],
+  [
+   "1314",
+   "1414"
+  ],
+  [
+   "1316",
+   "1317"
+  ],
+  [
+   "1316",
+   "1415"
+  ],
+  [
+   "1317",
+   "1318"
+  ],
+  [
+   "1318",
+   "1319"
+  ],
+  [
+   "1319",
+   "1320"
+  ],
+  [
+   "1320",
+   "1420"
+  ],
+  [
+   "1414",
+   "1415"
+  ],
+  [
+   "1415",
+   "1515"
+  ],
+  [
+   "1420",
+   "1520"
+  ],
+  [
+   "1515",
+   "1614"
+  ],
+  [
+   "1520",
+   "1619"
+  ],
+  [
+   "1614",
+   "1714"
+  ],
+  [
+   "1619",
+   "1720"
+  ],
+  [
+   "1714",
+   "1813"
+  ],
+  [
+   "1720",
+   "1819"
+  ],
+  [
+   "1720",
+   "1820"
+  ],
+  [
+   "1803",
+   "1804"
+  ],
+  [
+   "1804",
+   "1904"
+  ],
+  [
+   "1805",
+   "1906"
+  ],
+  [
+   "1819",
+   "1919"
+  ],
+  [
+   "1820",
+   "1921"
+  ],
+  [
+   "1904",
+   "1905"
+  ],
+  [
+   "1905",
+   "1906"
+  ],
+  [
+   "1911",
+   "1912"
+  ],
+  [
+   "1911",
+   "2010"
+  ],
+  [
+   "1919",
+   "2018"
+  ],
+  [
+   "1921",
+   "2021"
+  ],
+  [
+   "1923",
+   "2022"
+  ],
+  [
+   "2021",
+   "2022"
+  ]
+ ]
+}

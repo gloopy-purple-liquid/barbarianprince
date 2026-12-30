@@ -1,6 +1,6 @@
 from PIL import Image, ImageDraw, ImageFont
 import numpy as np, math
-im=Image.open('/Users/yschultz/Code/barbarianprince/barbarianprince_onepiecemap.jpg').convert('RGB')
+im=Image.open('/Users/yschultz/Code/barbarianprince/sources/barbarianprince_onepiecemap.jpg').convert('RGB')
 def center(c,r):
     return 425+122.05*(c-2), 137-0.53*(c-1)+141*(r-2)+70.5+(70.5 if c%2==0 else 0)
 def verts(c,r):
