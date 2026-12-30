@@ -6,24 +6,28 @@ import { Evening } from './evening.tsx';
 import { Entry } from './log.tsx';
 import { Manual } from './manual.tsx';
 import { calendar } from './party.tsx';
-import { act, happened, now, target } from './store.ts';
+import { spot } from './lookup.ts';
+import { Dice } from './dice.tsx';
+import { act, goOn, happened, now, rolling, target, throwDice, thrown } from './store.ts';
 import { NewGame } from './app.tsx';
 
 type Of<K extends Prompt['kind']> = Extract<Prompt, { kind: K }>;
 
 export function PromptPanel() {
-  const { state, prompt: p, promptNo: no, failed } = now.value!, box = useRef<HTMLElement>(null), lines = useRef<HTMLUListElement>(null);
+  const { state, prompt: p, promptNo: no, failed, review } = now.value!, box = useRef<HTMLElement>(null), lines = useRef<HTMLUListElement>(null);
   // Keep the keyboard on the main choice, so the game can be played without a mouse.
   useEffect(() => {
     box.current?.querySelector<HTMLElement>('.main, .controls button:not([disabled])')?.focus({ preventScroll: true });
     if (lines.current) lines.current.scrollTop = lines.current.scrollHeight;
-  }, [no]);
+  }, [no, review]);
   const tonight = ['r215', 'r216', 'r217'].includes(p.sectionId) && p.kind !== 'over' && p.kind !== 'match';
   return (
-    <section class="prompt" data-prompt ref={box} aria-label="What now">
+    <section class={rolling.value ? 'prompt waiting' : 'prompt'} data-prompt ref={box} aria-label="What now">
+      {thrown.value && <Dice faces={thrown.value} />}
       {happened.value.length > 0 && <ul class="happened" ref={lines} data-testid="happened" aria-live="polite">{happened.value.map(e => <li><Entry e={e} /></li>)}</ul>}
-      {tonight && !failed && <Evening />}
-      {!failed && <div class="controls" key={no}>
+      {tonight && !failed && !review && <Evening />}
+      {review && <div class="controls" key={'review' + no}><div class="buttons"><button class="main" onClick={goOn}>Go on</button></div></div>}
+      {!failed && !review && <div class="controls" key={no}>
         {p.kind === 'choose' && <Choose p={p} no={no} />}
         {p.kind === 'roll' && <Roll p={p} no={no} />}
         {p.kind === 'amount' && <Amount p={p} no={no} />}
@@ -42,9 +46,11 @@ function Choose({ p, no }: { p: Of<'choose'>; no: number }) {
 }
 
 function Roll({ p, no }: { p: Of<'roll'>; no: number }) {
+  const row = spot(p.sectionId, p.purpose, now.value!.state.hex);
   return <><p class="ask">{p.purpose}</p>
+    {row && <p class="mods">The row is marked in the table. The die picks the column.</p>}
     {p.mods.length > 0 && <p class="mods">{p.mods.map(m => `${m.value > 0 ? '+' : '−'}${Math.abs(m.value)} ${m.label}`).join(', ')}</p>}
-    <div class="buttons"><button class="main" onClick={e => act(no, null, e)}>Roll {['one die', 'two dice', 'three dice'][p.dice - 1]}</button></div></>;
+    <div class="buttons throw"><Dice faces={Array(p.dice).fill(6)} tumbling={rolling.value} /><button class="main" aria-disabled={rolling.value} onClick={e => throwDice(no, e)}>Roll {['one die', 'two dice', 'three dice'][p.dice - 1]}</button></div></>;
 }
 
 function Amount({ p, no }: { p: Of<'amount'>; no: number }) {

@@ -1,8 +1,9 @@
 import type { ComponentChildren } from 'preact';
+import { useEffect, useRef } from 'preact/hooks';
 import { sections } from '../engine/sections.ts';
-import type { LogEntry } from '../engine/types.ts';
+import { spot } from './lookup.ts';
 import { notesFor } from './notes.ts';
-import { now, reading } from './store.ts';
+import { happened, now, reading } from './store.ts';
 
 /** Text with its section numbers turned into links. */
 export function Linked({ text }: { text: string }) {
@@ -16,40 +17,48 @@ export function Linked({ text }: { text: string }) {
   return <>{out}{text.slice(at)}</>;
 }
 
-/** Does the first cell of a row ("6,7,8", "11+", "2(or less)", "-1,3") cover this total? */
-export function covers(cell: string, total: number): boolean {
-  if (!/^\s*-?\d/.test(cell)) return false;
-  if (/^\s*-?\d+\s*(\+|\(or more\))/.test(cell)) return total >= parseInt(cell);
-  if (/or less/.test(cell)) return total <= parseInt(cell);
-  const range = cell.match(/^\s*(\d+)\s*[-–]\s*(\d+)\s*$/);
-  if (range) return total >= +range[1] && total <= +range[2];
-  return cell.split(',').some(n => parseInt(n) === total);
-}
-
-const lastRoll = (log: LogEntry[], id: string) => log.slice(-40).reverse().find(l => l.section === id && l.roll)?.roll?.total;
-
 export function Booklet() {
-  const { state, prompt } = now.value!, current = state.trail.at(-1) ?? prompt.sectionId;
+  const { state, prompt, review } = now.value!, box = useRef<HTMLElement>(null), current = state.trail.at(-1) ?? prompt.sectionId;
   // The prompt's own section, unless the trail has gone on to a reference the prompt belongs to.
-  const main = sections[prompt.sectionId] ? prompt.sectionId : current, id = reading.value ?? main, s = sections[id];
-  const total = lastRoll(state.log, id), notes = notesFor(id);
-  const trail = [...new Set([...state.trail, main])].filter(t => sections[t]);
+  const main = review ? review.section : sections[prompt.sectionId] ? prompt.sectionId : current, id = reading.value ?? main, s = sections[id];
+  // What was just rolled here; failing that, the row the coming roll will use.
+  const rolled = happened.value.findLast(l => l.section === id && l.roll);
+  const landed = review?.section === id ? review.spot : rolled ? spot(id, rolled.text, state.hex, rolled.roll!.total) : null;
+  const aim = !review && prompt.kind === 'roll' && prompt.sectionId === id ? spot(id, prompt.purpose, state.hex) : null;
+  const notes = notesFor(id);
+  let tables = 0;
+  // Long tables: bring the marked row into view.
+  useEffect(() => {
+    const row = box.current?.querySelector<HTMLElement>('tr.aim') ?? box.current?.querySelector<HTMLElement>('tr.rolled'), page = box.current?.closest<HTMLElement>('.page');
+    if (!row || !page) return;
+    const r = row.getBoundingClientRect(), p = page.getBoundingClientRect();
+    if (r.top < p.top || r.bottom > p.bottom) page.scrollTop += r.top - p.top - (p.height - r.height) / 2;
+  }, [id]);
+  const trail = (review ? [main] : [...new Set([...state.trail, main])]).filter(t => sections[t]);
   return (
-    <article>
+    <article ref={box}>
       <nav class="trail" aria-label="How you got here">
         {reading.value ? <button onClick={() => { reading.value = null; }}>Back to {main}</button>
           : trail.length > 1 && trail.map((t, i) => <>{i > 0 && ' › '}<button class="ref" aria-current={t === main ? 'page' : undefined} onClick={() => { reading.value = t === main ? null : t; }}>{t}</button></>)}
       </nav>
       <h2><span class="no">{id}</span> {s.title}</h2>
-      {s.body.map(b => 'p' in b ? <p><Linked text={b.p} /></p> : (
-        <div class="table"><table>
-          {b.table.head.length > 0 && <thead><tr>{b.table.head.map(h => <th>{h}</th>)}</tr></thead>}
-          <tbody>{b.table.rows.map(r => {
-            const hit = total !== undefined && covers(r[0], total);
-            return <tr class={hit ? 'rolled' : ''}>{r.map((c, i) => <td>{i === 0 && hit && <span aria-label="Rolled">▸ </span>}<Linked text={c} /></td>)}</tr>;
-          })}</tbody>
-        </table></div>
-      ))}
+      {s.body.map(b => {
+        if ('p' in b) return <p><Linked text={b.p} /></p>;
+        const n = tables++, hit = landed?.table === n ? landed : null, next = aim?.table === n ? aim.row : undefined;
+        const mark = <span aria-label="Rolled">▸ </span>;
+        return (
+          <div class="table"><table>
+            {b.table.head.length > 0 && <thead><tr>{b.table.head.map(h => <th>{h}</th>)}</tr></thead>}
+            <tbody>{b.table.rows.map((r, y) => {
+              const on = hit?.row === y;
+              return <tr class={[on && 'rolled', next === y && 'aim'].filter(Boolean).join(' ')}>{r.map((c, x) => {
+                const cell = on && hit!.col === x;
+                return <td class={cell ? 'hit' : ''} colSpan={x === r.length - 1 ? Math.max(1, b.table.head.length - x) : 1}>{(cell || (on && hit!.col === undefined && x === 0)) && mark}<Linked text={c} /></td>;
+              })}</tr>;
+            })}</tbody>
+          </table></div>
+        );
+      })}
       {s.erratum && <aside><strong>Official correction.</strong> <Linked text={s.erratum} /></aside>}
       {notes.length > 0 && <details class="notes" key={id}><summary>{notes.length} note{notes.length === 1 ? '' : 's'} on unclear rules</summary>
         {notes.map(n => <aside><Linked text={n.issue} /> <strong>In this game:</strong> <Linked text={n.ruling} /></aside>)}</details>}

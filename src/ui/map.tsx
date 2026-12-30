@@ -16,13 +16,13 @@ function wheelZoom(e: WheelEvent): number {
 }
 
 export function MapView() {
-  const { state, prompt, promptNo } = now.value!, box = useRef<SVGSVGElement>(null);
+  const { state, prompt, promptNo, review } = now.value!, box = useRef<SVGSVGElement>(null);
   const [view, setView] = useState<View>({ x: 0, y: 0, w: NEAR });
   const [hover, setHover] = useState<HexId | null>(null);
   const drag = useRef<{ x: number; y: number; view: View; moved: boolean } | null>(null);
   /** The hex last clicked at this prompt. Keyboard focus also marks a hex, but only a click counts here. */
   const clicked = useRef('');
-  const legal = prompt.kind === 'hex' ? prompt.hexes : [];
+  const legal = prompt.kind === 'hex' && !review ? prompt.hexes : [];
   const size = () => { const r = box.current!.getBoundingClientRect(); return { w: r.width || 1, h: r.height || 1 }; };
   const clamp = (v: View): View => {
     const { w: bw, h: bh } = size(), w = Math.min(Math.max(v.w, 400), Math.max(W, H * bw / bh)), h = w * bh / bw;

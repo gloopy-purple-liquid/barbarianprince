@@ -6,7 +6,8 @@ const start = async (page: Page, seed = 1) => {
 };
 /** Click through dice until the first morning. */
 const toMorning = async (page: Page) => {
-  for (let i = 0; i < 3; i++) await page.getByRole('button', { name: /^Roll/ }).click();
+  // Wit & wiles, the purse (read off a table, so it waits), and the starting place.
+  for (const name of [/^Roll/, /^Roll/, 'Go on', /^Roll/]) await page.getByRole('button', { name }).click();
   await expect(page.getByText('What will you do today?')).toBeVisible();
 };
 const logLines = async (page: Page) => {
@@ -146,4 +147,40 @@ test('the restart panel closes once the new game begins', async ({ page }) => {
   await page.locator('.restart').getByRole('button', { name: 'New game' }).click();
   await expect(page.getByText('This ends your current game.')).toHaveCount(0);
   await expect(page.getByRole('button', { name: /^Roll/ })).toBeVisible();
+});
+
+test('a table roll marks the result and waits before turning the page', async ({ page }) => {
+  await page.goto('/?seed=1');
+  await page.getByRole('button', { name: 'New game' }).click();
+  await page.getByRole('button', { name: 'Roll one die' }).click();
+  await expect(page.locator('article h2')).toContainText('r226');
+  await expect(page.locator('tr.aim td').first()).toHaveText('2');
+  await page.getByRole('button', { name: 'Roll one die' }).dblclick();
+  await expect(page.locator('article h2')).toContainText('r226');
+  await expect(page.locator('tr.rolled')).toHaveCount(1);
+  await expect(page.locator('td.hit')).toBeInViewport();
+  const gold = (await page.locator('td.hit').innerText()).replace(/\D/g, '');
+  await expect(page.getByTestId('happened')).toContainText(`You begin with ${gold} gold.`);
+  await page.getByRole('button', { name: 'Go on' }).click();
+  await expect(page.locator('article h2')).toContainText('e001');
+});
+
+test.describe('with motion', () => {
+  test.use({ contextOptions: { reducedMotion: 'no-preference' } });
+  test('the die tumbles, lands on what was rolled, and the result glows', async ({ page }) => {
+    await start(page);
+    await page.getByRole('button', { name: 'Roll one die' }).click();
+    await expect(page.locator('tr.aim')).toBeVisible();
+    await expect(page.locator('.throw .dice.big svg')).toHaveCount(1);
+    await page.getByRole('button', { name: 'Roll one die' }).dblclick();
+    await expect(page.locator('.dice.tumbling')).toBeVisible();
+    await expect(page.locator('td.hit')).toHaveCount(0);
+    await expect(page.locator('td.hit')).toBeVisible();
+    await expect(page.locator('.dice.tumbling')).toHaveCount(0);
+    const face = await page.locator('.prompt > .dice.big svg').getAttribute('data-face');
+    // Column 0 holds the wealth code, so the die's number is also the column.
+    await expect(page.locator(`tr.rolled td:nth-child(${+face! + 1})`)).toHaveClass('hit');
+    expect(await page.locator('td.hit').evaluate(e => getComputedStyle(e).animationName)).toBe('glow');
+    await expect(page.getByRole('button', { name: 'Go on' })).toBeVisible();
+  });
 });

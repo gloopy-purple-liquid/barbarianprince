@@ -2,6 +2,7 @@ import { computed, signal } from '@preact/signals';
 import { playGame } from '../engine/day.ts';
 import { EngineError, Game, SaveVersionError, type Save, type StartOptions } from '../engine/game.ts';
 import type { Answer, LogEntry } from '../engine/types.ts';
+import { spot, type Spot } from './lookup.ts';
 
 const SAVE = 'bp.save', LAST = 'bp.lastResult', AUTO = 'bp.autoRoll';
 const read = (key: string) => { try { return localStorage.getItem(key); } catch { return null; } };
@@ -22,7 +23,15 @@ export const reading = signal<string | null>(null);
 /** The destination picked on the map, before setting out. */
 export const target = signal<string | null>(null);
 
-export const now = computed(() => { turn.value; const g = game.value; return g && { state: g.state, prompt: g.prompt, promptNo: g.promptNo, failed: g.failed }; });
+/** A roll just read off a table: its page stays up until the player goes on. */
+export const review = signal<{ section: string; spot: Spot } | null>(null);
+
+/** The dice are in the air. */
+export const rolling = signal(false);
+/** The dice the player last threw. */
+export const thrown = signal<number[] | null>(null);
+
+export const now = computed(() => { turn.value; const g = game.value; return g && { state: g.state, prompt: g.prompt, promptNo: g.promptNo, failed: g.failed, review: g.failed ? null : review.value }; });
 
 function parse<T>(text: string | null): T | null { try { return text ? JSON.parse(text) as T : null; } catch { return null; } }
 
@@ -32,6 +41,8 @@ function settled(g: Game, from: number) {
   happened.value = g.state.log.slice(from);
   reading.value = null;
   target.value = null;
+  review.value = null;
+  thrown.value = null;
   turn.value++;
   write(SAVE, JSON.stringify(g.save()));
   if (g.state.result) {
@@ -59,19 +70,43 @@ export function newGame(opts: StartOptions = {}) {
 }
 
 let last = -Infinity;
+/** The second half of a double click. A submit event does not say whether it came from one, so there only the time counts. */
+function tooSoon(event?: Event): boolean {
+  const at = performance.now();
+  if (event && !(event instanceof MouseEvent && event.detail < 2) && at - last < 300) return true;
+  last = at;
+  return false;
+}
 /**
  * Answer a prompt. The number says which prompt was on screen, so a late click cannot answer the next one;
  * the second half of a double click is dropped for the same reason.
  */
 export function act(promptNo: number, a: Answer, event?: Event) {
-  const g = game.value, at = performance.now();
+  const g = game.value;
   if (!g || promptNo !== g.promptNo) return;
-  // A submit event does not say whether it came from a double click, so there only the time counts.
-  if (event && !(event instanceof MouseEvent && event.detail < 2) && at - last < 300) return;
-  last = at;
-  const from = g.state.log.length;
-  try { g.answer(promptNo, a); settled(g, from); } catch (e) { failed(e); }
+  if (tooSoon(event)) return;
+  const from = g.state.log.length, p = g.prompt, hex = g.state.hex;
+  try {
+    g.answer(promptNo, a);
+    settled(g, from);
+    // Stay on the table if the game has already moved to another page.
+    const e = g.state.log[from];
+    if (p.kind === 'roll' && e?.roll) thrown.value = e.roll.dice;
+    const at = p.kind === 'roll' && g.prompt.sectionId !== p.sectionId && e?.roll ? spot(e.section, e.text, hex, e.roll.total) : null;
+    if (at) review.value = { section: p.sectionId, spot: at };
+  } catch (e) { failed(e); }
 }
+
+/** Let the dice tumble for a moment, then roll. */
+export function throwDice(promptNo: number, event: Event) {
+  if (rolling.value || tooSoon(event)) return;
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return act(promptNo, null);
+  const g = game.value;
+  rolling.value = true;
+  setTimeout(() => { rolling.value = false; if (game.value === g) act(promptNo, null); }, 600);
+}
+
+export function goOn(event: Event) { if (tooSoon(event)) return; review.value = null; thrown.value = null; }
 
 export function setAutoRoll(on: boolean) { autoRoll.value = on; write(AUTO, on ? 'on' : 'off'); }
 

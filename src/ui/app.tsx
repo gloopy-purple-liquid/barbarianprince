@@ -39,7 +39,7 @@ function Table() {
           <button class="quiet" aria-expanded={asking} onClick={() => setAsking(!asking)}>Restart</button>
         </div>
         {asking && <div class="restart"><p>This ends your current game.</p><NewGame /><button onClick={() => setAsking(false)}>Keep playing</button></div>}
-        <div class="page" role="tabpanel" tabIndex={0} aria-label={tab} key={tab + (reading.value ?? now.value!.promptNo)}>
+        <div class="page" role="tabpanel" tabIndex={0} aria-label={tab} key={tab + (reading.value ?? now.value!.promptNo) + (now.value!.review ? 'review' : '')}>
           {tab === 'Booklet' ? <Booklet /> : tab === 'Party' ? <PartySheet /> : <Journey />}
         </div>
         <PromptPanel />
