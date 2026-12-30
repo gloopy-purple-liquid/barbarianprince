@@ -5,6 +5,7 @@ const start = async (page: Page, seed = 1) => {
   await page.getByRole('button', { name: 'New game' }).click();
   await page.getByRole('button', { name: 'Go on' }).click();
 };
+const menu = (page: Page) => page.getByRole('button', { name: 'Menu' }).click();
 /** Click through dice until the first morning. */
 const toMorning = async (page: Page) => {
   // Wit & wiles, the purse (read off a table, so it waits), and the starting place.
@@ -144,6 +145,7 @@ test('notes on unclear rules are folded away, and misprints are left out', async
 test('the restart panel closes once the new game begins', async ({ page }) => {
   await page.goto('/?seed=1');
   await page.getByRole('button', { name: 'New game' }).click();
+  await menu(page);
   await page.getByRole('button', { name: 'Restart' }).click();
   await expect(page.getByText('This ends your current game.')).toBeVisible();
   await page.locator('.restart').getByRole('button', { name: 'New game' }).click();
@@ -246,6 +248,7 @@ test('a game with nothing rolled yet always opens on the first paragraph of e001
 test('restarting from another tab turns back to the booklet', async ({ page }) => {
   await start(page);
   await page.getByRole('tab', { name: 'Party' }).click();
+  await menu(page);
   await page.getByRole('button', { name: 'Restart' }).click();
   await page.locator('.restart').getByRole('button', { name: 'New game' }).click();
   await expect(page.locator('article h2')).toContainText('e001');
@@ -363,12 +366,18 @@ test('the sound can be turned off, and stays off', async ({ page }) => {
   await page.addInitScript(() => { const w = window as unknown as { made: number; AudioContext: unknown }, Real = w.AudioContext as new () => object; w.made = 0; w.AudioContext = class extends Real { constructor() { super(); w.made++; } }; });
   const made = () => page.evaluate(() => (window as unknown as { made: number }).made);
   await start(page);
+  await menu(page);
   await page.getByLabel('Sound').uncheck();
+  await menu(page);
   await page.getByRole('button', { name: /^Roll/ }).click();
   expect(await made()).toBe(0);
   await page.reload();
+  await menu(page);
   await expect(page.getByLabel('Sound')).not.toBeChecked();
   await page.getByLabel('Sound').check();
+  await page.keyboard.press('Escape');
+  await expect(page.getByLabel('Sound')).toHaveCount(0);
+  await page.locator('[data-prompt] .main').focus();
   while (!(await page.getByRole('button', { name: /^Roll/ }).isVisible())) await page.locator('[data-prompt] :focus').press('Enter');
   await page.waitForTimeout(350);
   await page.getByRole('button', { name: /^Roll/ }).click();
@@ -435,6 +444,8 @@ for (const [what, width, height] of [['upright', 390, 780], ['on its side', 844,
     await expect(page.getByTestId('token')).toBeInViewport();
     const token = (await page.getByTestId('token').boundingBox())!, find = (await page.getByRole('button', { name: 'Find me' }).boundingBox())!;
     expect(token.y).toBeGreaterThanOrEqual(find.y + find.height - 1);
+    for (const d of await page.getByLabel('Status').locator(':scope > div').all()) { const b = (await d.boundingBox())!; expect(b.x).toBeGreaterThanOrEqual(0); expect(b.x + b.width).toBeLessThanOrEqual(width); expect(await d.evaluate(e => e.scrollWidth <= e.clientWidth)).toBe(true); }
+    await expect(page.getByRole('button', { name: 'Travel' })).toBeInViewport({ ratio: 1 });
     await page.getByRole('button', { name: 'Travel' }).tap();
     await expect(page.getByTestId('destination').first()).toBeInViewport();
     await page.getByRole('button', { name: 'Key', exact: true }).tap();
@@ -443,10 +454,24 @@ for (const [what, width, height] of [['upright', 390, 780], ['on its side', 844,
   });
 });
 
-test('the tabs, the switches and Restart share one line', async ({ page }) => {
+test('the menu closes when you click beside it, and Report a problem opens a form with the saved game', async ({ page }) => {
+  await page.addInitScript(() => { window.open = url => { (window as unknown as { opened: string }).opened = String(url); return null; }; });
   await start(page);
-  const top = async (name: string) => (await page.getByRole('button', { name }).boundingBox())!.y, tab = (await page.getByRole('tab', { name: 'Help' }).boundingBox())!;
-  expect(await top('Restart')).toBeLessThan(tab.y + tab.height);
+  await menu(page);
+  await page.locator('article').click({ position: { x: 5, y: 5 } });
+  await expect(page.getByRole('region', { name: 'Menu' })).toHaveCount(0);
+  await menu(page);
+  await page.getByRole('button', { name: /^Report a problem/ }).click();
+  const url = new URL(await page.evaluate(() => (window as unknown as { opened: string }).opened));
+  expect(url.origin + url.pathname).toBe('https://github.com/gloopy-purple-liquid/barbarianprince/issues/new');
+  const saved = await page.evaluate(() => localStorage['bp.save']);
+  expect(url.searchParams.get('body')).toContain(saved);
+});
+
+test('a number and its brackets stay on one line', async ({ page }) => {
+  await start(page);
+  await page.getByRole('button', { name: 'Back to' }).or(page.locator('article h2')).first().waitFor();
+  expect(await page.locator('article .whole').evaluateAll(all => all.length > 0 && all.every(e => e.getClientRects().length === 1))).toBe(true);
 });
 
 test('the box stands on the title page, and New game is in view', async ({ page }) => {
@@ -465,7 +490,7 @@ test('the title page can be visited during a game, which waits there', async ({ 
   await start(page);
   await toMorning(page);
   const hex = await page.getByTestId('token').getAttribute('data-hex');
-  await page.getByRole('button', { name: 'Restart' }).click();
+  await menu(page);
   await page.getByRole('button', { name: 'Title page' }).click();
   await expect(page.getByAltText(/The box of Barbarian Prince/)).toBeVisible();
   await expect(page.getByRole('button', { name: 'New game' })).toBeInViewport();
@@ -473,7 +498,7 @@ test('the title page can be visited during a game, which waits there', async ({ 
   await expect(page.getByText('What will you do today?')).toBeVisible();
   await expect(page.getByTestId('token')).toHaveAttribute('data-hex', hex!);
   await expect(page.getByTestId('token')).toBeInViewport();
-  await page.getByRole('button', { name: 'Restart' }).click();
+  await menu(page);
   await page.getByRole('button', { name: 'Title page' }).click();
   await page.getByRole('button', { name: 'New game' }).click();
   await expect(page.locator('article')).toContainText('Evil events have overtaken');

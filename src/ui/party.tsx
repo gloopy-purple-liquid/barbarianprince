@@ -1,10 +1,8 @@
-import { hexInfo } from '../engine/board.ts';
 import { allMounted, allMounts, anyMount, capacity, effectiveSkill, goods, isSerious, isUnconscious, load, mountedIds, partySpeed, prince, ridingCapacity, wits } from '../engine/party.ts';
 import { itemName, sections } from '../engine/sections.ts';
 import type { Character } from '../engine/types.ts';
 import { now, open } from './store.ts';
-import { caravan } from './opening.ts';
-import { hiddenAt } from '../engine/places.ts';
+import { figureOf } from './figures.ts';
 
 export const calendar = (day: number) => `Week ${Math.ceil(day / 7)}, day ${((day - 1) % 7) + 1}`;
 
@@ -13,22 +11,25 @@ export function condition(c: Character): string {
 }
 const terms = (c: Character) => ({ prince: '', free: 'follows freely', wage: `${c.terms.wage} gold a day`, share: 'wants a share', escapee: 'leaves at a settlement', slave: 'slave' })[c.terms.type];
 
+/** The counters below the map. */
 export function Status({ onParty }: { onParty: () => void }) {
   const { state: s } = now.value!, p = prince(s), over = load(s) > capacity(s) && partySpeed(s) === 1;
   return (
     <dl class="status" aria-label="Status">
-      <div><dt>{calendar(s.day)}</dt><dd>of 10 weeks</dd></div>
-      <div><dt>Gold</dt><dd>{p.gold}</dd></div>
+      <div class="wide"><dt>{calendar(s.day)}</dt><dd><small> of 10 weeks</small></dd><Track part={s.day / 70} weeks /></div>
+      <div class="wide"><dt>Gold</dt><dd>{p.gold}<small> of 500</small></dd><Track part={p.gold / 500} gold /></div>
       <div><dt>Food</dt><dd>{s.food}</dd></div>
-      <div><dt>Wounds</dt><dd>{p.wounds} of {p.endurance}</dd></div>
+      <div class="life"><dt>Wounds</dt><dd>{p.wounds}<small> of {p.endurance}</small></dd><Pips c={p} /></div>
       <div><dt>Wit &amp; wiles</dt><dd>{wits(s)}</dd></div>
       <div><dt><button onClick={onParty}>Party</button></dt><dd>{s.party.length}</dd></div>
       <div><dt><button onClick={onParty}>Mounts</button></dt><dd>{allMounts(s).length}</dd></div>
-      <div class={over ? 'warn' : ''}><dt>Loads</dt><dd>{load(s)} of {capacity(s)}{over && ' (too many)'}</dd></div>
-      {caravan(s) !== undefined && <div><dt>Hex</dt><dd>{s.hex} {hexInfo(s.hex).name ?? (hiddenAt(s) ? sections[hiddenAt(s)!.id].title : hexInfo(s.hex).terrain)}</dd></div>}
+      <div class={over ? 'warn' : ''}><dt>Loads</dt><dd>{load(s)}<small> of {capacity(s)}{over && ' (too many)'}</small></dd></div>
     </dl>
   );
 }
+const Track = ({ part, weeks, gold }: { part: number; weeks?: boolean; gold?: boolean }) => <span class={['track', weeks && 'weeks', gold && 'gold'].filter(Boolean).join(' ')} aria-hidden="true"><i style={{ width: `${Math.min(1, part) * 100}%` }} /></span>;
+/** One for each point of endurance, empty where wounded. */
+export const Pips = ({ c }: { c: Pick<Character, 'endurance' | 'wounds'> }) => <span class="pips" aria-hidden="true">{Array.from({ length: c.endurance }, (_, i) => <i class={i < c.wounds ? 'lost' : ''} />)}</span>;
 
 const Ref = ({ id }: { id: string }) => <button class="ref" onClick={() => open(id)}>{id}</button>;
 
@@ -37,13 +38,13 @@ export function PartySheet() {
   return (
     <article>
       <h2>Your party</h2>
-      <div class="table"><table>
-        <thead><tr><th>Name</th><th>Combat</th><th>Wounds</th><th>Gold</th><th>Terms</th><th>Notes</th></tr></thead>
-        <tbody>{s.party.map(c => (
-          <tr><td>{c.name}</td><td>{effectiveSkill(c)}</td><td>{c.wounds} of {c.endurance}</td><td>{c.gold}</td><td>{terms(c)}</td>
-            <td>{[condition(c), riding.includes(c.id) ? 'mounted' : 'on foot', c.guide ? 'guide' : '', c.love ? 'true love' : '', ...(c.items ?? []).map(itemName)].filter(Boolean).join(', ')}</td></tr>))}
-        </tbody>
-      </table></div>
+      <ul class="company">{s.party.map(c => {
+        const notes = [condition(c), riding.includes(c.id) ? 'mounted' : 'on foot', c.guide ? 'guide' : '', c.love ? 'true love' : '', ...(c.items ?? []).map(itemName)].filter(Boolean).join(', ');
+        return <li><img src={figureOf(c, true)} alt="" /><div>
+          <h3>{c.name}</h3><Pips c={c} />
+          <p>Combat {effectiveSkill(c)}, {c.wounds} of {c.endurance} wounds, {c.gold} gold</p>
+          <p class="mods">{[terms(c), notes].filter(Boolean).join(', ')}</p></div></li>;
+      })}</ul>
       <p>{allMounts(s).length === 0 ? 'You have no mounts.' : `Mounts: ${allMounts(s).map(m => m.kind + (m.starvedDays ? ` (hungry ${m.starvedDays})` : '')).join(', ')}.`} You travel {fast ? 'up to two hexes' : 'one hex'} a day{allMounted(s) && anyMount(s) && !fast && most !== null ? `, because you carry too much to ride: ${goods(s)} loads, and ${most} is the most` : ''}.</p>
       {allMounts(s).length > 0 && <>
         <h3>What a mount does</h3>

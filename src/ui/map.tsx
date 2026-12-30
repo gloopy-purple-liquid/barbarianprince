@@ -93,6 +93,13 @@ export function MapView() {
     drive.onfinish = () => { setTrip(false); centre(state.hex, NEAR); };
     return () => drive.cancel();
   }, [trip]);
+  // The map changes size with the window, and on a phone also when it is time to choose where to go.
+  useEffect(() => {
+    let was = size();
+    const watch = new ResizeObserver(() => { const is = size(); if (is.w === was.w && is.h === was.h) return; const old = was; was = is; setView(v => clamp({ ...v, y: v.y + v.w * (old.h / old.w - is.h / is.w) / 2 })); });
+    watch.observe(box.current!);
+    return () => watch.disconnect();
+  }, []);
   useEffect(() => {
     const el = box.current!;
     const wheel = (e: WheelEvent) => { e.preventDefault(); const r = el.getBoundingClientRect(); zoom(wheelZoom(e), { x: e.clientX - r.left, y: e.clientY - r.top }); };
@@ -123,6 +130,7 @@ export function MapView() {
           setView(clamp({ w: d.view.w, x: d.view.x - dx * k, y: d.view.y - dy * k }));
         }}
         onPointerLeave={() => setHover(null)}>
+        <g aria-hidden="true">{[34, 22, 11].map(d => <rect x={d * .3 - d / 2} y={d * .9 - d / 2} width={W + d} height={H + d} rx={d} fill="#000" opacity=".22" />)}</g>
         <image href="map.webp" width={W} height={H} />
         {shapes.map(s => {
           const l = legal.find(l => l.id === s.id);

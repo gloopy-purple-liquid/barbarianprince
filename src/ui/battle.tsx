@@ -6,7 +6,7 @@ import { effectiveSkill, isDead, isUp } from '../engine/party.ts';
 import type { Character, LogEntry, Prompt } from '../engine/types.ts';
 import { aim } from './aim.ts';
 import { figureOf, stature } from './figures.ts';
-import { condition } from './party.tsx';
+import { condition, Pips } from './party.tsx';
 import { PromptPanel } from './prompt.tsx';
 import { act, battle, battleShut, happened, now } from './store.ts';
 
@@ -46,7 +46,7 @@ function Figure({ c, ours, size, mark, blow, onPick, picked, say }: { c: Charact
   const inside = <>
     <img key={blow ? no : 'still'} class={blow ? (blow.hit ? 'struck' : 'strikes') : ''} src={figureOf(c, ours)} alt="" draggable={false} />
     {blow?.hit && <span key={'b' + no} class={blow.wounds ? 'blow' : 'blow miss'}>{blow.wounds ? `−${blow.wounds}` : 'Miss'}</span>}
-    <span class="who"><b>{c.name}</b>{dead ? <span>dead</span> : <><span class="pips" aria-hidden="true">{Array.from({ length: c.endurance }, (_, i) => <i class={i < c.wounds ? 'lost' : ''} />)}</span><span>Combat {effectiveSkill(c)}{state && `, ${state}`}</span></>}</span>
+    <span class="who"><b>{c.name}</b>{dead ? <span>dead</span> : <><Pips c={c} /><span>Combat {effectiveSkill(c)}{state && `, ${state}`}</span></>}</span>
   </>;
   const cls = `figure-at ${ours ? 'ours' : 'theirs'} ${mark}${dead ? ' fallen' : !isUp(c) ? ' down' : ''}`, style = { '--size': `calc(${size} * ${stature(c)})` }, about = `${c.name}, combat ${effectiveSkill(c)}, ${dead ? 'dead' : `${c.wounds} of ${c.endurance} wounds`}`;
   return onPick ? <button class={cls} style={style} aria-pressed={!!picked} aria-label={`${say} ${about}`} data-id={c.id} onClick={onPick}>{inside}</button> : <div class={cls} style={style} role="img" aria-label={about} data-id={c.id}>{inside}</div>;

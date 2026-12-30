@@ -8,6 +8,8 @@ for (const f of globSync(['src/engine/**/*.ts', 'data/**/*.json']).sort()) hash.
 
 export default defineConfig({
   base: './',
+  // Whoever shows a preview of a shared link wants the full address of its picture: SITE_URL=https://example.org/ npm run build
+  plugins: [{ name: 'site-address', transformIndexHtml: { order: 'pre', handler: html => html.replaceAll('%SITE%', process.env.SITE_URL ? process.env.SITE_URL.replace(/\/*$/, '/') : '') } }],
   define: { __ENGINE_VERSION__: JSON.stringify(hash.digest('hex').slice(0, 12)) },
   test: { include: ['tests/{data,engine,ui}/**/*.test.ts'] },
 });

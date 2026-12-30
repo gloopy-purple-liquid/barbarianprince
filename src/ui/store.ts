@@ -94,9 +94,9 @@ export const battle = computed(() => {
   return n && !n.failed && f ? { ...f, done: !!fought.value } : null;
 });
 
-/** The player has seen the skull, and wants to look at the table again. */
+/** The player has seen the skull or the crown, and wants to look at the table again. */
 export const mourned = signal(false);
-export const doomed = computed(() => { const n = now.value; return !!n && !n.failed && !battle.value && !mourned.value && n.state.result?.won === false; });
+export const ended = computed(() => { const n = now.value; return n && !n.failed && !battle.value && !mourned.value && (!n.state.result?.won || !n.review) ? n.state.result : null; });
 
 function settled(g: Game, from: number) {
   mourned.value = false;

@@ -13,6 +13,7 @@ const SHOTS = {
   'caravan-left': { model: 'caravan', w: 640, h: 560, scale: 2.6, look: [.2, .5, 0], yaw: Math.PI - .85, pitch: .5 },
   // A row for each face: one whole turn in 16 steps, which begins and ends with that face up.
   dice: { model: 'dice', w: 112, h: 112, scale: 2.05, look: [0, .62, 0], yaw: 0, pitch: 1.02, rows: 6, columns: 16 },
+  crown: { model: 'crown', w: 900, h: 760, scale: 2.32, look: [0, .42, 0], yaw: .2, pitch: .42 },
   chest: { model: 'chest', w: 360, h: 320, scale: 1.75, look: [0, .38, 0], yaw: .1, pitch: .6 },
 };
 /** Everyone you can meet in a fight. They look to the left, at you; those who can also join you get a second picture, looking to the right. */
