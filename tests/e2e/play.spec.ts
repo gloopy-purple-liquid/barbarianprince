@@ -415,6 +415,10 @@ test.describe('on the road', () => {
     await start(page);
     for (const name of [/^Roll/, /^Roll/, 'Go on', /^Roll/]) { await page.getByRole('button', { name }).click(); await page.waitForTimeout(700); }
     await expect(page.getByTestId('wagon')).toBeVisible();
+    // From the north (e001): it starts above the board and comes down.
+    const y = async () => (await page.getByTestId('wagon').boundingBox())!.y, first = await y();
+    await page.waitForTimeout(500);
+    expect(await y()).toBeGreaterThan(first + 20);
     await expect(page.getByTestId('token')).toHaveCount(0);
     await expect(page.getByTestId('token')).toBeInViewport({ timeout: 6000 });
     await expect(page.getByTestId('wagon')).toHaveCount(0);
