@@ -56,7 +56,9 @@ export function partySpeed(s: GameState): 1 | 2 {
   // Someone unconscious rides like anyone else, so only goods count.
   return riding !== null && goods(s) <= riding ? 2 : 1;
 }
-export const canMove = (s: GameState) => load(s) <= capacity(s) || partySpeed(s) === 2;
+/** Nobody is fit, or nobody can carry the unconscious prince. */
+export const stranded = (s: GameState) => !s.party.some(isUp) || (!isUp(prince(s)) && capacity(s) < 20 && ridingCapacity(s) === null);
+const canMove = (s: GameState) => load(s) <= capacity(s) || partySpeed(s) === 2;
 
 /** Drop or leave things until the party can move. */
 export function* settleLoads(ctx: Ctx): Flow {
