@@ -98,3 +98,18 @@ test('on the map the first click picks a hex and the second sets out', async ({ 
   await hex.click({ force: true });
   await expect(page.getByTestId('destination')).toHaveCount(0);
 });
+
+test('in an encounter your choice marks the column, and the die then marks the cell', async ({ page }) => {
+  const { save } = find(p => p.kind === 'roll' && p.sectionId === 'e003' && p.purpose === 'Evade', ['evade', 'travel']);
+  await open(page, save);
+  await expect(page.locator('article h2')).toContainText('e003');
+  await expect(page.locator('th.aim')).toHaveText('*evade');
+  await expect(page.locator('th.aim')).toBeInViewport();
+  await page.getByRole('button', { name: /^Roll/ }).click();
+  const face = await page.locator('.thrown svg').getAttribute('data-face');
+  await expect(page.locator('tr.rolled td').first()).toHaveText(face!);
+  await expect(page.locator('tr.rolled td.hit')).toHaveCount(1);
+  await expect(page.locator('tr.rolled td').nth(2)).toHaveClass('hit');
+  await page.getByRole('button', { name: 'Go on' }).click();
+  await expect(page.locator('article h2')).not.toContainText('e003');
+});

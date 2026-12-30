@@ -51,10 +51,12 @@ input[type=number] { width: 6em; }
 .trail { font-size: .85rem; min-height: 1.5em; } .trail > button:not(.ref) { margin-right: .8em; } .trail [aria-current] { color: inherit; text-decoration: none; font-weight: bold; }
 .table { overflow-x: auto; margin-bottom: .8em; }
 table { border-collapse: collapse; width: 100%; font-size: .9rem; }
-th, td { text-align: left; vertical-align: top; padding: .22em .5em .22em 0; border-bottom: 1px solid var(--line); }
+th, td { text-align: left; vertical-align: top; padding: .22em .3em; border-bottom: 1px solid var(--line); }
 caption { text-align: left; font-weight: bold; }
-tr.rolled { background: var(--pale); font-weight: bold; }
+tr.rolled { background: var(--pale); }
 tr.aim { outline: 2px solid var(--purple); outline-offset: -2px; }
+th.aim, td.aim { background: var(--pale); } th.aim { box-shadow: inset 0 3px var(--purple); }
+td.missed { outline: 2px solid var(--purple); outline-offset: -2px; }
 td.hit, tr.rolled, mark { animation: glow 1.1s ease-out 2; }
 @keyframes glow { 0%, 100% { box-shadow: 0 0 0 0 transparent; } 40% { box-shadow: 0 0 14px 5px #a779d6; } }
 .dice { display: flex; gap: .5em; }

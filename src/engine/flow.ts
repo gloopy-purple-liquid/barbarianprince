@@ -17,12 +17,12 @@ export function say(ctx: Ctx, section: string, text: string) {
   ctx.s.log.push({ day: ctx.s.day, section, text });
 }
 
-export interface RollOptions { section: string; mods?: Mod[]; bookkeeping?: boolean }
+export interface RollOptions { section: string; mods?: Mod[]; bookkeeping?: boolean; line?: string }
 export interface Rolled { dice: number[]; total: number }
 
 export function* roll(ctx: Ctx, dice: 1 | 2 | 3, purpose: string, o: RollOptions): Flow<Rolled> {
   const mods = (o.mods ?? []).filter(m => m.value !== 0);
-  yield { kind: 'roll', sectionId: o.section, dice, purpose, bookkeeping: o.bookkeeping ?? false, mods };
+  yield { kind: 'roll', sectionId: o.section, dice, purpose, bookkeeping: o.bookkeeping ?? false, mods, ...(o.line ? { line: o.line } : {}) };
   const d = Array.from({ length: dice }, () => ctx.rng.die());
   const total = [...d, ...mods.map(m => m.value)].reduce((a, b) => a + b, 0);
   ctx.s.log.push({ day: ctx.s.day, section: o.section, text: purpose, roll: { dice: d, mods, total } });

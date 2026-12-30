@@ -19,23 +19,24 @@ export function Linked({ text }: { text: string }) {
 }
 
 export function Booklet() {
-  const { state, prompt, review } = now.value!, box = useRef<HTMLElement>(null);
+  const { state, prompt, review, visited } = now.value!, box = useRef<HTMLElement>(null);
   const main = gamePage.value!, id = reading.value ?? main, s = sections[id];
-  // What was just rolled here; failing that, the row the coming roll will use.
-  const rolled = happened.value.findLast(l => l.section === id && l.roll);
+  // What was just rolled, and what is already settled about the coming roll.
+  const rolled = id === 'r220' ? happened.value.findLast(l => l.section === id && l.roll) : undefined;
   const landed = review?.section === id ? review.spot : rolled ? spot(id, rolled.text, state.hex, rolled.roll!.total) : null;
-  const aim = !review && prompt.kind === 'roll' && prompt.sectionId === id ? spot(id, prompt.purpose, state.hex) : null;
+  const aim = !review && prompt.kind === 'roll' && main === id ? spot(prompt.sectionId, prompt.purpose, state.hex, undefined, prompt.line) : null;
   const told = id === 'e001' ? s.body.slice(0, paragraphsTold(state, prompt)) : s.body, landing = id === 'e001' ? caravan(state) : undefined;
   const notes = notesFor(id);
   let tables = 0;
   // Long tables: bring the marked row into view.
   useEffect(() => {
-    const row = box.current?.querySelector<HTMLElement>('tr.aim') ?? box.current?.querySelector<HTMLElement>('tr.rolled'), page = box.current?.closest<HTMLElement>('.page');
+    const row = box.current?.querySelector<HTMLElement>('tr.aim, tr.rolled') ?? box.current?.querySelector<HTMLElement>('table.next'), page = box.current?.closest<HTMLElement>('.page');
     if (!row || !page) return;
     const r = row.getBoundingClientRect(), p = page.getBoundingClientRect();
-    if (r.top < p.top || r.bottom > p.bottom) page.scrollTop += r.top - p.top - (p.height - r.height) / 2;
+    if (r.top < p.top || r.bottom > p.bottom) page.scrollTop += r.top - p.top - Math.max(0, (p.height - r.height) / 2);
   }, [id]);
-  const trail = [...new Set([...(review ? [] : [...(state.today.action ? ['r203'] : []), ...state.trail]), main, ...path.value])].filter(t => sections[t]);
+  // While a result is being looked at, the pages after it are not given away.
+  const trail = [...new Set([...(review ? visited.slice(0, visited.indexOf(main) + 1) : visited), main, ...path.value])];
   const previous = path.value.at(-2) ?? main;
   return (
     <article ref={box}>
@@ -47,16 +48,16 @@ export function Booklet() {
       {told.map((b, i) => {
         if ('p' in b && i === 1 && landing) return <p>{choices(b.p, landing).map(c => (c.chosen ? <mark>{c.text}</mark> : c.text))}</p>;
         if ('p' in b) return <p><Linked text={b.p} /></p>;
-        const n = tables++, hit = landed?.table === n ? landed : null, next = aim?.table === n ? aim.row : undefined;
+        const n = tables++, hit = landed?.table === n ? landed : null, next = aim?.table === n ? aim : null, column = next && next.row === undefined ? next.col : undefined;
         const mark = <span aria-label="Rolled">▸ </span>;
         return (
-          <div class="table"><table>
-            {b.table.head.length > 0 && <thead><tr>{b.table.head.map(h => <th>{h}</th>)}</tr></thead>}
+          <div class="table"><table class={next ? 'next' : ''}>
+            {b.table.head.length > 0 && <thead><tr>{b.table.head.map((h, x) => <th class={x === column ? 'aim' : ''}>{h}</th>)}</tr></thead>}
             <tbody>{b.table.rows.map((r, y) => {
               const on = hit?.row === y;
-              return <tr class={[on && 'rolled', next === y && 'aim'].filter(Boolean).join(' ')}>{r.map((c, x) => {
+              return <tr class={[on && 'rolled', next?.row === y && 'aim'].filter(Boolean).join(' ')}>{r.map((c, x) => {
                 const cell = on && hit!.col === x;
-                return <td class={cell ? 'hit' : ''} colSpan={x === r.length - 1 ? Math.max(1, b.table.head.length - x) : 1}>{(cell || (on && hit!.col === undefined && x === 0)) && mark}<Linked text={c} /></td>;
+                return <td class={cell ? (hit!.made === false ? 'missed' : 'hit') : x === column || (next?.row === y && next.col === x) ? 'aim' : ''} colSpan={x === r.length - 1 ? Math.max(1, b.table.head.length - x) : 1}>{(cell || (on && hit!.col === undefined && x === 0)) && mark}<Linked text={c} /></td>;
               })}</tr>;
             })}</tbody>
           </table></div>

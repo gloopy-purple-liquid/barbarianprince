@@ -1,11 +1,13 @@
 import { computed, signal } from '@preact/signals';
 import { playGame } from '../engine/day.ts';
-import { EngineError, Game, SaveVersionError, type Save, type StartOptions } from '../engine/game.ts';
-import type { Answer, LogEntry } from '../engine/types.ts';
+import { ENGINE_VERSION, EngineError, Game, SaveVersionError, type Save, type StartOptions } from '../engine/game.ts';
+import type { Answer, GameState, LogEntry, Prompt } from '../engine/types.ts';
 import { sections } from '../engine/sections.ts';
-import { spot, type Spot } from './lookup.ts';
+import { spot, tablePage, type Spot } from './lookup.ts';
 
 const SAVE = 'bp.save', LAST = 'bp.lastResult', AUTO = 'bp.autoRoll';
+/** Earlier versions that play exactly like this one: only what the page is told about a roll has changed. */
+const SAME_RULES = ['1c2457bad8b1'];
 const read = (key: string) => { try { return localStorage.getItem(key); } catch { return null; } };
 /** Shown when the browser refuses to store anything. */
 export const cannotSave = signal(false);
@@ -41,25 +43,37 @@ export const thrown = signal<number[] | null>(null);
 
 /** The last time a daily action was chosen: how many answers and log lines there were before it. */
 let morning: { answers: number; log: number } | null = null;
-const noteMorning = (g: Game) => { if (g.prompt.kind === 'choose' && g.prompt.sectionId === 'r203') morning = { answers: g.save().answers.length, log: g.state.log.length }; };
+/** The pages the game has turned to since the morning, the latest last. */
+let visited: string[] = [];
+/** The page a prompt belongs on: its own, unless the trail has gone on to a reference it is part of. */
+const pageOf = (s: Readonly<GameState>, p: Prompt) => (p.kind === 'roll' ? tablePage(p) : sections[p.sectionId] ? p.sectionId : s.trail.at(-1) ?? p.sectionId);
+/** Called at every prompt, also those answered by themselves. */
+function note(g: Game) {
+  const page = pageOf(g.state, g.prompt);
+  if (g.prompt.kind === 'choose' && page === 'r203') {
+    morning = { answers: g.save().answers.length, log: g.state.log.length };
+    visited = [];
+  }
+  visited = [...new Set([...visited, ...g.state.trail, g.prompt.sectionId])].filter(id => id !== page && sections[id]).concat(page);
+}
 
-export const now = computed(() => { turn.value; const g = game.value; return g && { state: g.state, prompt: g.prompt, promptNo: g.promptNo, failed: g.failed, review: g.failed ? null : review.value,
+export const now = computed(() => { turn.value; const g = game.value; return g && { state: g.state, prompt: g.prompt, promptNo: g.promptNo, failed: g.failed, review: g.failed ? null : review.value, visited,
   // Everything that happens is logged, dice included, so an unchanged log means nothing has been given away.
   canTakeBack: !g.failed && !!morning && g.save().answers.length > morning.answers && g.state.log.length === morning.log }; });
 
-/** The page the game is on. The prompt's own section, unless the trail has gone on to a reference the prompt belongs to. */
+/** The page the game is on. */
 export const gamePage = computed(() => {
   const n = now.value;
   if (!n) return null;
-  return n.review ? n.review.section : sections[n.prompt.sectionId] ? n.prompt.sectionId : n.state.trail.at(-1) ?? n.prompt.sectionId;
+  return n.review ? n.review.section : pageOf(n.state, n.prompt);
 });
 
 function parse<T>(text: string | null): T | null { try { return text ? JSON.parse(text) as T : null; } catch { return null; } }
 
 function settled(g: Game, from: number) {
-  noteMorning(g);
+  note(g);
   // Bookkeeping rolls need no decision, so they can run by themselves.
-  while (autoRoll.value && g.prompt.kind === 'roll' && g.prompt.bookkeeping) g.answer(g.promptNo, null);
+  while (autoRoll.value && g.prompt.kind === 'roll' && g.prompt.bookkeeping) { g.answer(g.promptNo, null); note(g); }
   happened.value = g.state.log.slice(from);
   path.value = [];
   target.value = null;
@@ -90,6 +104,7 @@ export function newGame(opts: StartOptions = {}) {
   const seed = asked !== null && /^\d+$/.test(asked) ? +asked : crypto.getRandomValues(new Uint32Array(1))[0];
   trouble.value = null;
   morning = null;
+  visited = [];
   try {
     const g = Game.start(seed, opts, playGame);
     game.value = g;
@@ -97,6 +112,9 @@ export function newGame(opts: StartOptions = {}) {
     openStory();
   } catch (e) { failed(e); }
 }
+
+const verdict = (lost: boolean, made: boolean, total: number, need: number) =>
+  `${lost ? (made ? 'You lose your way' : 'You keep your way') : made ? 'Something happens' : 'Nothing happens'}: ${total} is ${made ? `${need} or more` : `less than ${need}`}.`;
 
 let last = -Infinity;
 /** The second half of a double click. A submit event does not say whether it came from one, so there only the time counts. */
@@ -118,11 +136,11 @@ export function act(promptNo: number, a: Answer, event?: Event) {
   try {
     g.answer(promptNo, a);
     settled(g, from);
-    // Stay on the table if the game has already moved to another page.
+    // Show where the roll landed before anything else. Strikes are the exception: a fight has too many to stop for each.
     const e = g.state.log[from];
     if (p.kind === 'roll' && e?.roll) thrown.value = e.roll.dice;
-    const at = p.kind === 'roll' && g.prompt.sectionId !== p.sectionId && e?.roll ? spot(e.section, e.text, hex, e.roll.total) : null;
-    if (at) review.value = { section: p.sectionId, spot: at };
+    const at = p.kind === 'roll' && p.sectionId !== 'r220' && e?.roll ? spot(e.section, e.text, hex, e.roll.total, p.line) : null;
+    if (at) review.value = { section: tablePage(p as Prompt & { kind: 'roll' }), spot: at, ...(at.need === undefined ? {} : { note: verdict(!!(p as Prompt & { kind: 'roll' }).line, at.made!, e.roll!.total, at.need) }) };
     // The caravan stops: time to look at the map and read on.
     if (p.kind === 'roll' && p.sectionId === 'e001') review.value = { section: 'e001', spot: null, ...(e.roll!.total === 3 ? { note: 'The booklet says 0801, but the map draws the ruins in 0901. You are at the ruins.' } : {}) };
   } catch (e) { failed(e); }
@@ -151,13 +169,15 @@ export function takeBack() {
 export function setAutoRoll(on: boolean) { autoRoll.value = on; write(AUTO, on ? 'on' : 'off'); }
 
 export function resume() {
+  visited = [];
   const text = read(SAVE);
   if (!text) return;
   try {
     const save = JSON.parse(text) as Save;
+    if (SAME_RULES.includes(save.version)) save.version = ENGINE_VERSION;
     const g = Game.load({ ...save, answers: Array.isArray(save.answers) ? [] : save.answers }, playGame);
-    for (const a of save.answers) { noteMorning(g); g.answer(g.promptNo, a); }
-    noteMorning(g);
+    for (const a of save.answers) { note(g); g.answer(g.promptNo, a); }
+    note(g);
     game.value = g;
     happened.value = g.state.log.slice(-3);
     if (!save.answers.length) openStory();

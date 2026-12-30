@@ -319,3 +319,36 @@ test('dice are blank until thrown, and then show exactly what was rolled', async
   }
   expect(rolls).toBe(8);
 });
+
+test('a lost roll shows the Travel Table, marks its number, and leaves the way back to r205', async ({ page }) => {
+  await start(page, 21);
+  await toMorning(page);
+  await page.getByRole('button', { name: 'Travel' }).click();
+  // Not by road, where nobody gets lost.
+  await page.getByTestId('destination').filter({ hasText: /Lost \d/ }).first().click();
+  const title = page.locator('article h2'), trail = page.locator('.trail'), panel = page.locator('[data-prompt]');
+  await expect(title).toContainText('r207');
+  await expect(panel).toContainText('Lost');
+  await expect(page.locator('tr.aim')).toHaveCount(1);
+  await expect(page.locator('td.aim')).toHaveText(/^\d+\+$/);
+  await expect(page.locator('td.aim')).toBeInViewport();
+  await expect(trail).toContainText('r203 › r204 › r205 › r207');
+  await trail.getByRole('button', { name: 'r205', exact: true }).click();
+  await expect(title).toContainText('r205');
+  await page.getByRole('button', { name: 'Back to r207' }).click();
+  await page.goto('/');
+  await expect(trail).toContainText('r203 › r204 › r205 › r207');
+  await page.getByRole('button', { name: /^Roll/ }).click();
+  await expect(page.locator('td.hit, td.missed')).toHaveCount(1);
+  await expect(panel).toContainText(/You (lose|keep) your way: \d+ is (less than \d+|\d+ or more)\./);
+  await expect(page.getByRole('button', { name: 'Go on' })).toBeVisible();
+});
+
+test('a saved game from before the tables were marked still opens', async ({ page }) => {
+  await start(page);
+  await toMorning(page);
+  await page.evaluate(() => { localStorage['bp.save'] = JSON.stringify({ ...JSON.parse(localStorage['bp.save']), version: '1c2457bad8b1' }); });
+  await page.goto('/');
+  await expect(page.getByText('What will you do today?')).toBeVisible();
+  await expect(page.getByRole('alert')).toHaveCount(0);
+});

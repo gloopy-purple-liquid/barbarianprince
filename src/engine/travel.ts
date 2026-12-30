@@ -35,7 +35,7 @@ function* lostRoll(ctx: Ctx, line: Line): Flow<boolean> {
   if (limit === null) return false;
   const g = guide(s), mods: Mod[] = g ? [{ label: `${g.name} guides you`, value: -1 }] : [];
   const what = line === 'river' ? 'Lost crossing the river?' : 'Lost?';
-  if ((yield* roll(ctx, 2, `${what} ${limit} or more: yes`, { section: 'r205', mods })).total < limit) return false;
+  if ((yield* roll(ctx, 2, `${what} ${limit} or more: yes`, { section: 'r205', mods, line })).total < limit) return false;
   say(ctx, 'r205', line === 'river' ? 'You find no way over the river.' : 'You are lost.');
   if (g && (yield* roll(ctx, 1, `Does ${g.name} desert? 4 or more: yes`, { section: 'r205' })).total >= 4) yield* removeFromParty(ctx, g.id, 'deserted', 'r205');
   return true;
