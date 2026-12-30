@@ -371,4 +371,7 @@ test('gold hidden in a cache is marked on the map', async ({ page }) => {
   await expect(mark).toHaveAttribute('data-sign', 'cache');
   await expect(mark).toHaveAttribute('data-hex', hex!);
   await expect(page.getByTestId('hex-info')).toContainText(/your cache: \d+ gold/);
+  // The sign lies wholly inside its own hex.
+  const inside = await mark.evaluate(m => { const box = (e: Element) => e.getBoundingClientRect(), h = box(m.querySelector('polygon')!), c = box(m.querySelector('circle')!); return c.left >= h.left && c.right <= h.right && c.top >= h.top && c.bottom <= h.bottom; });
+  expect(inside).toBe(true);
 });
