@@ -23,7 +23,7 @@ export function Booklet() {
   const { state, prompt, review, visited } = now.value!, box = useRef<HTMLElement>(null);
   const main = gamePage.value!, id = reading.value ?? main, s = sections[id];
   // What was just rolled, and what is already settled about the coming roll.
-  const rolled = id === 'r220' ? happened.value.findLast(l => l.section === id && l.roll) : undefined;
+  const rolled = id === 'r220' || prompt.kind !== 'roll' ? happened.value.findLast(l => l.section === id && l.roll) : undefined;
   const landed = review?.section === id ? review.spot : rolled ? spot(id, rolled.text, state, rolled.roll!.total) : null;
   const aim = !review && prompt.kind === 'roll' && main === id ? spot(prompt.sectionId, prompt.purpose, state, undefined, prompt.line) : null;
   const told = id === 'e001' ? s.body.slice(0, paragraphsTold(state, prompt)) : pageBlocks(id), landing = id === 'e001' ? caravan(state) : undefined;

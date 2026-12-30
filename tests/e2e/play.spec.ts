@@ -375,3 +375,12 @@ test('gold hidden in a cache is marked on the map', async ({ page }) => {
   const inside = await mark.evaluate(m => { const box = (e: Element) => e.getBoundingClientRect(), h = box(m.querySelector('polygon')!), c = box(m.querySelector('circle')!); return c.left >= h.left && c.right <= h.right && c.top >= h.top && c.bottom <= h.bottom; });
   expect(inside).toBe(true);
 });
+
+test('a game saved just before a change that leaves the rules alone still opens', async ({ page }) => {
+  await start(page);
+  await toMorning(page);
+  await page.evaluate(() => { localStorage['bp.save'] = JSON.stringify({ ...JSON.parse(localStorage['bp.save']), version: '6a636f65f796' }); });
+  await page.goto('/');
+  await expect(page.getByText('What will you do today?')).toBeVisible();
+  await expect(page.getByRole('alert')).toHaveCount(0);
+});

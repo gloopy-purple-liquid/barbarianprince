@@ -121,3 +121,24 @@ test('results in the text are a list, and the roll marks its line', async ({ pag
   await page.getByRole('button', { name: /^Roll/ }).click();
   await expect(page.locator('tr.rolled')).toHaveCount(1);
 });
+
+test('a visit you hear about opens its event while you decide, and going there plays it', async ({ page }) => {
+  const { save } = find(p => p.kind === 'choose' && p.text.startsWith('You learn where the local magician'), ['news', 'travel']);
+  await open(page, save);
+  await expect(page.locator('article h2')).toContainText('e016');
+  await expect(page.locator('.trail')).toContainText('r209');
+  await page.getByRole('button', { name: 'Pay a friendly visit' }).click();
+  await expect(page.locator('article h2')).toContainText('e016');
+  await expect(page.getByTestId('happened')).toContainText('insists that you stay the night');
+  await expect(page.getByRole('button', { name: 'Only tell your tale' })).toBeVisible();
+});
+
+test('a roll stays marked while you choose what to do about it', async ({ page }) => {
+  const { save } = find(p => p.kind === 'choose' && p.text.startsWith('The thieves’ guild invites'), ['news', 'travel']);
+  // One answer back: the roll itself.
+  await open(page, { ...save, answers: save.answers.slice(0, -1) });
+  await page.getByRole('button', { name: /^Roll/ }).click();
+  await page.getByRole('button', { name: 'Go on' }).click();
+  await expect(page.getByRole('button', { name: 'Join them' })).toBeVisible();
+  await expect(page.locator('tr.rolled td').first()).toContainText('11');
+});
