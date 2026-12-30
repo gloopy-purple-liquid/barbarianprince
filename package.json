@@ -15,6 +15,7 @@
     "import-text": "node tools/import-text.ts && node tools/build-tables.ts",
     "check-data": "node tools/check-data.ts",
     "check": "npm run typecheck && npm run check-data && npm run test",
+    "minis": "node tools/minis/render.mjs",
     "autoplay": "node tools/autoplay.ts",
     "stress": "node tools/stress.ts",
     "e2e": "playwright test"

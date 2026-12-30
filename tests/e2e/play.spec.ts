@@ -174,13 +174,13 @@ test.describe('with motion', () => {
     await start(page);
     await page.getByRole('button', { name: 'Roll one die' }).click();
     await expect(page.locator('tr.aim')).toBeVisible();
-    await expect(page.locator('.throw .dice.big svg')).toHaveCount(1);
+    await expect(page.locator('.throw .dice.big .d6')).toHaveCount(1);
     await page.getByRole('button', { name: 'Roll one die' }).dblclick();
     await expect(page.locator('.dice.tumbling')).toBeVisible();
     await expect(page.locator('td.hit')).toHaveCount(0);
     await expect(page.locator('td.hit')).toBeVisible();
     await expect(page.locator('.dice.tumbling')).toHaveCount(0);
-    const face = await page.locator('.thrown svg').getAttribute('data-face');
+    const face = await page.locator('.thrown .d6').getAttribute('data-face');
     // Column 0 holds the wealth code, so the die's number is also the column.
     await expect(page.locator(`tr.rolled td:nth-child(${+face! + 1})`)).toHaveClass('hit');
     expect(await page.locator('td.hit').evaluate(e => getComputedStyle(e).animationName)).toBe('glow');
@@ -311,10 +311,10 @@ test('dice are blank until thrown, and then show exactly what was rolled', async
   for (let i = 0; i < 40 && rolls < 8; i++) {
     const roll = page.getByRole('button', { name: /^Roll/ });
     if (!(await roll.isVisible())) { await page.locator('[data-prompt] :focus').press('Enter'); continue; }
-    await expect(page.locator('.throw .dice circle')).toHaveCount(0);
+    await expect(page.locator('.throw .d6:not([data-face="0"])')).toHaveCount(0);
     await roll.click();
     rolls++;
-    const faces = (await page.locator('.thrown svg').evaluateAll(a => a.map(e => e.getAttribute('data-face')))).join(' + ');
+    const faces = (await page.locator('.thrown .d6').evaluateAll(a => a.map(e => e.getAttribute('data-face')))).join(' + ');
     await expect(page.getByTestId('happened').locator('li', { has: page.getByTestId('die') }).first()).toContainText(faces);
     await expect(page.locator('.thrown')).toContainText(`You rolled ${faces.split(' + ').reduce((a, b) => a + +b, 0)}`);
   }
@@ -359,6 +359,22 @@ test('the map key opens over any part of the map and stays as you left it', asyn
   await expect(key).toHaveCount(0);
 });
 
+test('the sound can be turned off, and stays off', async ({ page }) => {
+  await page.addInitScript(() => { const w = window as unknown as { made: number; AudioContext: unknown }, Real = w.AudioContext as new () => object; w.made = 0; w.AudioContext = class extends Real { constructor() { super(); w.made++; } }; });
+  const made = () => page.evaluate(() => (window as unknown as { made: number }).made);
+  await start(page);
+  await page.getByLabel('Sound').uncheck();
+  await page.getByRole('button', { name: /^Roll/ }).click();
+  expect(await made()).toBe(0);
+  await page.reload();
+  await expect(page.getByLabel('Sound')).not.toBeChecked();
+  await page.getByLabel('Sound').check();
+  while (!(await page.getByRole('button', { name: /^Roll/ }).isVisible())) await page.locator('[data-prompt] :focus').press('Enter');
+  await page.waitForTimeout(350);
+  await page.getByRole('button', { name: /^Roll/ }).click();
+  expect(await made()).toBe(1);
+});
+
 test('gold hidden in a cache is marked on the map', async ({ page }) => {
   await start(page, 5); // a game that begins with gold
   await toMorning(page);
@@ -371,9 +387,10 @@ test('gold hidden in a cache is marked on the map', async ({ page }) => {
   const mark = page.getByTestId('mark');
   await expect(mark).toHaveAttribute('data-sign', 'cache');
   await expect(mark).toHaveAttribute('data-hex', hex!);
+  await expect(mark.locator('image')).toHaveAttribute('href', 'minis/chest.webp');
   await expect(page.getByTestId('hex-info')).toContainText(/your cache: \d+ gold/);
   // The sign lies wholly inside its own hex.
-  const inside = await mark.evaluate(m => { const box = (e: Element) => e.getBoundingClientRect(), h = box(m.querySelector('polygon')!), c = box(m.querySelector('circle')!); return c.left >= h.left && c.right <= h.right && c.top >= h.top && c.bottom <= h.bottom; });
+  const inside = await mark.evaluate(m => { const box = (e: Element) => e.getBoundingClientRect(), h = box(m.querySelector('polygon')!), c = box(m.querySelector('image')!); return c.left >= h.left && c.right <= h.right && c.top >= h.top && c.bottom <= h.bottom; });
   expect(inside).toBe(true);
 });
 
@@ -420,4 +437,10 @@ for (const [what, width, height] of [['upright', 390, 780], ['on its side', 844,
     await expect(page.getByRole('region', { name: 'Map key' })).toBeInViewport();
     await fits();
   });
+});
+
+test('the tabs, the switches and Restart share one line', async ({ page }) => {
+  await start(page);
+  const top = async (name: string) => (await page.getByRole('button', { name }).boundingBox())!.y, tab = (await page.getByRole('tab', { name: 'Help' }).boundingBox())!;
+  expect(await top('Restart')).toBeLessThan(tab.y + tab.height);
 });
