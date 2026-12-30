@@ -248,7 +248,9 @@ export interface ManualEdit {
   note?: string;
 }
 
-export interface Option { id: string; label: string; disabled?: string }
+export interface Option { id: string; label: string; disabled?: string; /** What the die can bring, for an option that is rolled for. */ odds?: Odds[] }
+/** One result of an option, and on how many of the numbers that count it comes up. */
+export interface Odds { ref: string; label: string; amount?: number; faces: number; of: number }
 
 export type Prompt = { sectionId: string } & (
   | { kind: 'choose'; text: string; options: Option[] }

@@ -8,7 +8,7 @@ import { sections } from './sections.ts';
 import { tables } from './tables.ts';
 import { escape, hide } from './travel.ts';
 import { who } from './who.ts';
-import type { Character, FightStart, Flow, Mod, Option, Outcome, Terms } from './types.ts';
+import type { Character, FightStart, Flow, Mod, Odds, Option, Outcome, Terms } from './types.ts';
 
 export interface Encounter {
   section: string;
@@ -278,12 +278,24 @@ export interface EncounterOptions {
 }
 const labels: Record<string, string> = { talk: 'Talk', negotiate: 'Negotiate', evade: 'Evade', avoid: 'Avoid', fight: 'Fight', follow: 'Follow' };
 
+/** The results one die can bring in a column of an options table. "Roll again" is no result (e021). */
+export function oddsOf(col: Record<string, { ref: string; label: string; amount?: number }>, mods: Mod[] = []): Odds[] {
+  const rolls = Object.keys(col).map(Number), shift = mods.reduce((n, m) => n + m.value, 0), out: Odds[] = [];
+  const rows = [1, 2, 3, 4, 5, 6].map(d => col[Math.min(Math.max(...rolls), Math.max(Math.min(...rolls), d + shift))]).filter(r => r.label !== 'roll again');
+  for (const { ref, label, amount } of rows) {
+    const same = out.find(o => o.ref === ref && o.amount === amount);
+    if (same) same.faces++;
+    else out.push({ ref, label, ...(amount === undefined ? {} : { amount }), faces: 1, of: rows.length });
+  }
+  return out;
+}
+
 /** Offer an event's options and roll on its table. A failed option returns you to the others. */
 export function* encounter(ctx: Ctx, enc: Encounter, o: EncounterOptions = {}): Flow<Outcome> {
   const table = tables.options[enc.section], tried = new Set<string>(), trail = [...ctx.s.trail];
   for (;;) {
     const options: Option[] = [
-      ...Object.keys(table).filter(id => !o.without?.includes(id)).map(id => ({ id, label: labels[id] ?? id, ...(tried.has(id) ? { disabled: 'You tried that already.' } : {}) })),
+      ...Object.keys(table).filter(id => !o.without?.includes(id)).map(id => ({ id, label: labels[id] ?? id, odds: oddsOf(table[id], o.dieMods?.(id)), ...(tried.has(id) ? { disabled: 'You tried that already.' } : {}) })),
       ...(o.shortcuts ?? []).filter(x => !tried.has(x.id)).map(({ id, label }) => ({ id, label })),
     ];
     if (options.every(x => x.disabled)) return yield* runRef(ctx, 'r330', enc);

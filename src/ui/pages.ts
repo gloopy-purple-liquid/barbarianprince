@@ -1,7 +1,7 @@
 import { sections } from '../engine/sections.ts';
 
 export interface Table { head: string[]; rows: string[][] }
-export type Block = { p: string } | { table: Table };
+export type Block = { p: string } | { table: Table } | { heading: string; items: string[] };
 
 const LABEL = /(?<![\w(+-])((?:\d+|l)(?:[,.] ?\d+)*)( ?\(or (?:less|more)\))?\s*-\s*(?=[\w"(])/g;
 /** The booklet's "l" for a one, and its full stops between numbers. */
@@ -24,11 +24,24 @@ export function setOut(p: string): Block[] {
   return [{ p }];
 }
 
+/** A line that ends in a dash opens a list, which goes on for as long as the lines are not whole sentences (r203). */
+function lists(blocks: Block[]): Block[] {
+  const out: Block[] = [];
+  let open: { heading: string; items: string[] } | null = null;
+  for (const b of blocks) {
+    if ('p' in b && / -$/.test(b.p)) out.push(open = { heading: b.p.slice(0, -2), items: [] });
+    else if (open && 'p' in b && !/[.:]$/.test(b.p)) open.items.push(b.p);
+    else { open = null; out.push(b); }
+  }
+  return out;
+}
+
 const cache = new Map<string, Block[]>();
-/** A page of the booklet as it is shown. e001 is told step by step, so it stays as printed. */
-export function pageBlocks(id: string): Block[] {
+/** A page of the booklet as it is shown, or its first few paragraphs. */
+export function pageBlocks(id: string, paragraphs = Infinity): Block[] {
+  if (paragraphs < Infinity) return sections[id].body.slice(0, paragraphs).flatMap(b => ('p' in b ? setOut(b.p) : [b]));
   let page = cache.get(id);
-  if (!page) cache.set(id, page = id === 'e001' ? sections[id].body : (sections[id]?.body ?? []).flatMap(b => ('p' in b ? setOut(b.p) : [b])));
+  if (!page) cache.set(id, page = lists((sections[id]?.body ?? []).flatMap(b => ('p' in b ? setOut(b.p) : [b]))));
   return page;
 }
 export const pageTables = (id: string): Table[] => pageBlocks(id).flatMap(b => ('table' in b ? [b.table] : []));

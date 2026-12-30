@@ -2,6 +2,7 @@ import { render } from 'preact';
 import { useEffect, useState } from 'preact/hooks';
 import notice from '../../sources/NOTICE.md?raw';
 import { Booklet } from './booklet.tsx';
+import { Help } from './help.tsx';
 import { Journey } from './log.tsx';
 import { MapView } from './map.tsx';
 import { PartySheet, Status } from './party.tsx';
@@ -22,7 +23,7 @@ export function NewGame() {
   );
 }
 
-const TABS = ['Booklet', 'Party', 'Journey'] as const;
+const TABS = ['Booklet', 'Party', 'Journey', 'Help'] as const;
 
 function Table() {
   const [tab, setTab] = useState<(typeof TABS)[number]>('Booklet'), [asking, setAsking] = useState(false);
@@ -35,16 +36,16 @@ function Table() {
       <div class="side">
         <div class="tabs" role="tablist">
           {TABS.map(t => <button role="tab" aria-selected={tab === t} onClick={() => setTab(t)}>{t}</button>)}
-          <label class="check"><input type="checkbox" checked={autoRoll.value} onChange={e => setAutoRoll(e.currentTarget.checked)} />Roll routine checks for me</label>
+          <label class="check"><input type="checkbox" checked={autoRoll.value} onChange={e => setAutoRoll(e.currentTarget.checked)} />Roll routine checks</label>
           <button class="quiet" aria-expanded={asking} onClick={() => setAsking(!asking)}>Restart</button>
         </div>
         {asking && <div class="restart"><p>This ends your current game.</p><NewGame /><button onClick={() => setAsking(false)}>Keep playing</button></div>}
         <div class="page" role="tabpanel" tabIndex={0} aria-label={tab} key={tab + (reading.value ?? now.value!.promptNo) + (now.value!.review ? 'review' : '')}>
-          {tab === 'Booklet' ? <Booklet /> : tab === 'Party' ? <PartySheet /> : <Journey />}
+          {tab === 'Booklet' ? <Booklet /> : tab === 'Party' ? <PartySheet /> : tab === 'Journey' ? <Journey /> : <Help />}
         </div>
         <PromptPanel />
       </div>
-      <Status />
+      <Status onParty={() => setTab('Party')} />
     </main>
   );
 }
@@ -56,6 +57,7 @@ function Title() {
       <p>A solo adventure from 1981. You are Cal Arath, rightful heir to the Northlands. You win the moment you are north of the Tragoth River with 500 gold of your own. You have ten weeks.</p>
       <p>This is the board game as printed, with its map and booklets. The game rolls the dice, keeps the books and finds the right section.</p>
       {!trouble.value && <NewGame />}
+      <details class="first"><summary>New to the game? How to play</summary><Help /></details>
     </main>
   );
 }
@@ -67,7 +69,7 @@ function App() {
       {t && <div class="trouble" role="alert"><p>{t.message}</p><div class="buttons"><button onClick={() => download(t.save)}>Download save</button><NewGame /></div></div>}
       {cannotSave.value && <p class="trouble" role="status">Your browser does not allow this page to save. The game will be lost when you close it.</p>}
       {game.value ? <Table /> : <Title />}
-      <footer>
+      <footer class={game.value ? 'playing' : ''}>
         <details><summary>Barbarian Prince © 1981 Heritage USA, now Reaper Miniatures. Shared free of charge under their permission notice.</summary><pre>{notice}</pre></details>
       </footer>
     </>

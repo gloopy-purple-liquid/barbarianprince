@@ -38,14 +38,17 @@ export function MapView() {
   const drag = useRef<{ x: number; y: number; view: View; moved: boolean } | null>(null);
   /** Until the caravan stops you are nowhere yet, so the whole map is shown. */
   const arrived = caravan(state) !== undefined;
+  /** The caravan is on its way: true only right after the roll, and never for those who asked for less motion. */
+  const [trip, setTrip] = useState(false), before = useRef(arrived), wagon = useRef<SVGGElement>(null);
   /** The hex last clicked at this prompt. Keyboard focus also marks a hex, but only a click counts here. */
   const clicked = useRef('');
   const legal = prompt.kind === 'hex' && !review ? prompt.hexes : [];
   const size = () => { const r = box.current!.getBoundingClientRect(); return { w: r.width || 1, h: r.height || 1 }; };
   const clamp = (v: View): View => {
     const { w: bw, h: bh } = size(), w = Math.min(Math.max(v.w, 400), Math.max(W, H * bw / bh)), h = w * bh / bw;
-    const hold = (p: number, len: number, full: number) => (len >= full ? (full - len) / 2 : Math.min(Math.max(p, 0), full - len));
-    return { w, x: hold(v.x, w, W), y: hold(v.y, h, H) };
+    // A strip above the map, so that the buttons need not cover the top row of hexes.
+    const hold = (p: number, len: number, full: number, before = 0) => (len >= full ? (full - len) / 2 : Math.min(Math.max(p, -before), full - len));
+    return { w, x: hold(v.x, w, W), y: hold(v.y, h, H, 60 * w / bw) };
   };
   const centre = (h: HexId, w = view.w) => { const [cx, cy] = hexCenter(h), { w: bw, h: bh } = size(); setView(clamp({ w, x: cx - w / 2, y: cy - w * bh / bw / 2 })); };
   // Works from the latest view, because several wheel events can arrive before the next drawing.
@@ -55,7 +58,22 @@ export function MapView() {
   });
   // Back to the Prince when he moves, and when it is time to choose where to go.
   useEffect(() => { if (arrived) centre(state.hex); }, [state.hex, prompt.kind === 'hex']);
-  useEffect(() => { arrived ? centre(state.hex, NEAR) : setView(clamp({ x: 0, y: 0, w: W })); }, [arrived]);
+  useEffect(() => {
+    const leaving = arrived && !before.current && !matchMedia('(prefers-reduced-motion: reduce)').matches;
+    before.current = arrived;
+    if (!arrived || leaving) setView(clamp({ x: 0, y: 0, w: W }));
+    else centre(state.hex, NEAR);
+    setTrip(leaving);
+  }, [arrived]);
+  // In from the far side along the border, and then a closer look at where you got off.
+  useEffect(() => {
+    const el = wagon.current;
+    if (!trip || !el) return;
+    const [x, y] = hexCenter(state.hex), from = x < W / 2 ? W + 150 : -150;
+    const drive = el.animate([{ transform: `translate(${from}px, 700px)` }, { transform: `translate(${(from + x) / 2}px, 560px)` }, { transform: `translate(${x}px, ${y}px)` }], { duration: 2800, easing: 'ease-in-out', fill: 'forwards' });
+    drive.onfinish = () => { setTrip(false); centre(state.hex, NEAR); };
+    return () => drive.cancel();
+  }, [trip]);
   useEffect(() => {
     const el = box.current!;
     const wheel = (e: WheelEvent) => { e.preventDefault(); const r = el.getBoundingClientRect(); zoom(wheelZoom(e), { x: e.clientX - r.left, y: e.clientY - r.top }); };
@@ -108,13 +126,16 @@ export function MapView() {
             {m.gold > 0 && !here && <text x={x} y={y + 50}>{m.gold} gold</text>}
           </g>;
         })}
-        {arrived && <g class="token" data-testid="token" data-hex={state.hex} transform={`translate(${tx} ${ty + 14})`} aria-label={`You are in ${hexTitle(state.hex)}`}>
+        {trip && <g ref={wagon} class="wagon" data-testid="wagon" aria-hidden="true"><g transform={`scale(${state.hex && hexCenter(state.hex)[0] < W / 2 ? 2.6 : -2.6} 2.6)`}>
+          <path class="cover" d="M-30 6 C-36 -34 36 -34 30 6 Z M-12 -22 V6 M12 -22 V6" /><path class="box" d="M-34 6 H34 L28 20 H-28 Z M-34 10 L-58 16" />
+          {[-18, 18].map(x => <g transform={`translate(${x} 22)`}><g class="wheel"><circle r="10" /><path d="M-10 0 H10 M0 -10 V10" /></g></g>)}</g></g>}
+        {arrived && !trip && <g class="token" data-testid="token" data-hex={state.hex} transform={`translate(${tx} ${ty + 14})`} aria-label={`You are in ${hexTitle(state.hex)}`}>
           <path d="M-30 -30 H30 V6 C30 28 12 40 0 48 C-12 40 -30 28 -30 6 Z" />
           <path class="sword" d="M0 -22 V30 M-13 -8 H13" />
         </g>}
       </svg>
       <div class="map-info" data-testid="hex-info">
-        {shown ? <>{hexTitle(shown)}{notesAt(shown)}{info && info.event > 0 && <strong> {info.lost === null ? (info.note ?? 'Road: you cannot get lost') : `Lost ${info.lost}+`}, Event {info.event}+</strong>}</> : arrived ? `You are in ${hexTitle(state.hex)}${notesAt(state.hex)}` : 'The caravan has not stopped yet'}
+        {shown ? <>{hexTitle(shown)}{notesAt(shown)}{info && info.event > 0 && <strong> {info.lost === null ? (info.note ?? 'Road: you cannot get lost') : `Lost ${info.lost}+`}, Event {info.event}+</strong>}</> : trip ? 'The caravan is on its way' : arrived ? `You are in ${hexTitle(state.hex)}${notesAt(state.hex)}` : 'The caravan has not stopped yet'}
       </div>
       {keyOpen.value && <MapKey signs={new Set(signs.map(m => m.sign))} />}
       <div class="map-tools">

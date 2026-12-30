@@ -7,9 +7,10 @@ import { Entry } from './log.tsx';
 import { Manual } from './manual.tsx';
 import { calendar } from './party.tsx';
 import { spot } from './lookup.ts';
+import { outlook } from './outlook.ts';
 import { Dice } from './dice.tsx';
 import { sections } from '../engine/sections.ts';
-import { act, goOn, happened, leadsOn, now, rolling, takeBack, target, throwDice, thrown } from './store.ts';
+import { act, goOn, happened, leadsOn, now, rolling, takeBack, target, throwDice, thrown, weighing } from './store.ts';
 import { NewGame } from './app.tsx';
 
 type Of<K extends Prompt['kind']> = Extract<Prompt, { kind: K }>;
@@ -43,8 +44,13 @@ export function PromptPanel() {
 }
 
 function Choose({ p, no }: { p: Of<'choose'>; no: number }) {
-  return <><p class="ask">{p.text}</p><div class="buttons">{p.options.filter(o => o.id !== 'hand').map(o => (
-    <button disabled={!!o.disabled} title={o.disabled} onClick={e => act(no, o.id, e)}>{o.label}{o.disabled && <small> {o.disabled}</small>}</button>))}</div>
+  const rolled = p.options.filter(o => o.odds && !o.disabled), { state } = now.value!;
+  return <><p class="ask">{p.text}</p><div class="buttons">{p.options.filter(o => o.id !== 'hand').map(o => {
+    const weigh = (show: boolean) => { if (o.odds) weighing.value = { id: o.id, show }; };
+    return <button disabled={!!o.disabled} title={o.disabled} aria-describedby={o.odds && !o.disabled ? `odds-${o.id}` : undefined} onFocus={() => weigh(false)} onPointerEnter={() => weigh(true)} onClick={e => act(no, o.id, e)}>{o.label}{o.disabled && <small> {o.disabled}</small>}</button>;
+  })}</div>
+    {rolled.length > 0 && <div class="outlook">{rolled.map(o => <p id={`odds-${o.id}`} class={weighing.value?.id === o.id ? 'on' : ''}>
+      <strong>{o.label}</strong>, on one die: {outlook(state, o.odds!).map((x, i) => <>{i > 0 && ', '}<b>{x.chance}</b> {x.text}</>)}.</p>)}</div>}
     {p.options.some(o => o.id === 'hand') && <button class="quiet hand" onClick={e => act(no, 'hand', e)}>Fix something by hand</button>}</>;
 }
 

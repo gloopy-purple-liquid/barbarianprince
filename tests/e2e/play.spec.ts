@@ -219,7 +219,8 @@ test('the caravan roll waits, shows where you land, and only then tells the rest
   await expect(page.getByLabel('Status')).not.toContainText('Hex');
   await page.getByRole('button', { name: /^Roll/ }).click();
   const hex = await page.getByTestId('token').getAttribute('data-hex');
-  await expect(story.locator('mark')).toContainText(hex === '0901' ? '0801' : hex!);
+  await expect(story.locator('tr.rolled')).toHaveCount(1);
+  await expect(story.locator('tr.rolled')).toContainText(hex === '0901' ? '0801' : hex!);
   await expect(page.getByTestId('token')).toBeInViewport();
   await expect(story).toContainText('Now, at dawn');
   await page.getByRole('button', { name: 'Go on' }).click();
@@ -282,7 +283,7 @@ test('an action can be taken back until something has happened', async ({ page }
 test('following references keeps the way back, one page at a time', async ({ page }) => {
   await start(page);
   await toMorning(page);
-  const title = page.locator('article h2'), trail = page.locator('.trail'), follow = (id: string) => page.locator('article p, article td').getByRole('button', { name: id, exact: true }).first().click();
+  const title = page.locator('article h2'), trail = page.locator('.trail'), follow = (id: string) => page.locator('article p, article td, article li').getByRole('button', { name: id, exact: true }).first().click();
   await follow('r204');
   await follow('r205');
   await expect(title).toContainText('r205');
@@ -383,4 +384,49 @@ test('a game saved just before a change that leaves the rules alone still opens'
   await page.goto('/');
   await expect(page.getByText('What will you do today?')).toBeVisible();
   await expect(page.getByRole('alert')).toHaveCount(0);
+});
+
+test('the first page of the story lists where the caravan can take you', async ({ page }) => {
+  await start(page);
+  for (const name of [/^Roll/, /^Roll/, 'Go on']) await page.getByRole('button', { name }).click();
+  await expect(page.locator('article tr')).toHaveText([/^1Ogon \(0101\)$/, /^2hex 0701$/, /^3Ruins of Jakor's Keep \(0801\)$/, /^4hex 1301$/, /^5Weshor \(1501\)$/, /^6hex 1801$/]);
+});
+
+test('help is there before the first game and during it', async ({ page }) => {
+  await page.goto('/');
+  await page.getByText('New to the game? How to play').click();
+  await expect(page.getByRole('heading', { name: 'Your first days' })).toBeVisible();
+  await start(page);
+  await page.getByRole('tab', { name: 'Help' }).click();
+  await expect(page.getByRole('tabpanel')).toContainText('Your first days');
+});
+
+test.describe('on the road', () => {
+  test.use({ contextOptions: { reducedMotion: 'no-preference' } });
+  test('the caravan drives to where you get off, and then the Prince stands there', async ({ page }) => {
+    await start(page);
+    for (const name of [/^Roll/, /^Roll/, 'Go on', /^Roll/]) { await page.getByRole('button', { name }).click(); await page.waitForTimeout(700); }
+    await expect(page.getByTestId('wagon')).toBeVisible();
+    await expect(page.getByTestId('token')).toHaveCount(0);
+    await expect(page.getByTestId('token')).toBeInViewport({ timeout: 6000 });
+    await expect(page.getByTestId('wagon')).toHaveCount(0);
+  });
+});
+
+for (const [what, width, height] of [['upright', 390, 780], ['on its side', 844, 390]] as const) test.describe(`on a phone ${what}`, () => {
+  test.use({ viewport: { width, height }, isMobile: true, hasTouch: true });
+  test('the map and the choices are in view without scrolling, and nothing sticks out', async ({ page }) => {
+    await start(page);
+    await toMorning(page);
+    const fits = async () => expect(await page.evaluate(() => [document.documentElement.scrollWidth <= innerWidth, document.documentElement.scrollHeight <= innerHeight])).toEqual([true, true]);
+    await fits();
+    await expect(page.getByTestId('token')).toBeInViewport();
+    const token = (await page.getByTestId('token').boundingBox())!, find = (await page.getByRole('button', { name: 'Find me' }).boundingBox())!;
+    expect(token.y).toBeGreaterThanOrEqual(find.y + find.height - 1);
+    await page.getByRole('button', { name: 'Travel' }).tap();
+    await expect(page.getByTestId('destination').first()).toBeInViewport();
+    await page.getByRole('button', { name: 'Key', exact: true }).tap();
+    await expect(page.getByRole('region', { name: 'Map key' })).toBeInViewport();
+    await fits();
+  });
 });

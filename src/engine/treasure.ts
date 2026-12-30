@@ -49,7 +49,7 @@ export function* loot(ctx: Ctx, dead: Character[], section: string): Flow {
   for (const f of dead) {
     gold += (yield* rollWealth(ctx, f.wealth, section, f.name)) + f.gold;
     for (const item of f.items ?? []) { ctx.s.possessions.push(item); say(ctx, section, `You take ${f.name}'s ${itemName(item)}.`); }
-    if (f.mount) { ctx.s.spareMounts.push(f.mount); say(ctx, section, `You take ${f.name}'s ${f.mount.kind}.`); }
+    if (f.mount) { ctx.s.spareMounts.push(f.mount); say(ctx, section, `${f.name} no longer needs the ${f.mount.kind}, so you take it.`); }
   }
   yield* gainGold(ctx, gold, section);
 }

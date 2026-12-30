@@ -152,3 +152,27 @@ test('going on from a conversation says where it leads, and goes straight there'
   await expect(page.locator('article h2')).toContainText('r340');
   await expect(page.locator('.ask')).toContainText('in need of money');
 });
+
+test('meeting someone, pointing at a choice marks its column and says what it can lead to', async ({ page }) => {
+  const { save } = find(p => p.kind === 'choose' && p.sectionId === 'e002' && p.options.some(o => o.odds), ['travel']);
+  await open(page, save);
+  const fight = page.getByRole('button', { name: 'Fight', exact: true }), says = page.locator('.outlook p:visible');
+  await expect(says).toHaveText(/^Negotiate, on one die: 3 in 6 you try to talk your way past, or else fight, 2 in 6 you pay 15 or 25 gold/);
+  await fight.hover();
+  await expect(page.locator('th.aim')).toHaveText('fight');
+  await expect(page.locator('th.aim')).toBeInViewport();
+  await expect(says).toHaveText(/^Fight, on one die: 1 in 6 you surprise them/);
+  await page.getByRole('button', { name: 'Evade', exact: true }).focus();
+  await expect(page.locator('th.aim')).toHaveText('*evade');
+  await fight.click();
+  await expect(page.getByRole('button', { name: /^Roll one die/ })).toBeVisible();
+});
+
+test('the mounts below the map lead to what a mount does, and from there to the rules', async ({ page }) => {
+  const { save } = find((p, s) => p.kind === 'choose' && p.sectionId === 'r203' && s.spareMounts.length + s.party.filter(c => c.mount).length > 0, ['travel', 'fight', 'yes', 'eat']);
+  await open(page, save);
+  await page.getByLabel('Status').getByRole('button', { name: 'Mounts' }).click();
+  await expect(page.getByRole('tabpanel')).toContainText('when everyone rides, you may travel two hexes a day');
+  await page.getByRole('tabpanel').getByRole('button', { name: 'r206' }).click();
+  await expect(page.locator('article h2')).toContainText('Transport');
+});

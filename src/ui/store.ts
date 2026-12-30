@@ -8,7 +8,7 @@ import { spot, tablePage, type Spot } from './lookup.ts';
 
 const SAVE = 'bp.save', LAST = 'bp.lastResult', AUTO = 'bp.autoRoll', KEY = 'bp.mapKey';
 /** Earlier versions that play exactly like this one: only the page or the words beside a choice have changed. */
-const SAME_RULES = ['6a636f65f796', 'f866a6717d0c', '8672785e72c0', '4f80deb892d1'];
+const SAME_RULES = ['6a636f65f796', 'f866a6717d0c', '8672785e72c0', '4f80deb892d1', '8f90e766a402'];
 const read = (key: string) => { try { return localStorage.getItem(key); } catch { return null; } };
 /** Shown when the browser refuses to store anything. */
 export const cannotSave = signal(false);
@@ -31,6 +31,8 @@ export function open(id: string) {
   const at = path.value.indexOf(id);
   path.value = id === gamePage.value ? [] : at < 0 ? [...path.value, id] : path.value.slice(0, at + 1);
 }
+/** The choice you are pointing at, whose column the page marks. `show`: pointed at with the mouse, so bring the table into view. */
+export const weighing = signal<{ id: string; show: boolean } | null>(null);
 /** The destination picked on the map, before setting out. */
 export const target = signal<string | null>(null);
 
