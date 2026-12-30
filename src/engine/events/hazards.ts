@@ -3,7 +3,7 @@ import { settled } from '../places.ts';
 import { choose, roll, say, type Ctx } from '../flow.ts';
 import { allMounted, allMounts, find, followers, prince, wound } from '../party.ts';
 import { runRef } from '../refs.ts';
-import type { Flow, GameState, Mount, Outcome } from '../types.ts';
+import type { Character, Flow, GameState, Mount, Outcome } from '../types.ts';
 import { make, makeMany } from './build.ts';
 
 function drop(s: GameState, m: Mount) {
@@ -63,8 +63,9 @@ export function* lameHorses(ctx: Ctx): Flow {
   s.effects = s.effects.filter(e => e.type !== 'badGoing' || e.untilDay > s.day);
 }
 
-function* colds(ctx: Ctx): Flow {
-  for (const c of ctx.s.party.filter(c => !c.caughtCold)) {
+function* colds(ctx: Ctx, who: Character[]): Flow {
+  for (const c of [...who]) {
+    if (!find(ctx.s, c.id)) continue;
     if ((yield* roll(ctx, 1, `Does ${c.name} catch a cold? 5 or 6: yes`, { section: 'e079' })).total < 5) continue;
     c.caughtCold = true;
     if (find(ctx.s, c.id)) yield* wound(ctx, c.id, 1, 'e079');
@@ -75,7 +76,7 @@ export function* e079(ctx: Ctx): Flow<Outcome> {
   say(ctx, 'e079', 'Cold, driving rain stops you for today.');
   endEffect(s, 'rain', 'raining');
   s.effects.push({ type: 'rain', untilDay: s.day + 1 });
-  yield* colds(ctx);
+  yield* colds(ctx, s.party); // everyone, a cold or not
   return 'dayOver';
 }
 
@@ -109,6 +110,6 @@ export function* rideInRain(ctx: Ctx): Flow<boolean> {
       say(ctx, 'e079', `A ${m.kind} falls sick and dies.`);
     }
   }
-  yield* colds(ctx);
+  yield* colds(ctx, s.party.filter(c => !c.caughtCold));
   return walk;
 }

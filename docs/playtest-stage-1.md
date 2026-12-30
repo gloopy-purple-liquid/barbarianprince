@@ -34,6 +34,4 @@ Where the booklet is unclear or contradicts itself, `data/rulings.json` records 
 
 ## Known gaps
 
-- An event met while lost uses the terrain of the hex you left (r205, e007).
-- A second day of rain skips anyone who already has a cold (e079).
-- In towns, mounts are fed all or none (r216).
+None at the moment.

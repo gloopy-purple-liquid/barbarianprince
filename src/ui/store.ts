@@ -8,7 +8,7 @@ import { spot, tablePage, type Spot } from './lookup.ts';
 
 const SAVE = 'bp.save', LAST = 'bp.lastResult', AUTO = 'bp.autoRoll', KEY = 'bp.mapKey';
 /** Earlier versions that play exactly like this one: only the page or the words beside a choice have changed. */
-const SAME_RULES = ['6a636f65f796', 'f866a6717d0c', '8672785e72c0', '4f80deb892d1', '8f90e766a402'];
+const SAME_RULES: string[] = [];
 const read = (key: string) => { try { return localStorage.getItem(key); } catch { return null; } };
 /** Shown when the browser refuses to store anything. */
 export const cannotSave = signal(false);

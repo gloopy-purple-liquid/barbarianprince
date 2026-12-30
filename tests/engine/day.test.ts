@@ -85,6 +85,13 @@ describe('in a settlement (r217)', () => {
   const town = { hex: '0109' } as Partial<GameState>;
   const townHex = allHexes.find(h => hexInfo(h).site === 'town' && h !== '0101' && h !== '1501')!;
   town.hex = townHex;
+  test('in a town you can feed some mounts with gold, some with food, and let the rest go hungry', () => {
+    const { s } = eve([], town, ['buy', 'some', 1, 1, 'rooms', 'stables'], s => { s.party[0].gold = 30; s.food = 2; s.spareMounts = [horse('a'), horse('b'), horse('c')]; });
+    expect(s.spareMounts.map(m => m.starvedDays)).toEqual([0, 0, 1]);
+    expect(s.food).toBe(0);
+    // a meal, feed for one, a room, three stables
+    expect(s.party[0].gold).toBe(30 - 1 - 1 - 1 - 3);
+  });
   test('meals, rooms and stables', () => {
     const { s, prompts } = eve([], town, ['buy', 'buy', 'rooms', 'stables'], s => { s.party[0].mount = horse(); s.party.push(mk({ kind: 'priest' }), mk(), mk(), mk()); s.party[0].gold = 30; });
     // meals 5, fodder 1, rooms 1 + 1 + 2, stable 1

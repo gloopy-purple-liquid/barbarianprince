@@ -232,6 +232,10 @@ describe('e079 rain', () => {
     expect(r.s.party.map(c => [c.wounds, !!c.caughtCold])).toEqual([[1, true], [0, false]]);
     expect(r.s.effects).toMatchObject([{ type: 'rain', untilDay: 2 }]);
   });
+  test('when it comes again, those who already have a cold roll like everyone else', () => {
+    const r = ev('e079', [5, 5], [], s => { s.party[0].caughtCold = true; s.party.push(mk()); });
+    expect(r.s.party.map(c => c.wounds)).toEqual([1, 1]);
+  });
   const nextDay = (die: number) => {
     const c = mkCtx([die], { day: 2, effects: [{ type: 'rain', untilDay: 2 }] });
     run(c, wakeUp(c));
@@ -290,4 +294,16 @@ test('an elf magician who surprises you throws his bomb (e190)', () => {
   // Magician on a 3; fight 5: r308, a 6 fails: they surprise you. Gas: friend killed on 1, prince flees on 5, north.
   const r = ev('e007', [3, 5, 6, 1, 5, 1], ['fight'], s => { s.party.push(mk({ name: 'Pal' })); });
   expect([r.value, r.s.party.length, r.s.hex]).toEqual(['dayOver', 1, '0703']);
+});
+
+describe('an event met while lost happens in the hex you tried to enter (r205)', () => {
+  const at = (terrain: string) => allHexes.find(h => hexInfo(h).terrain === terrain && !isSettlement(h))!;
+  const mods = (id: string, hex: string, lost: string, dice: number[], answers: A[]) => ev(id, dice, answers, s => { s.hex = hex; s.today.lost = lost; });
+  test('the elf counts the forest you wandered into, not the hills you left', () => {
+    expect(mods('e007', at('hills'), at('forest'), [1, 4, 3], ['talk']).mods.flat()).toContain(2);
+    expect(mods('e007', at('forest'), at('hills'), [1, 6, 3], ['talk']).mods.flat()).not.toContain(2);
+  });
+  test('no herd of horses on the edge of a swamp', () => {
+    expect(mods('e077', at('hills'), at('swamp'), [], []).s.spareMounts).toHaveLength(0);
+  });
 });

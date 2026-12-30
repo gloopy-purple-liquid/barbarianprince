@@ -137,11 +137,18 @@ function* feedMounts(ctx: Ctx): Flow {
     const cost = price(s, n), options: Option[] = [];
     if (cost <= prince(s).gold) options.push({ id: 'buy', label: `Buy feed for ${plural(n, 'mount')} (${cost} gold)` });
     if (s.food >= 2 * n) options.push({ id: 'eat', label: `Give them ${2 * n} of your ${s.food} food` });
+    if (n > 1 && (affordable(s, 1) || s.food >= 2)) options.push({ id: 'some', label: 'Feed some of them, or use both gold and food' });
     if (options.length) {
       const a = yield* choose(ctx, 'r215', 'Your mounts must be fed.', [...options, { id: 'none', label: 'Let them go hungry' }]);
       if (a === 'buy') buy(ctx, n, 'to feed your mounts');
       if (a === 'eat') s.food -= 2 * n;
-      if (a !== 'none') fed = n;
+      if (a === 'some') {
+        const bought = yield* amount(ctx, 'r215', `Buy feed for how many of your ${n} mounts, at 1 gold each?`, 0, affordable(s, n));
+        if (bought) buy(ctx, bought, 'to feed your mounts');
+        const given = yield* amount(ctx, 'r215', `Give your own food to how many of the others, at 2 food each? You have ${s.food} food.`, 0, Math.min(n - bought, Math.floor(s.food / 2)));
+        s.food -= given * 2;
+        fed = bought + given;
+      } else if (a !== 'none') fed = n;
     }
   } else if (tables.travel[hexInfo(s.hex).terrain].fodder) fed = n;
   else {

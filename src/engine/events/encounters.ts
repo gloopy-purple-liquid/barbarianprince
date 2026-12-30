@@ -1,5 +1,6 @@
 // Events about meeting people: e002 to e008, e018, e022, e050 to e052 and e128.
 import { hexInfo, nearestSettlement, neighbor } from '../board.ts';
+import { eventHex } from '../places.ts';
 import { amount, choose, confirm, roll, say, type Ctx } from '../flow.ts';
 import { sellTrophies } from '../evening.ts';
 import { allMounted, allWinged, anyMount, cost, followers, newHorse, pay, prince, removeFromParty, wits } from '../party.ts';
@@ -70,7 +71,7 @@ function* mines(ctx: Ctx): Flow {
 }
 
 export function* e007(ctx: Ctx): Flow<Outcome> {
-  const { s } = ctx, forest = hexInfo(s.hex).terrain === 'forest', elf = make(ctx, 'Elf', 'elf', 5, 5, 15), foes = [elf];
+  const { s } = ctx, forest = hexInfo(eventHex(s)).terrain === 'forest', elf = make(ctx, 'Elf', 'elf', 5, 5, 15), foes = [elf];
   return yield* encounter(ctx, { section: 'e007', foes, witsMod: mod('-1 against an elf', -1) }, {
     shortcuts: !forest && anyMount(s) ? [ride] : [],
     *afterChoice() {

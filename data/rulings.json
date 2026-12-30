@@ -736,5 +736,27 @@
   "ruling": "The one at the nearest temple or town.",
   "why": "The text names no place, and it decides where an arrest leaves you.",
   "decidedBy": "project"
+ },
+ {
+  "id": "lost-event-place",
+  "sections": [
+   "r205"
+  ],
+  "issue": "You meet an event while lost. Which hex counts?",
+  "sources": "r205, r207, e007",
+  "ruling": "The hex you tried to enter, for the event itself. At night you are back in the hex you did not leave.",
+  "why": "The booklet says \"as if you actually entered it\", and that you are stuck in the hex you tried to leave.",
+  "decidedBy": "project"
+ },
+ {
+  "id": "cold-again",
+  "sections": [
+   "e079"
+  ],
+  "issue": "The rain comes back while someone still has a cold. Do they roll again?",
+  "sources": "e079",
+  "ruling": "Yes, when the event happens again. On a later day of the same rain, only those without a cold roll.",
+  "why": "The event has each character in the party roll. Only the rule for travelling on names those without a cold.",
+  "decidedBy": "project"
  }
 ]
