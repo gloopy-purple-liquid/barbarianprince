@@ -23,7 +23,7 @@ export function PromptPanel() {
   const tonight = ['r215', 'r216', 'r217'].includes(p.sectionId) && p.kind !== 'over' && p.kind !== 'match';
   return (
     <section class={rolling.value ? 'prompt waiting' : 'prompt'} data-prompt ref={box} aria-label="What now">
-      {thrown.value && <Dice faces={thrown.value} />}
+      {thrown.value && <div class="thrown"><Dice faces={thrown.value} />You rolled {thrown.value.reduce((a, b) => a + b, 0)}</div>}
       {happened.value.length > 0 && <ul class="happened" ref={lines} data-testid="happened" aria-live="polite">{happened.value.map(e => <li><Entry e={e} /></li>)}</ul>}
       {tonight && !failed && !review && <Evening />}
       {review && <div class="controls" key={'review' + no}>{review.note && <p class="ask">{review.note}</p>}<div class="buttons"><button class="main" onClick={goOn}>Go on</button></div></div>}
@@ -59,7 +59,7 @@ function Roll({ p, no }: { p: Of<'roll'>; no: number }) {
   return <><SettingUp p={p} /><p class="ask">{p.purpose}</p>
     {row && <p class="mods">The row is marked in the table. The die picks the column.</p>}
     {p.mods.length > 0 && <p class="mods">{p.mods.map(m => `${m.value > 0 ? '+' : '−'}${Math.abs(m.value)} ${m.label}`).join(', ')}</p>}
-    <div class="buttons throw"><Dice faces={Array(p.dice).fill(6)} tumbling={rolling.value} /><button class="main" aria-disabled={rolling.value} onClick={e => throwDice(no, e)}>Roll {['one die', 'two dice', 'three dice'][p.dice - 1]}</button></div></>;
+    <div class="buttons throw"><Dice faces={Array(p.dice).fill(0)} tumbling={rolling.value} /><button class="main" aria-disabled={rolling.value} onClick={e => throwDice(no, e)}>Roll {['one die', 'two dice', 'three dice'][p.dice - 1]}</button></div></>;
 }
 
 function Amount({ p, no }: { p: Of<'amount'>; no: number }) {

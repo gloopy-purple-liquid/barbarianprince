@@ -180,7 +180,7 @@ test.describe('with motion', () => {
     await expect(page.locator('td.hit')).toHaveCount(0);
     await expect(page.locator('td.hit')).toBeVisible();
     await expect(page.locator('.dice.tumbling')).toHaveCount(0);
-    const face = await page.locator('.prompt > .dice.big svg').getAttribute('data-face');
+    const face = await page.locator('.thrown svg').getAttribute('data-face');
     // Column 0 holds the wealth code, so the die's number is also the column.
     await expect(page.locator(`tr.rolled td:nth-child(${+face! + 1})`)).toHaveClass('hit');
     expect(await page.locator('td.hit').evaluate(e => getComputedStyle(e).animationName)).toBe('glow');
@@ -302,4 +302,20 @@ test('following references keeps the way back, one page at a time', async ({ pag
   await trail.getByRole('button', { name: 'r203', exact: true }).click();
   await expect(title).toContainText('r203');
   await expect(page.getByText('What will you do today?')).toBeVisible();
+});
+
+test('dice are blank until thrown, and then show exactly what was rolled', async ({ page }) => {
+  await start(page, 3);
+  let rolls = 0;
+  for (let i = 0; i < 40 && rolls < 8; i++) {
+    const roll = page.getByRole('button', { name: /^Roll/ });
+    if (!(await roll.isVisible())) { await page.locator('[data-prompt] :focus').press('Enter'); continue; }
+    await expect(page.locator('.throw .dice circle')).toHaveCount(0);
+    await roll.click();
+    rolls++;
+    const faces = (await page.locator('.thrown svg').evaluateAll(a => a.map(e => e.getAttribute('data-face')))).join(' + ');
+    await expect(page.getByTestId('happened').locator('li', { has: page.getByTestId('die') }).first()).toContainText(faces);
+    await expect(page.locator('.thrown')).toContainText(`You rolled ${faces.split(' + ').reduce((a, b) => a + +b, 0)}`);
+  }
+  expect(rolls).toBe(8);
 });
