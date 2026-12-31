@@ -7,6 +7,8 @@
   // One line for each game started, game ended and error on the page: see worker/index.ts.
   "main": "./worker/index.ts",
   "analytics_engine_datasets": [{ "binding": "RECORDS", "dataset": "barbarian_prince" }],
-  // Test versions of other branches: without RECORDS, so they store nothing.
+  // A game sends two records, and a broken page at most five more. The number only has to be unique in this Cloudflare account.
+  "ratelimits": [{ "name": "LIMIT", "namespace_id": "1981", "simple": { "limit": 20, "period": 60 } }],
+  // Test versions of other branches: without RECORDS and LIMIT, so they store nothing.
   "previews": {}
 }

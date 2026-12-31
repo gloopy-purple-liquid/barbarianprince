@@ -43,5 +43,5 @@ test('a visitor who asks not to be tracked is not counted', async ({ page }) => 
 test('the title page says what is recorded', async ({ page }) => {
   await page.goto('/');
   await page.getByText('What this page records').click();
-  await expect(page.locator('.records')).toContainText('no names');
+  await expect(page.locator('.records')).toContainText('no words you type');
 });
