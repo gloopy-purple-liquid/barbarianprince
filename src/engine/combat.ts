@@ -62,7 +62,7 @@ export function suggest(ours: Character[], theirs: Character[]): Record<string, 
 
 /**
  * Combat (r220). 'escaped' means the party got away from the fight; the caller moves it (r218).
- * 'routed' means the survivors ran, 'over' that the fight stopped for another reason.
+ * 'won' means you killed them all. 'routed' that some ran, but the field is yours; 'over' that the fight stopped for another reason.
  */
 export type FightResult = 'won' | 'escaped' | 'routed' | 'over';
 export function* fight(ctx: Ctx, o: FightOptions): Flow<FightResult> {
@@ -109,7 +109,7 @@ function* rounds(ctx: Ctx, o: FightOptions, able: (c: Character) => boolean, gea
     if (alive().length) yield* scatterTeeth(ctx, o);
     const theirs = alive(), up = here().filter(isUp), ours = up.length ? up : here();
     if (!theirs.length) break;
-    if (!ours.length || (!up.length && !theirs.some(isUp))) return 'routed'; // nobody is left standing
+    if (!ours.length || (!up.length && !theirs.some(isUp))) return 'over'; // nobody is left standing
     if (o.over?.()) return 'over';
     if (s.fight) s.fight.ours = [...new Set([...s.fight.ours, ...ours])]; // those who came in later
     const canEscape = !free && !o.noEscape && up.length > 0 && !s.today.stranded;

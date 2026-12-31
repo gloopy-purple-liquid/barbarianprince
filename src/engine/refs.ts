@@ -3,7 +3,7 @@ import { fight, type FightOptions } from './combat.ts';
 import { runSection } from './events/index.ts';
 import { amount, choose, confirm, roll, say, turnTo, type Ctx } from './flow.ts';
 import { charisma, giveCharm, wearCharisma } from './items.ts';
-import { allWinged, cost, find, followers, isUp, join, mountedIds, newId, onRefusedShare, pay, prince, removeFromParty, trueLove, willing, wits } from './party.ts';
+import { allWinged, cost, exhausted, find, followers, isUp, join, mountedIds, newId, onRefusedShare, pay, prince, removeFromParty, trueLove, willing, wits } from './party.ts';
 import { sections } from './sections.ts';
 import { tables } from './tables.ts';
 import { escape, hide } from './travel.ts';
@@ -16,8 +16,10 @@ export interface Encounter {
   /** Changes wit & wiles while this encounter lasts. */
   witsMod?: Mod;
   fightOptions?: Partial<FightOptions>;
-  /** After every one of them has been killed. */
+  /** After every one of them has been killed: for what they carry on them, and for who must not get away. */
   onKilled?: (ctx: Ctx) => Flow;
+  /** After they have all been killed or have run, which is as good (r220f): for what they were guarding. */
+  onCleared?: (ctx: Ctx) => Flow;
   /** They only hire out together. */
   oneGroup?: boolean;
   /** The option and result that led here. */
@@ -53,6 +55,7 @@ export function* battle(ctx: Ctx, enc: Encounter, start: FightStart, extra: Part
   const result = yield* fight(ctx, { section: enc.section, foes: enc.foes, start, ...enc.fightOptions, ...extra });
   if (result === 'escaped') return yield* escape(ctx);
   if (result === 'won' && enc.onKilled) yield* enc.onKilled(ctx);
+  if ((result === 'won' || result === 'routed') && enc.onCleared) yield* enc.onCleared(ctx);
   return 'done';
 }
 
@@ -94,7 +97,7 @@ function* rideAway(ctx: Ctx, ref: string, enc: Encounter, flying: boolean): Flow
   const { s } = ctx;
   const winged = [...s.party.map(c => c.mount), ...s.spareMounts].filter(m => m?.kind === 'pegasus').length + s.party.filter(c => c.steed).length;
   let spare = winged - s.party.filter(c => c.mount?.kind === 'pegasus').length;
-  const able = flying ? s.party.filter(c => c.flies || (!c.noMount && (c.mount?.kind === 'pegasus' || spare-- > 0))).map(c => c.id) : mountedIds(s);
+  const able = flying ? s.party.filter(c => c.flies || (!exhausted(s) && !c.noMount && (c.mount?.kind === 'pegasus' || spare-- > 0))).map(c => c.id) : mountedIds(s);
   const left = s.party.filter(c => !able.includes(c.id));
   if (!left.length) return yield* escape(ctx);
   if (!able.includes('prince')) {

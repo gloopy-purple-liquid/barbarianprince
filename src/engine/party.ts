@@ -59,6 +59,8 @@ export function ridingCapacity(s: GameState, mounts = allMounts(s)): number | nu
   return fit.reduce((a, c) => a + c, 0) - 20 * n;
 }
 export const anyMount = (s: GameState) => allMounts(s).length > 0;
+/** Somebody could ride away. */
+export const canRide = (s: GameState) => anyMount(s) && !exhausted(s);
 /** Winged mounts that have been fed (r216). */
 const winged = (s: GameState) => allMounts(s).filter(m => m.kind === 'pegasus' && !m.starvedDays);
 export const allWinged = (s: GameState) => !tooBig(s) && !exhausted(s) && winged(s).length + steeds(s) >= riders(s).length;
@@ -68,7 +70,7 @@ export const flyingCapacity = (s: GameState) => (allWinged(s) ? ridingCapacity(s
 /** Who has something to ride: owners first, then spare mounts go to the prince and on down the line. */
 export function mountedIds(s: GameState): string[] {
   let spare = s.spareMounts.length + steeds(s);
-  return s.party.filter(c => c.flies || (!c.noMount && (c.mount || spare-- > 0))).map(c => c.id);
+  return s.party.filter(c => c.flies || (!exhausted(s) && !c.noMount && (c.mount || spare-- > 0))).map(c => c.id);
 }
 
 /** Food, everyone's gold and heavy possessions (r206a). */
