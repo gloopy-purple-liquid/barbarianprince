@@ -157,7 +157,11 @@ test('the by-hand panel changes the game, refuses nonsense, and says so in the j
   const { save, state, prompt } = find(p => p.kind === 'manual', ['hand']);
   await open(page, save);
   await expect(page.getByRole('heading', { level: 2 }).first()).toContainText(prompt.sectionId);
-  await page.getByLabel('Gold (+ or −)').fill('-999');
+  // Typed key by key: a minus sign alone is not a number yet, but it must stay.
+  await page.getByLabel('Gold (+ or −)').click();
+  await page.keyboard.press('ControlOrMeta+a');
+  await page.keyboard.type('-999');
+  await expect(page.getByLabel('Gold (+ or −)')).toHaveValue('-999');
   await page.getByRole('button', { name: 'Done', exact: true }).click();
   await expect(page.getByRole('alert')).toContainText('gold cannot go below zero');
   await page.getByLabel('Gold (+ or −)').fill('25');

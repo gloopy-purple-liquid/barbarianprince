@@ -2,7 +2,7 @@
 import { hexInfo } from '../board.ts';
 import { amount, atLeast, choose, confirm, roll, say, type Ctx } from '../flow.ts';
 import { loseMounts } from '../evening.ts';
-import { allMounts, cost, find, followers, newHorse, pay, prince, removeFromParty, trueLove, wound } from '../party.ts';
+import { allMounts, cost, find, followers, gainGold, newHorse, pay, prince, removeFromParty, trueLove, wound } from '../party.ts';
 import type { Flow, GameState } from '../types.ts';
 import { fined } from './captivity.ts';
 import { runSection } from './index.ts';
@@ -50,9 +50,9 @@ export function* dawn(ctx: Ctx): Flow {
       }
       case 'e151': {
         const { total } = yield* roll(ctx, 1, 'How many hundred gold are you given?', { section: 'e151' });
-        prince(s).gold += total * 100;
-        say(ctx, 'e151', `You are given ${total * 100} gold, and an escort for the day you leave.`);
+        say(ctx, 'e151', 'You are given gold, and an escort for the day you leave.');
         s.effects.push({ type: 'escort', untilDay: Infinity, data: d.hex });
+        yield* gainGold(ctx, total * 100, 'e151');
       }
     }
   }

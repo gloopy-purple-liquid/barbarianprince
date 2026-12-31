@@ -1,10 +1,15 @@
 // Found by the review of the whole game on 2026-12-30.
 import { describe, expect, test } from 'vitest';
+import { board } from '../../src/engine/board.ts';
 import { fight } from '../../src/engine/combat.ts';
 import { day, legalActions, watch } from '../../src/engine/day.ts';
+import { sellTrophies } from '../../src/engine/evening.ts';
+import { dawn } from '../../src/engine/events/aftermath.ts';
 import { runSection } from '../../src/engine/events/index.ts';
 import { DayEnds, GameOver, type Ctx } from '../../src/engine/flow.ts';
-import { follow } from '../../src/engine/travel.ts';
+import { bury, strip } from '../../src/engine/party.ts';
+import { cacheAction } from '../../src/engine/town.ts';
+import { follow, moveTo } from '../../src/engine/travel.ts';
 import type { Answer, Character, Flow, Prompt } from '../../src/engine/types.ts';
 import { mk, mkCtx, run } from './script.ts';
 
@@ -163,4 +168,71 @@ test('sunstroke is over by the next morning, also after a night in jail (e121, e
   c.s.party.push(pal);
   play(c, day(c), q => (q.startsWith('How grave') ? 5 : q.startsWith('How do the gods') ? gods.shift()! : 1), p => (p.kind === 'choose' ? (p.options.find(o => o.id === 'offering') ?? p.options[0]).id : null));
   expect([c.s.log.some(l => l.text.startsWith('A minor offence')), c.s.party.includes(pal), pal.sunstruck]).toEqual([true, true, undefined]);
+});
+
+describe('a raft is yours until you do something else (r213)', () => {
+  const side = board.rivers.find(r => r.every(h => !board.hexes[h].site))!;
+  const after = (action: string) => {
+    const c = mkCtx([], { hex: side[0], raft: [...side], food: 50 });
+    play(c, day(c), () => 1, p => (p.kind === 'choose' ? (p.options.find(o => o.id === action) ?? p.options.find(o => !o.disabled)!).id : p.kind === 'hex' ? p.hexes[0].id : p.kind === 'amount' ? p.min : null));
+    return c.s.raft;
+  };
+  test('resting gives it up', () => expect(after('rest')).toBeNull());
+  test('travelling on it does not', () => expect(after('raft')).not.toBeNull());
+  test('thinking better of a journey does not', () => {
+    const c = mkCtx([], { hex: side[0], raft: [...side], food: 500 });
+    let asked = 0;
+    const flow = day(c);
+    c.rng = { die: () => 1 };
+    let r = flow.next(null);
+    for (; !r.done && asked < 2; ) {
+      const p: Prompt = r.value;
+      if (p.kind === 'choose' && p.sectionId === 'r203') { if (++asked === 2) break; r = flow.next('travel'); } else r = flow.next(p.kind === 'roll' ? null : 'stay');
+    }
+    expect([asked, c.s.raft]).toEqual([2, side]);
+  });
+});
+
+describe('hydra’s teeth are where their box is (e141, r214)', () => {
+  const buried = () => { const c = mkCtx([], { possessions: ['e141'], teeth: 5 }); bury(c, 0, ['e141']); return c; };
+  test('hidden in a cache they do not fight', () => expect(buried().s.teeth).toBe(0));
+  test('they come back with the box, also if you were robbed meanwhile, and join those you found since', () => {
+    for (const [now, teeth] of [[0, 5], [3, 8]]) {
+      const c = buried();
+      strip(c.s);
+      if (now) Object.assign(c.s, { teeth: now, possessions: ['e141'] });
+      play(c, cacheAction(c), () => 1, () => null);
+      expect([c.s.teeth, c.s.possessions]).toEqual([teeth, ['e141']]);
+    }
+  });
+});
+
+test('the lord’s daughter brings nothing if she does not come (e154)', () => {
+  const leave = (lose: boolean) => {
+    const c = mkCtx([], { hex: '1212' });
+    // She loves you, and the second roll refuses you.
+    let seen = false;
+    play(c, runSection(c, 'e154'), q => { if (q.startsWith('What does the daughter')) { seen = true; return 6; } return 1; }, p => (p.kind === 'choose' ? p.options.at(-1)!.id : null));
+    expect([seen, c.s.party.length]).toEqual([true, 2]);
+    if (lose) c.s.party.pop();
+    play(c, moveTo(c, '1213', 'r204'), () => 1, () => null);
+    return [c.s.wanted, c.s.spareMounts.length, c.s.effects.some(e => e.type === 'elope')];
+  };
+  expect(leave(false)).toEqual([true, 2, false]);
+  expect(leave(true)).toEqual([false, 0, false]);
+});
+
+describe('those who want a share get one of all new gold (r331, r340)', () => {
+  const asked = (c: Ctx, flow: Flow<unknown>) => { let n = 0; play(c, flow, () => 6, p => (p.kind === 'choose' && p.options.some(o => o.id === 'share') ? (n++, 'share') : 'yes')); return [n, ...c.s.party.map(x => x.gold)]; };
+  test('of a lord’s gift (e151)', () => {
+    const c = mkCtx([], { day: 5, effects: [{ type: 'dawn', untilDay: 5, data: { id: 'e151', hex: '0704' } }] });
+    c.s.party.push(mk({ terms: { type: 'share' } }));
+    expect(asked(c, dawn(c))).toEqual([1, 310, 300]);
+    expect(c.s.effects.map(e => e.type)).toEqual(['escort']);
+  });
+  test('of a trophy sold (e057)', () => {
+    const c = mkCtx([], { possessions: ['trollskin'] });
+    c.s.party.push(mk({ terms: { type: 'share' } }));
+    expect(asked(c, sellTrophies(c))).toEqual([1, 35, 25]);
+  });
 });

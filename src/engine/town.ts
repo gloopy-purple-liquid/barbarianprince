@@ -196,6 +196,7 @@ export function* cacheAction(ctx: Ctx): Flow {
   if (total === 6) { say(ctx, 'r214', 'Somebody has been here before you. There is nothing left.'); return; }
   const gold = found.reduce((n, c) => n + c.gold, 0), items = found.flatMap(c => c.items);
   prince(s).gold += gold;
-  s.possessions.push(...items);
+  s.possessions.push(...items.filter(i => i !== 'e141' || !s.possessions.includes(i))); // one box holds all the teeth
+  s.teeth += found.reduce((n, c) => n + (c.teeth ?? 0), 0);
   say(ctx, 'r214', `You recover ${[...(gold ? [`${gold} gold`] : []), ...items.map(itemName)].join(', ')}.`);
 }

@@ -148,8 +148,8 @@ export function* e154(ctx: Ctx): Flow<Outcome> {
   if (total === 5) return yield* seek(ctx, [mod('the daughter’s help', 1)]);
   const home = s.hex, o = yield* seek(ctx, [mod('the daughter’s love', 4)]);
   if (s.hex !== home) return o;
-  join(ctx, [{ ...make(ctx, 'Lord’s daughter', 'human', 2, 4, 0), love: true }], { type: 'free' }, 'e154');
-  s.effects.push({ type: 'elope', untilDay: Infinity, data: home });
+  const [love] = join(ctx, [{ ...make(ctx, 'Lord’s daughter', 'human', 2, 4, 0), love: true }], { type: 'free' }, 'e154');
+  if (love) s.effects.push({ type: 'elope', untilDay: Infinity, data: { home, id: love.id } });
   return o;
 }
 /** The lord's daughter leaves home with you (e154). */

@@ -127,10 +127,14 @@ function* daytime(ctx: Ctx): Flow {
       s.today.action = a;
       const escort = s.effects.find(e => e.type === 'escort' && e.data === s.hex);
       if (escort && a === 'travel') s.today.escorted = s.today.scouted = true;
+      // Doing anything else is getting off the raft (r213). One hired today is for tomorrow (e122).
+      const raft = s.raft;
+      if (a !== 'raft') s.raft = null;
       if ((yield* act(ctx, a)) !== 'stayed') {
         if (escort && a === 'travel') s.effects = s.effects.filter(e => e !== escort);
         break;
       }
+      s.raft = raft;
       s.today.action = null;
       s.today.escorted = false;
     }
