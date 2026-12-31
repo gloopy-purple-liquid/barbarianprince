@@ -1,6 +1,6 @@
 // Tombs, altars, ruins and treasure (e026 to e047, e131 to e142, e147, e188, e195, r227).
 import { allHexes, allSites, nearest, neighbor } from '../board.ts';
-import { choose, confirm, DayEnds, oneOf, passDays, roll, say, type Ctx } from '../flow.ts';
+import { FIRST, choose, confirm, DayEnds, oneOf, passDays, roll, say, type Ctx } from '../flow.ts';
 import { gainItem, gainTeeth, resist } from '../items.ts';
 import { find, followers, gainGold, isA, isDead, isUp, newHorse, prince, princeDies, removeFromParty, scatter, settleLoads, strip, wits, wound } from '../party.ts';
 import { memory } from '../places.ts';
@@ -41,7 +41,7 @@ function* contents(ctx: Ctx, by: string, section: string, code: number, pegasus?
 }
 /** r227, for whoever opens it. */
 export function* trap(ctx: Ctx, by = 'prince'): Flow {
-  const { s } = ctx, sec = 'r227', { total } = yield* roll(ctx, 1, 'What does the trap do?', { section: sec });
+  const { s } = ctx, sec = 'r227', { total } = yield* roll(ctx, 1, 'What does the trap do?', { section: sec, reads: FIRST });
   const n = function* (q: string): Flow<number> { return (yield* roll(ctx, 1, q, { section: sec })).total; };
   if (total === 1) yield* wound(ctx, by, 1, sec, true);
   else if (total === 2) yield* wound(ctx, by, yield* n('How many wounds from the acid?'), sec);
@@ -60,7 +60,7 @@ export function* trap(ctx: Ctx, by = 'prince'): Flow {
 export function* e026(ctx: Ctx): Flow<Outcome> {
   const { s } = ctx, m = memory(s), i = m.clues?.indexOf('e026') ?? -1;
   if (i >= 0) m.clues!.splice(i, 1);
-  const { total } = yield* roll(ctx, 1, 'What comes of the search?', { section: 'e026' });
+  const { total } = yield* roll(ctx, 1, 'What comes of the search?', { section: 'e026', reads: FIRST });
   if (total <= 3) return yield* runSection(ctx, ['e027', 'e028', 'e029'][total - 1]);
   if (total <= 5) { say(ctx, 'e026', 'The information was bogus.'); return 'dayOver'; }
   const h = neighbor(s.hex, DIRS[(yield* roll(ctx, 1, 'The treasure is in a neighbouring hex. In which direction?', { section: 'e026' })).total - 1]) ?? s.hex;
@@ -73,7 +73,7 @@ export function* digUp(ctx: Ctx): Flow<Outcome> {
   const { s } = ctx, m = memory(s);
   m.clues!.splice(m.clues!.indexOf('e147'), 1);
   s.trail = ['r214', 'e147'];
-  const { total } = yield* roll(ctx, 2, 'What do you find?', { section: 'e147' });
+  const { total } = yield* roll(ctx, 2, 'What do you find?', { section: 'e147', reads: FIRST });
   if (total === 8) { yield* treasure(ctx, 110, 'e147'); return 'dayOver'; }
   return yield* runSection(ctx, ['e066', 'e037', 'e038', 'e039', 'e040', 'e030', '', 'e139', 'e140', 'e136', 'e054'][total - 2]);
 }
@@ -171,7 +171,7 @@ export function* e042(ctx: Ctx): Flow<Outcome> {
 }
 export function* e043(ctx: Ctx): Flow<Outcome> {
   const { s } = ctx, item = yield* oneOf(ctx, 'e043', 'What is on the altar?', ['e186', 'e189', 'e191', 'e192', 'e193', 'e194']);
-  const seer = anyOf(s, MAGIC), names = ['shock', 'shock', 'fire', 'fire', 'poison', 'fear'], ask = (q: string) => oneOf(ctx, 'e043', q, names);
+  const seer = anyOf(s, MAGIC), names = ['shock', 'shock', 'fire', 'fire', 'poison', 'fear'], ask = (q: string) => oneOf(ctx, 'e043', q, names, 1);
   say(ctx, 'e043', `On the altar lies: ${itemTitle(item)}. A spell shimmers around it.`);
   const known = seer ? yield* ask(`What spell is it? ${seer.name} can tell`) : null;
   const warning = { shock: 'Nobody can pass this spell, and trying costs a wound.', fire: 'It is magic fire.', poison: 'It is poison air.', fear: 'It only makes you afraid, and does no harm.' }[known ?? ''] ?? 'Nobody can tell what the spell does.';
@@ -193,7 +193,7 @@ export function* e044(ctx: Ctx): Flow<Outcome> {
   const { s } = ctx, priest = anyOf(s, CLERGY);
   if (!priest) { say(ctx, 'e044', 'Nobody in your party knows the invocations.'); return 'dayOver'; }
   if (!(yield* confirm(ctx, 'e044', `${priest.name} knows the invocations for this high altar.`, 'Ask for an invocation', 'Leave it alone'))) return 'dayOver';
-  const { total } = yield* roll(ctx, 1, 'How do the gods answer?', { section: 'e044' });
+  const { total } = yield* roll(ctx, 1, 'How do the gods answer?', { section: 'e044', reads: FIRST });
   switch (total) {
     case 1: say(ctx, 'e044', 'Godly fires engulf the altar.'); yield* removeFromParty(ctx, priest.id, 'dead', 'e044'); break;
     case 2:

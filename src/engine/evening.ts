@@ -1,9 +1,9 @@
 // The end of the day: hunting, food, wages and lodging (r215 to r217).
 import { hexInfo } from './board.ts';
 import { runSection } from './events/index.ts';
-import { amount, choose, confirm, roll, say, type Ctx } from './flow.ts';
+import { FIRST, amount, choose, confirm, roll, say, type Ctx } from './flow.ts';
 import { gainItem, loseItem } from './items.ts';
-import { allMounts, cost, find, followers, gainGold, haggling, isA, isUp, effectiveSkill, mayDesert, pay, prince, removeFromParty, wits, wound, removeMount } from './party.ts';
+import { buySome, allMounts, cost, find, followers, gainGold, haggling, isA, isUp, effectiveSkill, mayDesert, pay, prince, removeFromParty, wits, wound, removeMount } from './party.ts';
 import { settled, siteOf } from './places.ts';
 import { LEARNED, medicine } from './possessions.ts';
 import { itemName, ITEM_SECTION } from './sections.ts';
@@ -67,7 +67,7 @@ function* hunt(ctx: Ctx): Flow {
   s.food += food;
   say(ctx, 'r215', food ? `The hunt brings in ${food} food.` : 'The hunt brings in nothing.');
   if (hexInfo(s.hex).terrain !== 'farmland' || s.today.eagles) return;
-  const { total } = yield* roll(ctx, 1, 'Does anyone object to the hunt? 5 or 6: yes', { section: 'r215' });
+  const { total } = yield* roll(ctx, 1, 'Does anyone object to the hunt? 5 or 6: yes', { section: 'r215', reads: FIRST });
   if (total === 5) yield* runSection(ctx, 'e017');
   if (total === 6) {
     s.today.pursued = true;
@@ -260,8 +260,7 @@ function* market(ctx: Ctx): Flow {
   if (!settled(s)) return;
   yield* sellTrophies(ctx);
   const herbs = function* (item: string, section: string, each: number): Flow {
-    const n = yield* amount(ctx, section, `Buy how many servings of ${itemName(item)}, at ${each} gold each? You have ${prince(s).gold} gold.`, 0, Math.floor(prince(s).gold / cost(s, each)));
-    pay(ctx, n * cost(s, each), section, `for ${itemName(item)}`);
+    const n = yield* buySome(ctx, section, `${itemName(item)} serving`, each);
     for (let i = 0; i < n; i++) gainItem(ctx, item, section);
   };
   if (s.secrets.includes('e143') && siteOf(s) === 'town') yield* herbs('chaga', 'e143', 2);

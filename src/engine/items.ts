@@ -1,5 +1,5 @@
 // What special possessions do (e180 to e194).
-import { choose, confirm, roll, say, type Ctx } from './flow.ts';
+import { FIRST, choose, confirm, roll, say, type Ctx } from './flow.ts';
 import { itemName } from './sections.ts';
 import type { Character, Flow, GameState } from './types.ts';
 
@@ -57,7 +57,7 @@ export function* soak(ctx: Ctx, c: Character, n: number, poison: number): Flow<{
     if ((yield* roll(ctx, 2, 'Is the amulet full? 12: yes', { section: 'e187', bookkeeping: true })).total === 12) { shed(s, c, 'e187'); say(ctx, 'e187', 'The amulet can take no more, and is thrown away.'); }
   }
   if (n > 0 && carries(s, c, 'e191')) {
-    const { total } = yield* roll(ctx, 2, 'Does the ring ward the blow?', { section: 'e191' });
+    const { total } = yield* roll(ctx, 2, 'Does the ring ward the blow?', { section: 'e191', reads: FIRST });
     if (total <= 8) { say(ctx, 'e191', 'The ring wards it off.'); return { n: 0, poison: 0 }; }
     if (total <= 11) { n--; poison = Math.min(poison, n); say(ctx, 'e191', 'The ring turns one wound aside.'); }
     else { n++; shed(s, c, 'e191'); say(ctx, 'e191', 'The ring melts, and burns one more wound.'); }

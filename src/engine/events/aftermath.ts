@@ -1,6 +1,6 @@
 // What an event leaves for the next morning, and for the end of each day.
 import { hexInfo } from '../board.ts';
-import { amount, atLeast, choose, confirm, roll, say, type Ctx } from '../flow.ts';
+import { FIRST, amount, atLeast, choose, confirm, roll, say, type Ctx } from '../flow.ts';
 import { loseMounts } from '../evening.ts';
 import { allMounts, cost, find, followers, gainGold, mayDesert, newHorse, pay, prince, wound } from '../party.ts';
 import { travelEvent } from '../travel.ts';
@@ -88,7 +88,7 @@ export function* nightfall(ctx: Ctx): Flow {
     let ids = (dying.data as string[]).filter(id => allMounts(s).some(m => m.id === id));
     for (const id of [...ids]) {
       const kind = allMounts(s).find(m => m.id === id)!.kind;
-      const { total } = yield* roll(ctx, 1, `How is the ${kind}?`, { section: 'e096' });
+      const { total } = yield* roll(ctx, 1, `How is the ${kind}?`, { section: 'e096', reads: FIRST });
       if (total === 1 || (total === 2 && s.today.action !== 'travel')) { ids = ids.filter(x => x !== id); say(ctx, 'e096', `The ${kind} recovers.`); }
       else if (total >= 4) { ids = ids.filter(x => x !== id); loseMounts(ctx, m => m.id === id, 'e096', 'dies'); }
       else say(ctx, 'e096', `The ${kind} is still failing.`);

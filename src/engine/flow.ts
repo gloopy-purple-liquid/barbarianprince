@@ -1,6 +1,6 @@
 // The building blocks every rule is written with.
 import type { Encounter } from './refs.ts';
-import type { Flow, GameState, HexId, Mod, Option } from './types.ts';
+import type { Flow, GameState, HexId, Mod, Option, Reads, Strike } from './types.ts';
 
 export interface Rng { die(): number }
 export interface Ctx {
@@ -41,15 +41,17 @@ export function say(ctx: Ctx, section: string, text: string) {
   ctx.s.log.push({ day: ctx.s.day, section, text });
 }
 
-export interface RollOptions { section: string; mods?: Mod[]; bookkeeping?: boolean; line?: string }
+export interface RollOptions { section: string; mods?: Mod[]; bookkeeping?: boolean; reads?: Reads; strike?: Strike }
+/** The die picks a row of the first table on the page. */
+export const FIRST: Reads = { table: 0 };
 export interface Rolled { dice: number[]; total: number }
 
 export function* roll(ctx: Ctx, dice: 1 | 2 | 3, purpose: string, o: RollOptions): Flow<Rolled> {
-  const mods = (o.mods ?? []).filter(m => m.value !== 0);
-  yield { kind: 'roll', sectionId: o.section, dice, purpose, bookkeeping: o.bookkeeping ?? false, mods, ...(o.line ? { line: o.line } : {}) };
+  const mods = (o.mods ?? []).filter(m => m.value !== 0), about = { ...(o.reads ? { reads: o.reads } : {}), ...(o.strike ? { strike: o.strike } : {}) };
+  yield { kind: 'roll', sectionId: o.section, dice, purpose, bookkeeping: o.bookkeeping ?? false, mods, ...about };
   const d = Array.from({ length: dice }, () => ctx.rng.die());
   const total = [...d, ...mods.map(m => m.value)].reduce((a, b) => a + b, 0);
-  ctx.s.log.push({ day: ctx.s.day, section: o.section, text: purpose, roll: { dice: d, mods, total } });
+  ctx.s.log.push({ day: ctx.s.day, section: o.section, text: purpose, roll: { dice: d, mods, total, ...about } });
   return { dice: d, total };
 }
 
@@ -71,9 +73,9 @@ export function* atLeast(ctx: Ctx, section: string, n: number, question: string,
   const words = n >= 6 ? '6' : n === 5 ? '5 or 6' : `${n} or more`;
   return (yield* roll(ctx, 1, `${question} ${words}: yes`, { section, mods })).total >= n;
 }
-/** One die to pick from six outcomes. */
-export function* oneOf<T>(ctx: Ctx, section: string, question: string, six: T[]): Flow<T> {
-  return six[(yield* roll(ctx, 1, question, { section })).total - 1];
+/** One die to pick from six outcomes, read off the first table of the page unless another is given, or none (null). */
+export function* oneOf<T>(ctx: Ctx, section: string, question: string, six: T[], table: number | null = 0): Flow<T> {
+  return six[(yield* roll(ctx, 1, question, { section, ...(table === null ? {} : { reads: { table } }) })).total - 1];
 }
 
 /** Follow a reference: the UI shows the trail and turns to the last section. */

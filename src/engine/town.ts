@@ -2,11 +2,11 @@
 import { allSites, hexInfo, nearest } from './board.ts';
 import { make, makeMany } from './events/build.ts';
 import { runSection } from './events/index.ts';
-import { amount, atLeast, choose, confirm, roll, say, type Ctx } from './flow.ts';
+import { FIRST, amount, atLeast, choose, confirm, roll, say, type Ctx } from './flow.ts';
 import { digUp } from './events/delves.ts';
 import { offered } from './events/lords.ts';
 import { gainTeeth, loseItem } from './items.ts';
-import { cost, followers, gainGold, join, mayDesert, newHorse, pay, prince, wits } from './party.ts';
+import { buySome, followers, gainGold, join, mayDesert, newHorse, pay, prince, wits } from './party.ts';
 import { itemName } from './sections.ts';
 import { escape, memory, travelEvent } from './travel.ts';
 import { rollWealth } from './treasure.ts';
@@ -27,9 +27,7 @@ function* hire(ctx: Ctx, what: string, most: number, wage: number, create: (i: n
   join(ctx, makeMany(n, i => ({ ...create(i), ...(elven ? { kind: 'elf' } : {}) })), { type: 'wage', wage, paidThroughDay: s.day - 1 }, 'r210');
 }
 export function* buyMounts(ctx: Ctx, section: string, full: number, most = 99): Flow {
-  const { s } = ctx, price = cost(s, full);
-  const n = yield* amount(ctx, section, `Buy how many horses, at ${price} gold each? You have ${prince(s).gold} gold.`, 0, Math.min(most, Math.floor(prince(s).gold / price)));
-  pay(ctx, n * price, section, `for ${n} horse${n === 1 ? '' : 's'}`);
+  const { s } = ctx, n = yield* buySome(ctx, section, 'horse', full, most);
   for (let i = 0; i < n; i++) s.spareMounts.push(newHorse(s));
 }
 function* freeFollower(ctx: Ctx, who: Character): Flow {
@@ -38,7 +36,7 @@ function* freeFollower(ctx: Ctx, who: Character): Flow {
 
 export function* hireAction(ctx: Ctx): Flow {
   const home = here(ctx).newsBonus ? 1 : 0;
-  const { total } = yield* roll(ctx, 2, 'Who is looking for work?', { section: 'r210', mods: [{ label: 'you feel at home here', value: home }, dislike(ctx)] });
+  const { total } = yield* roll(ctx, 2, 'Who is looking for work?', { section: 'r210', reads: FIRST, mods: [{ label: 'you feel at home here', value: home }, dislike(ctx)] });
   const guide = (skill: number, endurance: number) => () => ({ ...make(ctx, 'Local guide', 'guide', skill, endurance, 0), guide: true });
   switch (Math.min(12, Math.max(2, total))) {
     case 2: return yield* freeFollower(ctx, make(ctx, 'Freeman', 'human', 3, 4, 0));
@@ -72,7 +70,7 @@ function* news(ctx: Ctx, dieMod: number): Flow {
   }
   mods.push({ label: 'wit & wiles 5 or more', value: wits(s) >= 5 ? 1 : 0 }, { label: 'you feel at home here', value: here(ctx).newsBonus ? 1 : 0 }, { label: 'from r210', value: dieMod }, dislike(ctx));
   if (here(ctx).hidden?.id === 'e070' && !here(ctx).shunned) { s.today.fed = true; say(ctx, 'e070', 'The halflings wine and dine you all. Nobody needs supper tonight.'); }
-  const { total } = yield* roll(ctx, 2, 'What do you hear?', { section: 'r209', mods });
+  const { total } = yield* roll(ctx, 2, 'What do you hear?', { section: 'r209', reads: FIRST, mods });
   switch (Math.min(12, Math.max(2, total))) {
     case 2: say(ctx, 'r209', 'Nothing seems to be happening.'); return;
     case 3: say(ctx, 'r209', 'You find a thieves’ den and pillage it while they are out.'); return yield* gainGold(ctx, 50, 'r209');
@@ -123,7 +121,7 @@ export function* offeringAction(ctx: Ctx): Flow {
   const chaga = s.possessions.includes('chaga') && (yield* confirm(ctx, 'e143', 'Offer the Chaga drug to the priest, for +1 on the roll?', 'Offer it', 'Keep it'));
   if (chaga) loseItem(s, 'chaga');
   const again = s.effects.find(e => e.type === 'offering' && e.untilDay === s.day && (e.data as { hex: string }).hex === s.hex);
-  const { total } = yield* roll(ctx, 2, 'How do the gods answer?', { section: 'r212', mods: [
+  const { total } = yield* roll(ctx, 2, 'How do the gods answer?', { section: 'r212', reads: FIRST, mods: [
     { label: 'fine offerings', value: spend === 10 ? 1 : 0 },
     { label: 'Chaga drug', value: chaga ? 1 : 0 },
     { label: 'secret rites', value: m.offeringBonus ?? 0 },
@@ -169,7 +167,7 @@ export function* offeringAction(ctx: Ctx): Flow {
 // ---- r208, r214
 
 export const searchRuins = function* (ctx: Ctx): Flow<Outcome> {
-  const { total } = yield* roll(ctx, 2, 'What do you find?', { section: 'r208' });
+  const { total } = yield* roll(ctx, 2, 'What do you find?', { section: 'r208', reads: FIRST });
   return yield* runSection(ctx, ['e133', 'e135', 'e136', 'e137', 'e139', 'e131', 'e132', 'e134', 'e138', 'e135', 'e035'][total - 2]);
 };
 export function* ruinsAction(ctx: Ctx): Flow {
@@ -184,7 +182,7 @@ export function* cacheAction(ctx: Ctx): Flow {
   const what = [...(m.caches?.length ? [{ id: 'cache', label: 'Your cache' }] : []), ...[...new Set(m.clues ?? [])].map(id => ({ id, label: id === 'e026' ? 'The wizard’s treasure (e026)' : 'The treasure you heard of (e147)' }))];
   const a = what.length === 1 ? what[0].id : yield* choose(ctx, 'r214', 'What do you search for?', what);
   if (a !== 'cache') { if (a === 'e026') yield* runSection(ctx, 'e026'); else yield* digUp(ctx); return; }
-  const { total } = yield* roll(ctx, 1, 'Do you find your cache? 1 to 4: yes, 5: not today, 6: it has been looted', { section: 'r214' });
+  const { total } = yield* roll(ctx, 1, 'Do you find your cache? 1 to 4: yes, 5: not today, 6: it has been looted', { section: 'r214', reads: FIRST });
   if (total === 5) { say(ctx, 'r214', 'You cannot find the place. You can try again.'); return; }
   const found = m.caches!;
   delete m.caches;

@@ -120,13 +120,28 @@ export interface HexMemory {
 export interface Effect { type: string; untilDay: number; data?: unknown }
 
 export interface Mod { label: string; value: number }
+/** What a roll is read off in the booklet. Without it, the roll has no table. */
+export interface Reads {
+  /** The page with the table, if not the roll's own section. */
+  page?: string;
+  /** Which table on the page, when there are several. The first is 0. */
+  table?: number;
+  /** The first cell of the row, when the die picks the column. */
+  row?: string;
+  /** The head of the column, when the die picks the row: an option of an event. */
+  column?: string;
+  /** The column with the number to reach, in that row. */
+  against?: 'Lost' | 'Event';
+}
+/** Who strikes at whom (r220), by id, and what comes of it. */
+export interface Strike { by: string; name: string; at: string; wounds: number }
 export interface LogEntry {
   /** Someone joined, left or died. */
   people?: boolean;
   day: number;
   section: string;
   text: string;
-  roll?: { dice: number[]; mods: Mod[]; total: number };
+  roll?: { dice: number[]; mods: Mod[]; total: number; reads?: Reads; strike?: Strike };
 }
 
 /** What has happened since dawn. */
@@ -259,7 +274,7 @@ export interface Odds { ref: string; label: string; amount?: number; faces: numb
 
 export type Prompt = { sectionId: string } & (
   | { kind: 'choose'; text: string; options: Option[] }
-  | { kind: 'roll'; dice: 1 | 2 | 3; purpose: string; bookkeeping: boolean; mods: Mod[]; /** The line of the Travel Table a lost roll is read from. */ line?: string }
+  | { kind: 'roll'; dice: 1 | 2 | 3; purpose: string; bookkeeping: boolean; mods: Mod[]; reads?: Reads; strike?: Strike }
   | { kind: 'hex'; text: string; /** Not only the hexes around you (e045, e110). */ anywhere?: boolean; hexes: { id: HexId; lost: number | null; event: number; note?: string }[]; canStop: boolean }
   | { kind: 'amount'; text: string; min: number; max: number; suggested?: number }
   | { kind: 'match'; ours: Character[]; theirs: Character[]; suggested: Record<string, string>; canEscape: boolean }

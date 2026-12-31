@@ -1,5 +1,5 @@
 // Dangers of the road, the marsh, the desert and the river (e085 to e097, e119 to e127, r230).
-import { atLeast, choose, confirm, oneOf, roll, say, type Ctx } from '../flow.ts';
+import { FIRST, atLeast, choose, confirm, oneOf, roll, say, type Ctx } from '../flow.ts';
 import { loseMounts } from '../evening.ts';
 import { gainTeeth, loseItem } from '../items.ts';
 import { allMounted, allMounts, capacity, find, followers, isUp, join, mayDesert, mountedIds, pay, prince, princeDies, removeFromParty, scatter, strip, wound } from '../party.ts';
@@ -62,7 +62,7 @@ export function* e088(ctx: Ctx): Flow<Outcome> {
   const { s } = ctx, seats = saddled(s);
   for (const c of [...followers(s), prince(s)]) {
     if (!s.party.includes(c)) continue;
-    const { total } = yield* roll(ctx, 1, `Is ${c.name} hit by falling rocks? 5: lightly, 6: hard`, { section: 'e088' });
+    const { total } = yield* roll(ctx, 1, `Is ${c.name} hit by falling rocks? 5: lightly, 6: hard`, { section: 'e088', reads: FIRST });
     if (total === 5) yield* wound(ctx, c.id, 1, 'e088');
     if (total === 6) yield* wound(ctx, c.id, (yield* roll(ctx, 1, `How many wounds for ${c.name}?`, { section: 'e088', mods: [{ label: 'booklet', value: 1 }] })).total, 'e088');
   }
@@ -77,7 +77,7 @@ export function* e090(ctx: Ctx): Flow<Outcome> {
     if (!s.party.includes(c) || c.flies) continue;
     const m = mountOf(c);
     if (jump && m) { dropMount(ctx, m, 'e090', 'sinks'); free = true; continue; }
-    const { total } = yield* roll(ctx, 1, `Does ${c.name} get out of the quicksand? 1 to 3: yes, 4: with help, 5: without the mount, 6: no`, { section: 'e090' });
+    const { total } = yield* roll(ctx, 1, `Does ${c.name} get out of the quicksand? 1 to 3: yes, 4: with help, 5: without the mount, 6: no`, { section: 'e090', reads: FIRST });
     if (total <= 3 || (total === 4 && free)) { free = true; continue; }
     if (m) dropMount(ctx, m, 'e090', 'sinks');
     if (total === 5) { free = true; continue; }
@@ -112,7 +112,7 @@ export function* e093(ctx: Ctx): Flow<Outcome> {
 export function* e095(ctx: Ctx): Flow<Outcome> {
   const { s } = ctx, failing: string[] = [];
   for (const m of allMounts(s)) {
-    const { total } = yield* roll(ctx, 1, `How is the ${m.kind}? 5: failing, 6: finished`, { section: 'e095' });
+    const { total } = yield* roll(ctx, 1, `How is the ${m.kind}? 5: failing, 6: finished`, { section: 'e095', reads: FIRST });
     if (total === 5) { failing.push(m.id); say(ctx, 'e095', `A ${m.kind} is failing. Rest tomorrow, or it dies.`); }
     if (total === 6) dropMount(ctx, m, 'e095', 'can go no further, and must be killed');
   }
@@ -244,6 +244,6 @@ export function* e126(ctx: Ctx): Flow<Outcome> {
 export function* e127(ctx: Ctx): Flow<Outcome> { ctx.s.food = 0; say(ctx, 'e127', 'White water washes all your food overboard.'); return 'done'; }
 /** Events on a raft journey. */
 export function* r230(ctx: Ctx): Flow<Outcome> {
-  const { total } = yield* roll(ctx, 2, 'What happens on the river?', { section: 'r230' });
+  const { total } = yield* roll(ctx, 2, 'What happens on the river?', { section: 'r230', reads: FIRST });
   return yield* runSection(ctx, ['e125', 'e126', 'e018', 'e129', 'e127', 'e128', 'r232', 'e051', 'e094', 'e091', 'e126'][total - 2]);
 }

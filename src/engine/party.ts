@@ -297,6 +297,13 @@ export function* gainGold(ctx: Ctx, n: number, section: string): Flow {
 let refusedShare: (ctx: Ctx, cs: Character[]) => Flow = function* () {};
 export const onRefusedShare = (f: typeof refusedShare) => { refusedShare = f; };
 
+/** Buy as many of something as you like and can afford, up to `most`. `full` is the price of one, before any haggling. Returns how many. */
+export function* buySome(ctx: Ctx, section: string, what: string, full: number, most = Infinity, about = ''): Flow<number> {
+  const { s } = ctx, each = cost(s, full), { gold } = prince(s);
+  const n = yield* amount(ctx, section, `Buy how many ${what}s, at ${each} gold each? ${about}You have ${gold} gold.`, 0, Math.min(most, Math.floor(gold / each)));
+  pay(ctx, n * each, section, `for ${n} ${what}${n === 1 ? '' : 's'}`);
+  return n;
+}
 export function pay(ctx: Ctx, n: number, section: string, forWhat: string) {
   const p = prince(ctx.s);
   if (p.gold < n) throw new Error(`cannot pay ${n} with ${p.gold}`);

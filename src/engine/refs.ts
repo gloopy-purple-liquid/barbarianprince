@@ -1,7 +1,7 @@
 // The encounter references r300 to r343.
 import { fight, type FightOptions } from './combat.ts';
 import { runSection } from './events/index.ts';
-import { amount, choose, confirm, roll, say, turnTo, type Ctx } from './flow.ts';
+import { FIRST, amount, choose, confirm, roll, say, turnTo, type Ctx } from './flow.ts';
 import { charisma, giveCharm, wearCharisma } from './items.ts';
 import { allWinged, cost, exhausted, find, followers, isUp, join, mountedIds, newId, onRefusedShare, pay, prince, removeFromParty, trueLove, willing, wits } from './party.ts';
 import { sections } from './sections.ts';
@@ -149,7 +149,7 @@ const pass = (how: 'equal' | 'exceed', dieMod: number): Handler => function* (ct
 };
 /** Roll a die and turn to the section listed for it. */
 function* onward(ctx: Ctx, enc: Encounter, ref: string, purpose: string, six: string[], o: RefOptions = {}): Flow<Outcome> {
-  return yield* runRef(ctx, six[(yield* roll(ctx, 1, purpose, { section: ref })).total - 1], enc, o);
+  return yield* runRef(ctx, six[(yield* roll(ctx, 1, purpose, { section: ref, reads: FIRST })).total - 1], enc, o);
 }
 
 const refs: Record<string, Handler> = {
@@ -173,7 +173,7 @@ const refs: Record<string, Handler> = {
   *r325(ctx, enc) { say(ctx, enc.section, `${met(enc).They} lose${met(enc).s} interest in you.`); return 'done'; },
   r326: pass('equal', 1), r327: pass('equal', 0), r328: pass('exceed', 0), r329: pass('exceed', -1),
   *r330(ctx, enc, o) {
-    const { total } = yield* roll(ctx, 2, 'How does the battle start?', { section: 'r330', mods: [{ label: 'the way you came here', value: o.dieMod ?? 0 }] });
+    const { total } = yield* roll(ctx, 2, 'How does the battle start?', { section: 'r330', reads: FIRST, mods: [{ label: 'the way you came here', value: o.dieMod ?? 0 }] });
     return yield* runRef(ctx, BATTLE[Math.min(12, Math.max(2, total)) - 2], enc);
   },
   *r331(ctx, enc, o) {
@@ -228,7 +228,7 @@ const refs: Record<string, Handler> = {
     return yield* hostile(ctx, enc);
   },
   *r341(ctx, enc) {
-    const { total } = yield* roll(ctx, 2, 'Where does the talk lead?', { section: 'r341' });
+    const { total } = yield* roll(ctx, 2, 'Where does the talk lead?', { section: 'r341', reads: FIRST });
     if (total === 2) yield* battle(ctx, enc, 'theySurprise', { onlyPrince: true });
     else if (total === 5) {
       yield* runRef(ctx, 'r331', { ...enc, *onJoined(c, joined) {
@@ -240,7 +240,7 @@ const refs: Record<string, Handler> = {
     return 'dayOver';
   },
   *r342(ctx, enc) {
-    const { total } = yield* roll(ctx, 2, `What ${met(enc).one ? 'is' : 'are'} ${they(enc)} after?`, { section: 'r342' });
+    const { total } = yield* roll(ctx, 2, `What ${met(enc).one ? 'is' : 'are'} ${they(enc)} after?`, { section: 'r342', reads: FIRST });
     if (total === 7) return (yield* confirm(ctx, 'r342', `${met(enc).They} open${met(enc).s} up a little.`, 'Talk further (r341)', `Let ${met(enc).them} pass`)) ? yield* runRef(ctx, 'r341', enc) : 'done';
     return yield* runRef(ctx, { 2: 'r309', 3: 'r330', 4: 'r340', 5: 'r306', 6: 'r325', 8: 'r333', 9: 'r339', 10: 'r337', 11: 'r338', 12: 'r336' }[total]!, enc);
   },
@@ -248,7 +248,7 @@ const refs: Record<string, Handler> = {
 
 /** The table at the end of r340. */
 function* hostile(ctx: Ctx, enc: Encounter): Flow<Outcome> {
-  const { total } = yield* roll(ctx, 1, takes(enc), { section: 'r340' });
+  const { total } = yield* roll(ctx, 1, takes(enc), { section: 'r340', reads: FIRST });
   if (total <= 2) return yield* battle(ctx, enc, 'theyFirst', { onlyPrince: true });
   if (total <= 4) return yield* runRef(ctx, 'r330', enc);
   say(ctx, enc.section, `${met(enc).They} leave${met(enc).s} angry, but without a fight.`);
@@ -330,7 +330,7 @@ export function* encounter(ctx: Ctx, enc: Encounter, o: EncounterOptions = {}): 
       const col = table[pick], rolls = Object.keys(col).map(Number);
       const rollFor = function* (): Flow<number> {
         for (;;) {
-          const { total } = yield* roll(ctx, 1, labels[pick] ?? pick, { section: enc.section, mods: o.dieMods?.(pick) });
+          const { total } = yield* roll(ctx, 1, labels[pick] ?? pick, { section: enc.section, mods: o.dieMods?.(pick), reads: { column: labels[pick] ?? pick } });
           const result = Math.min(Math.max(...rolls), Math.max(Math.min(...rolls), total));
           if (col[result].label !== 'roll again') return result; // e021
           say(ctx, enc.section, 'Roll again.');

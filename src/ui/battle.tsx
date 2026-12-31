@@ -3,7 +3,7 @@ import { useLayoutEffect, useRef } from 'preact/hooks';
 import { hexCenter } from '../engine/board.ts';
 import { invalidMatch } from '../engine/game.ts';
 import { effectiveSkill, isDead, isUp } from '../engine/party.ts';
-import type { Character, LogEntry, Prompt } from '../engine/types.ts';
+import type { Character, Prompt } from '../engine/types.ts';
 import { aim } from './aim.ts';
 import { figureOf, stature } from './figures.ts';
 import { condition, Pips } from './party.tsx';
@@ -33,14 +33,6 @@ const Glows = () => <svg width="0" height="0" style={{ position: 'absolute' }} a
     <feMerge><feMergeNode in="glow" /><feMergeNode in="SourceGraphic" /></feMerge>
   </filter>))}</svg>;
 
-/** The last blow, read from the journey: who struck whom, and what came of it. */
-export function lastBlow(log: LogEntry[]): { by: string; at: string; wounds: number } | null {
-  const i = log.findLastIndex(l => l.roll && / strikes at /.test(l.text));
-  if (i < 0) return null;
-  const [by, at] = log[i].text.split(' strikes at ');
-  return { by, at, wounds: +(log.slice(i + 1).find(l => / takes \d+ .*wounds?\./.test(l.text))?.text.match(/ takes (\d+) /)?.[1] ?? 0) };
-}
-
 function Figure({ c, hurt, ours, size, mark, blow, onPick, picked, say }: { c: Character; hurt: number; ours: boolean; size: string; mark: string; blow: { hit: boolean; wounds: number } | null; onPick?: () => void; picked?: boolean; say?: string }) {
   const dead = isDead(c), state = condition(c), no = now.value!.promptNo;
   const inside = <>
@@ -57,7 +49,7 @@ function Figure({ c, hurt, ours, size, mark, blow, onPick, picked, say }: { c: C
 export function Battle() {
   const { state, prompt: p } = now.value!, { ours, foes, done } = battle.value!;
   const match = p.kind === 'match' && !done ? p : null, at = match && aimsAt(match);
-  const next = !done && p.kind === 'roll' && / strikes at /.test(p.purpose) ? p.purpose.split(' strikes at ') : null, blow = lastBlow(happened.value);
+  const next = !done && p.kind === 'roll' && p.strike || null, blow = happened.value.findLast(l => l.roll?.strike)?.roll!.strike;
   const [hx, hy] = hexCenter(state.hex), x = within(hx, 640, 2340), y = within(hy, 330, 3000), mine = room(ours, 42), others = room(foes, 53);
   const box = useRef<HTMLDialogElement>(null);
   useLayoutEffect(() => box.current!.showModal(), []);
@@ -65,10 +57,10 @@ export function Battle() {
   const hurt = (c: Character) => Math.min(c.endurance, c.wounds + (done ? [] : battle.value!.hits ?? []).reduce((n, h) => n + (h.at === c ? h.n : 0), 0));
   const side = (cs: Character[], ofMine: boolean) => <div class={`rank ${ofMine ? 'ours' : 'theirs'}`} data-testid={ofMine ? 'our-side' : 'their-side'}>{cs.map(c => {
     const here = match && !isDead(c) && (ofMine ? match.ours : match.theirs).some(o => o.id === c.id), chosen = !!at && here && (ofMine ? at.who === c.id && match!.ours.length > 1 : at.m[at.who] === c.id);
-    const mark = next ? (c.name === next[0] ? 'up-next' : c.name === next[1] ? 'at-risk' : '') : chosen ? (ofMine ? 'up-next' : 'at-risk') : '';
+    const mark = next ? (c.id === next.by ? 'up-next' : c.id === next.at ? 'at-risk' : '') : chosen ? (ofMine ? 'up-next' : 'at-risk') : '';
     const pick = !here || (ofMine && match!.ours.length < 2) ? undefined : () => { aims.value = ofMine ? { ...at!, who: c.id } : { ...at!, m: aim(match!, at!.m, at!.who, c.id) }; };
     const size = ofMine ? `min(${mine}, 1.6 * ${others})` : `min(${others}, 1.6 * ${mine})`;
-    const struck = !blow || match ? null : c.name === blow.at ? { hit: true, wounds: blow.wounds } : c.name === blow.by ? { hit: false, wounds: 0 } : null;
+    const struck = !blow || match ? null : c.id === blow.at ? { hit: true, wounds: blow.wounds } : c.id === blow.by ? { hit: false, wounds: 0 } : null;
     return <Figure key={c.id} c={c} hurt={hurt(c)} ours={ofMine} size={size} mark={mark} picked={!!chosen} onPick={pick} say={ofMine ? 'Choose for' : 'Strike at'} blow={struck} />;
   })}</div>;
   return (

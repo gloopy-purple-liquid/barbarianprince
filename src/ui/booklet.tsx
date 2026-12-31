@@ -25,10 +25,10 @@ export function Booklet() {
   const { state, prompt, review, visited } = now.value!, box = useRef<HTMLElement>(null);
   const main = gamePage.value!, id = reading.value ?? main, s = sections[id];
   // What was just rolled, and what is already settled about the coming roll.
-  const rolled = id === 'r220' || prompt.kind !== 'roll' ? happened.value.findLast(l => l.section === id && l.roll) : undefined;
+  const rolled = id === 'r220' || prompt.kind !== 'roll' ? happened.value.findLast(l => l.section === id && l.roll && !l.roll.reads?.page) : undefined;
   const told = pageBlocks(id, id === 'e001' ? paragraphsTold(state, prompt) : Infinity), landing = id === 'e001' ? caravan(state) : undefined;
-  const landed = landing ? { table: 0, row: landing - 1 } as Spot : review?.section === id ? review.spot : rolled ? spot(id, rolled.text, state, rolled.roll!.total) : null;
-  const aim = !review && prompt.kind === 'roll' && main === id ? spot(prompt.sectionId, prompt.purpose, state, undefined, prompt.line) : null;
+  const landed = landing ? { table: 0, row: landing - 1 } as Spot : review?.section === id ? review.spot : rolled ? spot(id, rolled.roll!.reads, rolled.roll!.total) : null;
+  const aim = !review && prompt.kind === 'roll' && main === id ? spot(prompt.sectionId, prompt.reads) : null;
   const thinking = !review && main === id && prompt.kind === 'choose' && prompt.options.some(o => o.odds && o.id === weighing.value?.id) ? weighing.value! : null;
   const notes = notesFor(id);
   let tables = 0;

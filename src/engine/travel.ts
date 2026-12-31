@@ -4,7 +4,7 @@ import { elope } from './events/lords.ts';
 import { tower } from './events/places.ts';
 import { loseMounts } from './evening.ts';
 import { badGoing, lameHorses, rideInRain } from './events/hazards.ts';
-import { atLeast, choose, roll, say, turnTo, type Ctx } from './flow.ts';
+import { FIRST, atLeast, choose, roll, say, turnTo, type Ctx } from './flow.ts';
 import { allMounts, allWinged, find, flyingCapacity, followers, goods, isA, join, mayDesert, newId, partySpeed, removeFromParty, scatter, settleLoads, stranded, wound } from './party.ts';
 import { hiddenAt, memory, settled } from './places.ts';
 import { MAGIC } from './possessions.ts';
@@ -65,7 +65,7 @@ function* lostRoll(ctx: Ctx, line: Line): Flow<boolean> {
   if (limit === null || s.today.sure) return false;
   const g = guide(s), mods: Mod[] = g ? [{ label: `${g.name} guides you`, value: -1 }] : s.today.scouted ? [{ label: 'someone shows you the way', value: -1 }] : [];
   const what = line === 'river' ? 'Lost crossing the river?' : 'Lost?';
-  if ((yield* roll(ctx, 2, `${what} ${limit} or more: yes`, { section: 'r205', mods, line })).total < limit) return false;
+  if ((yield* roll(ctx, 2, `${what} ${limit} or more: yes`, { section: 'r205', mods, reads: { page: 'r207', row: line, against: 'Lost' } })).total < limit) return false;
   say(ctx, 'r205', line === 'river' ? 'You find no way over the river.' : 'You are lost.');
   if (g) yield* mayDesert(ctx, g, atLeast(ctx, 'r205', 4, `Does ${g.name} desert?`), 'r205');
   return true;
@@ -74,10 +74,10 @@ function* lostRoll(ctx: Ctx, line: Line): Flow<boolean> {
 /** Check one line of the Travel Table. Null means nothing happened. */
 export function* travelEvent(ctx: Ctx, line: Line): Flow<Outcome | null> {
   const { event, refs } = tables.travel[line];
-  const what = line === 'road' ? 'Road event' : line === 'river' ? 'River event' : `Travel event in ${line}`; // the page finds its table by these words
+  const what = line === 'road' ? 'Road event' : line === 'river' ? 'River event' : `Travel event in ${line}`;
   ctx.s.trail = ['r207'];
-  if ((yield* roll(ctx, 2, `${what}: ${event} or more`, { section: 'r207' })).total < event) return null;
-  const { total } = yield* roll(ctx, 1, `Which event? (${line})`, { section: 'r207' });
+  if ((yield* roll(ctx, 2, `${what}: ${event} or more`, { section: 'r207', reads: { row: line, against: 'Event' } })).total < event) return null;
+  const { total } = yield* roll(ctx, 1, `Which event? (${line})`, { section: 'r207', reads: { row: line } });
   return yield* runSection(ctx, refs[total - 1]);
 }
 
@@ -122,7 +122,7 @@ function* enter(ctx: Ctx, to: HexId): Flow<boolean> {
 function* highPass(ctx: Ctx): Flow {
   const { s } = ctx;
   s.trail = ['e086'];
-  const { total } = yield* roll(ctx, 2, 'What is the weather like on the pass?', { section: 'e086' });
+  const { total } = yield* roll(ctx, 2, 'What is the weather like on the pass?', { section: 'e086', reads: FIRST });
   if (total <= 7) { say(ctx, 'e086', 'You come over the pass without trouble.'); return; }
   const cold = Math.min(4, total - 7);
   if (total >= 9) { s.today.noCache = true; loseMounts(ctx, () => true, 'e086', 'dies in the cold'); }
@@ -144,7 +144,7 @@ function* arrive(ctx: Ctx, to: HexId, o: Outcome | null): Flow<Outcome | null> {
   delete m.secret;
   s.trail = [];
   if (secret === 'halflings') return yield* runSection(ctx, 'e070');
-  const { total } = yield* roll(ctx, 1, 'You reach the ancient mines. What do you find?', { section: 'e006' });
+  const { total } = yield* roll(ctx, 1, 'You reach the ancient mines. What do you find?', { section: 'e006', reads: { table: 2 } });
   return yield* runSection(ctx, ['e059', 'e059', 'e064', 'e064', 'e056', 'e028'][total - 1]);
 }
 
@@ -274,7 +274,7 @@ export function* drift(ctx: Ctx, section: string, far: number): Flow<HexId> {
 }
 /** Flying on into the storm (e105). True if the day is over. */
 function* stormAhead(ctx: Ctx): Flow<boolean> {
-  const { total } = yield* roll(ctx, 1, 'You fly on. What does the storm bring?', { section: 'e105' });
+  const { total } = yield* roll(ctx, 1, 'You fly on. What does the storm bring?', { section: 'e105', reads: FIRST });
   if (total === 4 || total === 5) { say(ctx, 'e105', 'You come through it.'); return false; }
   if (total === 6) { yield* violentWeather(ctx); return true; }
   return (yield* runSection(ctx, ['e103', 'e102', 'e079'][total - 1])) === 'dayOver';

@@ -57,7 +57,7 @@ let morning: { answers: number; log: number } | null = null;
 /** The pages the game has turned to since the morning, the latest last. */
 let visited: string[] = [];
 /** The page a prompt belongs on: its own, unless the trail has gone on to a reference it is part of. */
-const pageOf = (s: Readonly<GameState>, p: Prompt) => (p.kind === 'roll' ? tablePage(p) : sections[p.sectionId] ? p.sectionId : s.trail.at(-1) ?? p.sectionId);
+const pageOf = (s: Readonly<GameState>, p: Prompt) => (p.kind === 'roll' ? tablePage(p.sectionId, p.reads) : sections[p.sectionId] ? p.sectionId : s.trail.at(-1) ?? p.sectionId);
 /** Called at every prompt, also those answered by themselves. */
 function note(g: Game) {
   const page = pageOf(g.state, g.prompt);
@@ -170,10 +170,10 @@ function passedBy(g: Game, from: number, seen: string[]) {
 }
 /** What getting lost means for today (r205). The rules page itself comes up the first time in a game. */
 function gotLost(g: Game, from: number): { note: string; first: boolean } | null {
-  const is = (l: { section: string; text: string }) => l.section === 'r205' && /^You (are lost|find no way over the river)\./.test(l.text);
+  const is = ({ section, roll }: LogEntry) => roll?.reads?.against === 'Lost' && !!spot(section, roll.reads, roll.total)?.made;
   const e = g.state.log.slice(from).find(is);
   if (!e) return null;
-  const note = e.text.includes('river') ? 'You go no further today, and there is no event.'
+  const note = e.roll!.reads!.row === 'river' ? 'You go no further today, and there is no event.'
     : g.state.today.flew ? 'You land, and you may drift off course first.' : 'You go no further today. But something may still happen, as if you had reached the hex you were heading for.';
   return { note, first: g.state.log.filter(is).length === 1 };
 }
@@ -194,15 +194,15 @@ export function act(promptNo: number, a: Answer, event?: Event) {
   const g = game.value;
   if (!g || promptNo !== g.promptNo) return;
   if (tooSoon(event)) return;
-  const fight = g.state.fight, seen = visited, from = g.state.log.length, p = g.prompt, before = structuredClone({ hex: g.state.hex, hexMemory: g.state.hexMemory });
+  const fight = g.state.fight, seen = visited, from = g.state.log.length, p = g.prompt, page = p.kind === 'roll' ? tablePage(p.sectionId, p.reads) : '';
   try {
     g.answer(promptNo, a);
     settled(g, from);
     // Show where the roll landed before anything else. Strikes are the exception: a fight has too many to stop for each.
     const e = g.state.log[from];
     if (p.kind === 'roll' && e?.roll) thrown.value = e.roll.dice;
-    const at = p.kind === 'roll' && p.sectionId !== 'r220' && e?.roll ? spot(e.section, e.text, before, e.roll.total, p.line) : null;
-    if (at) review.value = { section: tablePage(p as Prompt & { kind: 'roll' }), spot: at, ...(at.need === undefined ? {} : { note: verdict(!!(p as Prompt & { kind: 'roll' }).line, at.made!, e.roll!.total, at.need) }) };
+    const at = p.kind === 'roll' && p.sectionId !== 'r220' && e?.roll ? spot(p.sectionId, p.reads, e.roll.total) : null;
+    if (at) review.value = { section: page, spot: at, ...(at.need === undefined ? {} : { note: verdict(e.roll!.reads!.against === 'Lost', at.made!, e.roll!.total, at.need) }) };
     // The caravan stops: time to look at the map and read on.
     if (p.kind === 'roll' && p.sectionId === 'e001') review.value = { section: 'e001', spot: null, ...(e.roll!.total === 3 ? { note: 'The booklet says 0801, but the map draws the ruins in 0901. You are at the ruins.' } : {}) };
     const lost = gotLost(g, from);
@@ -210,7 +210,7 @@ export function act(promptNo: number, a: Answer, event?: Event) {
     toShow = [...(lost?.first ? [{ section: 'r205', spot: null, note: `You are lost. ${lost.note}` }] : []), ...(g.state.result ? [] : passedBy(g, from, seen))];
     // An event that left no trace at all is still what the table sent you to.
     if (at?.row !== undefined && !g.state.result) {
-      const row = pageTables(tablePage(p as Prompt & { kind: 'roll' }))[at.table].rows[at.row], id = (at.col === undefined ? row.at(-1) : row[at.col])!.trim();
+      const row = pageTables(page)[at.table].rows[at.row], id = (at.col === undefined ? row.at(-1) : row[at.col])!.trim();
       if (/^e\d{3}$/.test(id) && !visited.includes(id) && !g.state.log.slice(from).some(l => l.section === id)) toShow.unshift({ section: id, spot: null, note: 'This changes nothing for you here.' });
     }
     if (!review.value) review.value = toShow.shift() ?? null;

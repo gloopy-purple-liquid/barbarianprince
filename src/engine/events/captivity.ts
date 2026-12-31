@@ -1,6 +1,6 @@
 // Days when you are not your own master: jail, slavery and madness (e024, e035, e060 to e063).
 import { hexInfo } from '../board.ts';
-import { choose, DayEnds, passDays, roll, say, type Ctx } from '../flow.ts';
+import { FIRST, choose, DayEnds, passDays, roll, say, type Ctx } from '../flow.ts';
 import { resist } from '../items.ts';
 import { allMounts, find, followers, partFromLove, pay, prince, princeDies, removeFromParty, scatter, strip, trueLove, wits, wound } from '../party.ts';
 import { transport } from '../places.ts';
@@ -37,7 +37,7 @@ export function* e063(ctx: Ctx): Flow<Outcome> {
   return yield* lockUp(ctx, 'e063', 'You are imprisoned, and lose all you own.');
 }
 export function* arrest(ctx: Ctx, dieMod = 0): Flow<Outcome> {
-  const { s } = ctx, { total } = yield* roll(ctx, 1, 'How grave is the offence?', { section: 'e060', mods: [{ label: 'the temple’s anger', value: dieMod }] });
+  const { s } = ctx, { total } = yield* roll(ctx, 1, 'How grave is the offence?', { section: 'e060', reads: FIRST, mods: [{ label: 'the temple’s anger', value: dieMod }] });
   if (total <= 1) return yield* e061(ctx);
   if (total === 2) return yield* e062(ctx);
   if (total <= 4) return yield* e063(ctx);
@@ -82,7 +82,7 @@ export function* heldDay(ctx: Ctx): Flow<Held> {
     for (const f of followers(s)) {
       if (!find(s, f.id)) continue;
       const need = c.how === 'e061' ? 2 : 1;
-      if ((yield* roll(ctx, 1, `Does ${f.name} escape with you? ${need === 2 ? '1 or 2' : '1'}: yes`, { section: c.how })).total <= need) continue;
+      if ((yield* roll(ctx, 1, `Does ${f.name} escape with you? ${need === 2 ? '1 or 2' : '1'}: yes`, { section: c.how, ...(c.how === 'e061' ? { reads: FIRST } : {}) })).total <= need) continue;
       if (f === trueLove(s)) { partFromLove(s); say(ctx, 'r228', `${f.name} will look for you.`); }
       else yield* removeFromParty(ctx, f.id, 'lost', c.how);
     }

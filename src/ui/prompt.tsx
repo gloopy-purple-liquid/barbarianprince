@@ -74,7 +74,7 @@ function SettingUp({ p }: { p: Of<'roll'> }) {
 }
 
 function Roll({ p, no }: { p: Of<'roll'>; no: number }) {
-  const at = spot(p.sectionId, p.purpose, now.value!.state, undefined, p.line), dice = p.dice > 1 ? 'dice pick' : 'die picks';
+  const at = spot(p.sectionId, p.reads), dice = p.dice > 1 ? 'dice pick' : 'die picks';
   const hint = !at || p.sectionId === 'r220' ? null : at.need !== undefined ? 'The number to reach is marked in the table.' : at.row !== undefined ? `Your row is marked in the table. The ${dice} the column.`
     : at.col !== undefined ? `Your column is marked in the table. The ${dice} the row.` : `The ${dice} the row in the table.`;
   return <><SettingUp p={p} /><p class="ask">{p.purpose}</p>

@@ -64,13 +64,12 @@ test('at most so many records a minute from one address, which is not stored', a
 });
 
 test('the killer is the last whose blow drew blood, without a number', () => {
-  const by = (...lines: string[]) => ended({ state: { day: 3, party: [], result: { won: false, reason: 'The Barbarian Prince is dead.' },
-    log: lines.map(text => ({ section: 'r220', text, ...(text.includes(' strikes at ') ? { roll: {} } : {}) })) }, save: () => save() } as unknown as Game).by;
-  const hit = ['Guardsman 5 strikes at Cal Arath', '12: Cal Arath takes 2 wounds.'], miss = ['Guardsman 6 strikes at Cal Arath', '9: a miss.'];
-  expect(by(...hit, 'The Barbarian Prince is dead.')).toBe('Guardsman');
-  expect(by('Wolf 1 strikes at Cal Arath', '12: Cal Arath takes 1 poison wound.', ...Array(9).fill(miss).flat())).toBe('Wolf');
-  expect(by(...hit, 'You suffer 1 wound.')).toBe('');
-  expect(by(...miss)).toBe('');
+  const blow = (name: string, wounds: number, at = 'prince') => ({ section: 'r220', text: '', roll: { strike: { by: 'x', name, at, wounds } } }), says = (text: string) => ({ section: 'r221', text });
+  const by = (...log: object[]) => ended({ state: { day: 3, party: [], result: { won: false, reason: 'The Barbarian Prince is dead.' }, log }, save: () => save() } as unknown as Game).by;
+  expect(by(blow('Guardsman 5', 2), blow('Guardsman 6', 0), says('The Barbarian Prince is dead.'))).toBe('Guardsman');
+  expect(by(blow('Wolf 1', 1), ...Array(9).fill(blow('Wolf 2', 0)), blow('Bear', 3, 'pal'))).toBe('Wolf');
+  expect(by(blow('Guardsman 5', 2), says('You suffer 1 wound.'))).toBe('');
+  expect(by(blow('Guardsman 6', 0))).toBe('');
 });
 
 test('the end of a game says how it went', () => {

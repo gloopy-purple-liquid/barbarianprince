@@ -20,7 +20,7 @@ export function* rollWealth(ctx: Ctx, code: number, section: string, whose = REA
   const line = tables.treasure[code];
   if (!line) throw new Error(`no wealth code ${code}`);
   if (code === 0) return 0;
-  const { total } = yield* roll(ctx, 1, `${whose}: wealth ${code}`, { section: 'r226' });
+  const { total } = yield* roll(ctx, 1, `${whose}: wealth ${code}`, { section: 'r226', reads: { row: String(code) } });
   const [gold, letter] = line[total - 1].split('+');
   if (letter) yield* rollItem(ctx, letter, section, `${gold} gold, and a special possession with it`, pegasus);
   return +gold;
@@ -32,7 +32,7 @@ export function* treasure(ctx: Ctx, code: number, section: string, pegasus?: Peg
 }
 
 export function* rollItem(ctx: Ctx, letter: string, section: string, what: string, pegasus: Pegasus = 'mount'): Flow {
-  const { total } = yield* roll(ctx, 1, `${what}: line ${letter}`, { section: 'r226' });
+  const { total } = yield* roll(ctx, 1, `${what}: line ${letter}`, { section: 'r226', reads: { row: letter } });
   const item = tables.treasure[letter][total - 1];
   if (item === 'e188' && pegasus === 'lineA') {
     say(ctx, section, 'It bears a pegasus emblem. Roll again for what it is.');
