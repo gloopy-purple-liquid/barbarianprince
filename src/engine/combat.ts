@@ -236,7 +236,7 @@ function* strikes(ctx: Ctx, strikers: Character[], targets: Character[], pick: (
   for (const c of strikers) {
     if (!isUp(c) || isDead(c)) continue;
     if (!ours && o.beforeStrike && (yield* o.beforeStrike(ctx, c))) continue;
-    let t = targets.find(t => t.id === pick(c));
+    let t = targets.find(t => t.id === pick(c) && (!ours || o.foes.includes(t))); // an enemy may have left since the round began (e023)
     if (ours && o.misled && t && (yield* o.misled(ctx, c))) t = prince(s);
     if (!t || (isDead(t) && t.id !== 'prince')) continue;
     const sword = ours ? carries(s, c, 'e186') : !!c.items?.includes('e186'), drug = ours && carries(s, c, 'e185');

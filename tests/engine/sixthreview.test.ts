@@ -141,3 +141,18 @@ describe('arrested at an audience, you are jailed where the lord lives (e042, e1
     expect([c.s.hex, c.s.day, c.place]).toEqual(['0704', 5, undefined]);
   });
 });
+
+test('nobody strikes at a wizard who has escaped in the smoke (e023)', () => {
+  let escapes = 0;
+  for (let blow = 1; blow <= 6; blow++) {
+    const c = mkCtx();
+    Object.assign(c.s.party[0], { endurance: 60 });
+    play(c, runSection(c, 'e023'), q => (q === 'Fight' ? 6 : q.includes('fireball?') ? 6 : q.startsWith('Cal Arath strikes') ? blow : 1), take('fight'));
+    const gone = c.s.log.findIndex(l => l.text === 'The wizard escapes in the smoke.');
+    if (gone < 0) continue;
+    escapes++;
+    expect(c.s.log.slice(gone).filter(l => l.text.endsWith('strikes at Wizard'))).toEqual([]);
+    expect(c.s.log.slice(gone).some(l => l.text === 'Cal Arath strikes at Henchman')).toBe(true);
+  }
+  expect(escapes).toBeGreaterThan(0);
+});
