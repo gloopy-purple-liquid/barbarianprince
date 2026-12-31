@@ -3,7 +3,7 @@ import { allSites, hexInfo, nearest } from '../board.ts';
 import { amount, choose, confirm, finish, oneOf, passDays, roll, say, type Ctx } from '../flow.ts';
 import { loseItem } from '../items.ts';
 import { allMounts, cost, followers, gainGold, isA, join, newHorse, partFromLove, pay, prince, removeFromParty, trueLove } from '../party.ts';
-import { memory, siteOf, transport } from '../places.ts';
+import { memory, siteOf } from '../places.ts';
 import { anyOf, CLERGY, MAGIC } from '../possessions.ts';
 import { battle, encounter, type Encounter } from '../refs.ts';
 import { escape } from '../travel.ts';
@@ -323,11 +323,15 @@ export function* e130(ctx: Ctx): Flow<Outcome> {
   const { total: n } = yield* roll(ctx, 2, 'How many guards?', { section: 'e130', mods: [mod('booklet', 1)] });
   say(ctx, 'e130', `You meet ${who.name}, with ${n} guards.`);
   const castle = hexInfo(who.hex).site === 'castle';
+  /** In their hands, wherever you are. If they arrest you, it is a day to their jail. */
+  const held = function* (flow: Flow<Outcome>): Flow<Outcome> {
+    ctx.place = who.hex; ctx.march = 1;
+    try { return yield* flow; } finally { ctx.place = ctx.march = undefined; }
+  };
   const audience = function* (): Flow<Outcome> {
     const id = who.hex === DROGAT ? 'e161' : who.hex === AERAVIR ? 'e160' : who.hex === HULDRA ? yield* oneOf(ctx, 'e130', 'What does the Baron say?', ['', '', 'e150', 'e150', 'e151', 'e152']) : hexInfo(who.hex).site === 'temple' ? 'e155' : 'e156';
     if (!id) { say(ctx, 'e130', 'Nothing comes of it.'); return 'done'; }
-    ctx.place = who.hex;
-    try { return yield* runSection(ctx, id); } finally { ctx.place = undefined; }
+    return yield* held(runSection(ctx, id));
   };
   const enc: Encounter = {
     section: 'e130', foes: makeMany(n, i => make(ctx, `Bodyguard ${i}`, 'human', 6, 6, 0)),
@@ -344,12 +348,7 @@ export function* e130(ctx: Ctx): Flow<Outcome> {
       yield* treasure(ctx, 100, 'e130');
     },
   };
-  return yield* encounter(ctx, enc, { special: audience, *jailed() {
-    say(ctx, 'e130', `You are taken to ${called(who.hex)}.`);
-    transport(s, who.hex);
-    passDays(ctx, 1);
-    return yield* arrest(ctx);
-  } });
+  return yield* encounter(ctx, enc, { special: audience, jailed: () => held(arrest(ctx)) });
 }
 
 // ---- Secrets (e143 to e147, e162)

@@ -96,14 +96,20 @@ export function* e013(ctx: Ctx): Flow<Outcome> {
   yield* sellFood(ctx, 'e013', 2);
   return 'dayOver';
 }
+/** An inquiry (r342), and whether it came to blows. A fight earlier today does not count. */
+function* inquire(ctx: Ctx, enc: Encounter): Flow<{ o: Outcome; fought: boolean }> {
+  const t = ctx.s.today, before = t.fought;
+  t.fought = false;
+  try { const o = yield* runRef(ctx, 'r342', enc); return { o, fought: t.fought }; } finally { t.fought ||= before; }
+}
 export function* e014(ctx: Ctx): Flow<Outcome> {
   const { s } = ctx, { total: n } = yield* roll(ctx, 1, 'How many are in the clan?', { section: 'e014', mods: [mod('booklet', 2)] });
   const enc: Encounter = { section: 'e014', foes: [make(ctx, 'Reaver leader', 'human', 5, 5, 10), ...makeMany(n - 1, i => make(ctx, `Reaver ${i}`, 'human', 4, 4, 4))] };
   if (raiding(ctx)) return yield* runRef(ctx, 'r330', enc);
   if (n >= s.party.length) { say(ctx, 'e014', `${n} reavers are hostile, and not afraid of you.`); return yield* runRef(ctx, 'r307', enc); }
   if ((yield* choose(ctx, 'e014', `${n} reavers bar the house and bid you pass on.`, [{ id: 'pass', label: 'Pass on' }, { id: 'ask', label: 'Make inquiries' }])) === 'pass') return 'done';
-  const o = yield* runRef(ctx, 'r342', enc), rest = remaining(s, enc);
-  if (s.today.fought || s.today.escaped || s.today.hiding || !rest.length) return o;
+  const { o, fought } = yield* inquire(ctx, enc), rest = remaining(s, enc);
+  if (fought || s.today.escaped || s.today.hiding || !rest.length) return o;
   const joined = new Set(enc.foes.filter(f => !rest.includes(f)).map(f => f.id));
   say(ctx, 'e014', 'The reavers who did not join you attack.');
   return yield* runRef(ctx, 'r307', { ...enc, foes: rest, fightOptions: { ours: c => !joined.has(c.id) } });
@@ -112,8 +118,8 @@ export function* e015(ctx: Ctx): Flow<Outcome> {
   const { s } = ctx, { total: n } = yield* roll(ctx, 1, 'How many are in the clan?', { section: 'e015', mods: [mod('booklet', 1)] });
   const enc: Encounter = { section: 'e015', foes: [make(ctx, 'Reaver leader', 'human', 5, 4, 7), ...makeMany(n - 1, i => make(ctx, `Reaver ${i}`, 'human', 4, 4, 4))] };
   if (raiding(ctx)) return yield* runRef(ctx, 'r330', enc);
-  const fought = s.today.fought, o = yield* runRef(ctx, 'r342', enc);
-  if ((s.today.fought && !fought) || s.today.escaped) return o;
+  const { o, fought } = yield* inquire(ctx, enc);
+  if (fought || s.today.escaped) return o;
   yield* sellFood(ctx, 'e015', 2);
   yield* buyMounts(ctx, 'e015', 6);
   return o;
@@ -122,9 +128,8 @@ export function* e016(ctx: Ctx): Flow<Outcome> {
   const { s } = ctx, enc: Encounter = { section: 'e016', foes: [make(ctx, 'Magician', 'magician', 3, 5, 0)] };
   if (!raiding(ctx)) {
     say(ctx, 'e016', 'The magician insists that you stay the night. You must bring your own supper.');
-    const fought = s.today.fought;
-    if (yield* confirm(ctx, 'e016', 'He might be willing to join you.', 'Talk about it (r342)', 'Only tell your tale')) yield* runRef(ctx, 'r342', enc);
-    if ((!s.today.fought || fought) && !s.today.escaped) {
+    const fought = (yield* confirm(ctx, 'e016', 'He might be willing to join you.', 'Talk about it (r342)', 'Only tell your tale')) && (yield* inquire(ctx, enc)).fought;
+    if (!fought && !s.today.escaped) {
       say(ctx, 'e016', 'You have not fought him, so the magician gives you a magic gift, from line B of the Treasure Table.');
       yield* rollItem(ctx, 'B', 'e016', 'The magician’s gift');
     }

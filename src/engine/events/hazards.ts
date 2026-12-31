@@ -93,13 +93,13 @@ export function* wakeUp(ctx: Ctx): Flow {
   if (!s.effects.some(e => e.type === 'raining')) for (const c of s.party) if (c.caughtCold) c.caughtCold = false;
 }
 
-/** Setting out in the rain. True if a party that could ride chooses to walk. */
-export function* rideInRain(ctx: Ctx): Flow<boolean> {
+/** Setting out in the rain. True if a party that could ride chooses to walk, which it cannot when it flies. */
+export function* rideInRain(ctx: Ctx, flying = false): Flow<boolean> {
   const { s } = ctx;
   if (!s.effects.some(e => e.type === 'raining')) return false;
   let walk = false;
   if (allMounted(s)) {
-    walk = (yield* choose(ctx, 'e079', 'It is still raining.', [
+    walk = !flying && (yield* choose(ctx, 'e079', 'It is still raining.', [
       { id: 'ride', label: 'Ride: each mount dies on a 5 or 6' }, { id: 'walk', label: 'Lead your mounts at walking speed' }])) === 'walk';
     if (!walk) for (const m of allMounts(s)) if ((yield* roll(ctx, 1, `Does a ${m.kind} catch pneumonia? 5 or 6: yes`, { section: 'e079' })).total >= 5) {
       removeMount(s, m);
