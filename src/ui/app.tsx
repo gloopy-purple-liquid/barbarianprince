@@ -9,7 +9,7 @@ import { MapView } from './map.tsx';
 import { PartySheet, Status } from './party.tsx';
 import { Finale, PromptPanel } from './prompt.tsx';
 import { reportUrl } from './report.ts';
-import { atTitle, autoRoll, battle, battleShut, cannotSave, download, ended, game, lastResult, newGame, now, path, reading, resume, setAutoRoll, setSound, sound, trouble } from './store.ts';
+import { atTitle, autoRoll, battle, battleShut, cannotSave, download, ended, game, lastResult, newGame, now, path, reading, resume, setAutoRoll, setSound, sound, trouble, pageBroke } from './store.ts';
 import './style.css';
 
 /** r202: a returning player may adjust wit & wiles by the last result. */
@@ -93,6 +93,10 @@ function Title() {
         {!trouble.value && <NewGame />}
         <details class="first"><summary>New to the game? How to play</summary><Help /></details>
         <p class="origin">The original game, with its map and booklets to print, lives on at <a href="https://dwarfstar.brainiac.com/ds_barbarianprince.html" target="_blank" rel="noopener">Dwarfstar Games</a>.</p>
+        <details class="records"><summary>What this page records</summary>
+          <p>To find bugs and see how the game is played, this site records when a game starts and how it ends: the day, the gold, and what killed you. If something breaks, it also records the error, the dice and the choices you clicked. It stores no names, no internet addresses, no cookies, and nothing you type. Cloudflare, which hosts the site, counts visits.</p>
+          <p>If your browser asks sites not to track you, the game records nothing.</p>
+        </details>
       </div>
     </main>
   );
@@ -110,7 +114,7 @@ function Broken() {
 }
 
 function App() {
-  const t = trouble.value, [broken] = useErrorBoundary(e => console.error(e));
+  const t = trouble.value, [broken] = useErrorBoundary(e => { console.error(e); pageBroke(e); });
   if (broken) return <Broken />;
   return (
     <>

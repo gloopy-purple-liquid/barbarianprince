@@ -5,5 +5,5 @@
     "resolveJsonModule": true, "allowImportingTsExtensions": true, "noEmit": true, "erasableSyntaxOnly": true,
     "jsx": "react-jsx", "jsxImportSource": "preact", "skipLibCheck": true, "types": ["node", "vite/client"]
   },
-  "include": ["src", "tests", "tools", "*.ts"]
+  "include": ["src", "worker", "tests", "tools", "*.ts"]
 }

@@ -1,3 +1,4 @@
+import { crashed, ended as endOf, record, started } from './record.ts';
 import { clatter } from './sound.ts';
 import { computed, signal, effect } from '@preact/signals';
 import { playGame } from '../engine/day.ts';
@@ -119,12 +120,14 @@ function settled(g: Game, from: number) {
   if (g.state.result) {
     lastResult.value = { won: g.state.result.won, wits: g.state.witsBase };
     write(LAST, JSON.stringify(lastResult.value));
+    record(endOf(g));
   }
 }
 
 const failed = (e: unknown) => {
   if (!(e instanceof EngineError)) throw e;
   console.error(e.cause);
+  record(crashed(e, { ...e.save, answers: [...e.save.answers, e.attempted] }));
   turn.value++;
   trouble.value = { message: `${e.message}. Your game is saved up to the step before. Please send the save file along with a note of what you were doing.`, save: JSON.stringify({ ...e.save, attempted: e.attempted }) };
 };
@@ -145,6 +148,7 @@ export function newGame(opts: StartOptions = {}) {
     const g = Game.start(seed, opts, playGame);
     game.value = g;
     settled(g, 0);
+    record(started(g.save()));
     openStory();
   } catch (e) { failed(e); }
 }
@@ -283,6 +287,11 @@ export function resume() {
     };
   }
 }
+
+/** Errors on the page itself. Those of browser extensions are not ours. */
+export const pageBroke = (e: unknown) => record(crashed(e, game.value?.save() ?? null));
+addEventListener('error', e => { if (e.filename?.startsWith(location.origin)) pageBroke(e.error ?? e.message); });
+addEventListener('unhandledrejection', e => { if (e.reason instanceof Error && e.reason.stack?.includes(location.origin)) pageBroke(e.reason); });
 
 /** The game was played on in another tab: this one follows, or it would overwrite that with an older game. */
 addEventListener('storage', e => {
