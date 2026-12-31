@@ -146,8 +146,9 @@ test('nobody strikes at a wizard who has escaped in the smoke (e023)', () => {
   let escapes = 0;
   for (let blow = 1; blow <= 6; blow++) {
     const c = mkCtx();
+    let rounds = 0;
     Object.assign(c.s.party[0], { endurance: 60 });
-    play(c, runSection(c, 'e023'), q => (q === 'Fight' ? 6 : q.includes('fireball?') ? 6 : q.startsWith('Cal Arath strikes') ? blow : 1), take('fight'));
+    play(c, runSection(c, 'e023'), q => (q === 'Fight' ? 6 : q.includes('fireball?') ? 6 : q.startsWith('Cal Arath strikes') ? blow : 1), p => (p.kind === 'match' && ++rounds > 6 ? undefined : take('fight')(p))); // with fixed dice some of these fights would never end
     const gone = c.s.log.findIndex(l => l.text === 'The wizard escapes in the smoke.');
     if (gone < 0) continue;
     escapes++;
