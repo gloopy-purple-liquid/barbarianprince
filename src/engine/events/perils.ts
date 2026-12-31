@@ -2,7 +2,7 @@
 import { atLeast, choose, confirm, oneOf, roll, say, type Ctx } from '../flow.ts';
 import { loseMounts } from '../evening.ts';
 import { gainTeeth, loseItem } from '../items.ts';
-import { allMounted, allMounts, capacity, find, followers, isUp, join, mountedIds, pay, prince, princeDies, removeFromParty, scatter, strip, wound } from '../party.ts';
+import { allMounted, allMounts, capacity, find, followers, isUp, join, mayDesert, mountedIds, pay, prince, princeDies, removeFromParty, scatter, strip, wound } from '../party.ts';
 import { boardRaft, goAshore, pickSide } from '../raft.ts';
 import { next, riverSides, type Side } from '../river.ts';
 import { fight } from '../combat.ts';
@@ -194,7 +194,7 @@ export function* e122(ctx: Ctx): Flow<Outcome> {
 export function* e123(ctx: Ctx): Flow<Outcome> {
   const { s } = ctx, p = prince(s), knight = make(ctx, 'Knight at the bridge', 'human', 8, 8, 30);
   if (!(yield* confirm(ctx, 'e123', 'A knight in armour holds the far end of a small bridge, and will fight only you.', 'Take up the challenge', 'Refuse, and stay here today'))) {
-    for (const c of followers(s)) if (find(s, c.id) && !c.love && (yield* atLeast(ctx, 'e123', 6, `Does ${c.name} desert a coward?`))) yield* removeFromParty(ctx, c.id, 'deserted', 'e123');
+    for (const c of followers(s)) yield* mayDesert(ctx, c, atLeast(ctx, 'e123', 6, `Does ${c.name} desert a coward?`), 'e123');
     return 'dayOver';
   }
   let quit = false;

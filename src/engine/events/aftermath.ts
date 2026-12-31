@@ -2,7 +2,7 @@
 import { hexInfo } from '../board.ts';
 import { amount, atLeast, choose, confirm, roll, say, type Ctx } from '../flow.ts';
 import { loseMounts } from '../evening.ts';
-import { allMounts, cost, find, followers, gainGold, newHorse, pay, prince, removeFromParty, trueLove, wound } from '../party.ts';
+import { allMounts, cost, find, followers, gainGold, mayDesert, newHorse, pay, prince, wound } from '../party.ts';
 import type { Flow, GameState } from '../types.ts';
 import { fined } from './captivity.ts';
 import { runSection } from './index.ts';
@@ -28,10 +28,7 @@ export function* dawn(ctx: Ctx): Flow {
         if (s.hex === d.hex && (yield* atLeast(ctx, 'e009', 5, 'Does a mob come to avenge the farm?'))) yield* runSection(ctx, 'e017');
         break;
       case 'e010':
-        for (const c of followers(s)) {
-          if (!find(s, c.id) || c === trueLove(s)) continue;
-          if (yield* atLeast(ctx, 'e010', 3, `Does ${c.name} desert you in disgust?`)) yield* removeFromParty(ctx, c.id, 'deserted', 'e010');
-        }
+        for (const c of followers(s)) yield* mayDesert(ctx, c, atLeast(ctx, 'e010', 3, `Does ${c.name} desert you in disgust?`), 'e010');
         break;
       case 'e011': if (s.hex === d.hex) yield* sellFood(ctx, 'e011', 4); break;
       case 'e060': yield* fined(ctx); break;
@@ -71,7 +68,19 @@ export function* mountsAfter(ctx: Ctx, action: string): Flow {
   }
 }
 
-/** The end of every day, once everyone has eaten. */
+/** Plague dust takes its toll after every day, wherever you spend it (r227). */
+export function* plague(ctx: Ctx): Flow {
+  const { s } = ctx;
+  for (const sickness of s.effects.filter(e => e.type === 'r227')) {
+    const { by, k } = sickness.data as { by: string; k: number }, end = () => { s.effects = s.effects.filter(e => e !== sickness); };
+    if (find(s, by)) yield* wound(ctx, by, k, 'r227');
+    const c = find(s, by);
+    if (!c) { end(); continue; }
+    if (yield* atLeast(ctx, 'r227', 4, by === 'prince' ? 'Do you recover from the plague dust?' : `Does ${c.name} recover from the plague dust?`)) { end(); say(ctx, 'r227', by === 'prince' ? 'You recover.' : `${c.name} recovers.`); }
+  }
+}
+
+/** The end of a day in freedom, once everyone has eaten. */
 export function* nightfall(ctx: Ctx): Flow {
   const { s } = ctx, dying = s.effects.find(e => e.type === 'e096');
   if (dying) {
@@ -86,13 +95,7 @@ export function* nightfall(ctx: Ctx): Flow {
     dying.data = ids;
     if (!ids.length) s.effects = s.effects.filter(e => e !== dying);
   }
-  for (const plague of s.effects.filter(e => e.type === 'r227')) {
-    const { by, k } = plague.data as { by: string; k: number }, end = () => { s.effects = s.effects.filter(e => e !== plague); };
-    if (find(s, by)) yield* wound(ctx, by, k, 'r227');
-    const c = find(s, by);
-    if (!c) { end(); continue; }
-    if (yield* atLeast(ctx, 'r227', 4, by === 'prince' ? 'Do you recover from the plague dust?' : `Does ${c.name} recover from the plague dust?`)) { end(); say(ctx, 'r227', by === 'prince' ? 'You recover.' : `${c.name} recovers.`); }
-  }
+  yield* plague(ctx);
   if (s.effects.some(e => e.type === 'falcon' && e.untilDay === s.day)) {
     s.effects = s.effects.filter(e => e.type !== 'falcon');
     if (s.food > 0 && (yield* confirm(ctx, 'e107', 'The falcon is hungry.', 'Give it one food', 'Send it off'))) {

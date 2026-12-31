@@ -3,7 +3,7 @@ import { hexInfo } from './board.ts';
 import { runSection } from './events/index.ts';
 import { amount, choose, confirm, roll, say, type Ctx } from './flow.ts';
 import { gainItem, loseItem } from './items.ts';
-import { allMounts, cost, find, followers, gainGold, haggling, isA, isUp, effectiveSkill, pay, prince, removeFromParty, trueLove, wits, wound, removeMount } from './party.ts';
+import { allMounts, cost, find, followers, gainGold, haggling, isA, isUp, effectiveSkill, mayDesert, pay, prince, removeFromParty, wits, wound, removeMount } from './party.ts';
 import { settled, siteOf } from './places.ts';
 import { LEARNED, medicine } from './possessions.ts';
 import { itemName, ITEM_SECTION } from './sections.ts';
@@ -31,12 +31,10 @@ function* desertion(ctx: Ctx, section: string): Flow {
   }
   if (s.today.loyal) { say(ctx, 'e049', 'The songs keep everyone together.'); return; }
   for (const c of followers(s)) {
-    if (!find(s, c.id)) continue; // left with a comrade
-    if (c === trueLove(s) || c.terms.type === 'slave') continue; // r228, e163
-    const { total } = yield* roll(ctx, 2, `Does ${c.name} desert? 4 or more: yes`, { section, bookkeeping: true, mods: [{ label: 'wit & wiles', value: -wits(s) }] });
-    if (total < 4) continue;
-    if (c.love && (yield* roll(ctx, 1, `Does ${c.name} stay for love? 3 or more: yes`, { section: 'r228', bookkeeping: true })).total >= 3) continue;
-    yield* removeFromParty(ctx, c.id, 'deserted', section);
+    if (c.terms.type === 'slave') continue; // e163
+    yield* mayDesert(ctx, c, (function* () {
+      return (yield* roll(ctx, 2, `Does ${c.name} desert? 4 or more: yes`, { section, bookkeeping: true, mods: [{ label: 'wit & wiles', value: -wits(s) }] })).total >= 4;
+    })(), section, true);
   }
 }
 
