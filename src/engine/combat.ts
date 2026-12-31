@@ -106,7 +106,7 @@ function* rounds(ctx: Ctx, o: FightOptions, able: (c: Character) => boolean, gea
 
   for (let round = !bombed && (o.start === 'weSurprise' || o.start === 'theySurprise') ? 0 : 1; ; round++) {
     const free = round === 0; // only the side with surprise strikes
-    if (alive().length) yield* scatterTeeth(ctx, o);
+    if (alive().length && !o.over?.()) yield* scatterTeeth(ctx, o);
     const theirs = alive(), up = here().filter(isUp), ours = up.length ? up : here();
     if (!theirs.length) break;
     if (!ours.length || (!up.length && !theirs.some(isUp))) return 'over'; // nobody is left standing
@@ -122,6 +122,7 @@ function* rounds(ctx: Ctx, o: FightOptions, able: (c: Character) => boolean, gea
     for (const side of free ? [weFirst] : [weFirst, !weFirst]) {
       if (side) {
         if (fleeing) {
+          if (!here().some(isUp)) continue; // struck down before they could run (r221b)
           if ((yield* roll(ctx, 1, 'Escape the battle? 4 or more: yes', { section: 'r220' })).total >= 4) {
             leaveTheDead(ctx, ourStart);
             say(ctx, o.section, 'You escape the battle.');

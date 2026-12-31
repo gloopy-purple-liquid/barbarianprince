@@ -186,6 +186,13 @@ export function* removeFromParty(ctx: Ctx, id: string, why: Why, section: string
     for (const o of s.party.filter(o => o.terms.fickle)) yield* removeFromParty(ctx, o.id, 'left', 'r331');
 }
 
+/** They desert if the roll says so. Your true love never does, and is not rolled for; a rival for your love stays on a 3 or more (r228). */
+export function* mayDesert(ctx: Ctx, c: Character, goes: Flow<boolean>, section: string, bookkeeping = false): Flow {
+  if (!ctx.s.party.includes(c) || c === trueLove(ctx.s) || !(yield* goes)) return;
+  if (c.love && (yield* roll(ctx, 1, `Does ${c.name} stay for love? 3 or more: yes`, { section: 'r228', bookkeeping })).total >= 3) return;
+  yield* removeFromParty(ctx, c.id, 'deserted', section);
+}
+
 /** You lose your true love, but not for good: from now on she looks for you (r228). */
 export function partFromLove(s: GameState) {
   const love = trueLove(s)!;
@@ -252,6 +259,7 @@ export function princeDies(ctx: Ctx, reason: string): never {
   Object.assign(p, { endurance: p.endurance - 1, wounds: 0, poison: 0, starvedDays: 0, sunstruck: false });
   s.effects = s.effects.filter(e => e.type !== 'r227' || (e.data as { by: string }).by !== 'prince');
   s.ghoulish = true;
+  s.captive = null; // left for dead, and so free tomorrow
   throw new DayEnds();
 }
 

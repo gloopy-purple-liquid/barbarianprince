@@ -3,7 +3,7 @@ import { hexInfo, nearestSettlement, neighbor } from '../board.ts';
 import { eventHex } from '../places.ts';
 import { amount, choose, confirm, roll, say, type Ctx } from '../flow.ts';
 import { sellTrophies } from '../evening.ts';
-import { allMounted, anyMount, canRide, cost, followers, newHorse, pay, prince, removeFromParty, wits } from '../party.ts';
+import { allMounted, anyMount, canRide, cost, followers, mayDesert, newHorse, pay, prince, removeFromParty, wits } from '../party.ts';
 import { battle, encounter, fly, onto, ride, runRef, type Encounter } from '../refs.ts';
 import { buyMounts } from '../town.ts';
 import { escape, follow, memory } from '../travel.ts';
@@ -121,11 +121,7 @@ function* markOfCain(ctx: Ctx): Flow {
   s.effects.push({ type: 'markOfCain', untilDay: Infinity });
   say(ctx, 'e018', 'You bear the mark of Cain. No monk or priest will join you, and no temple on the map will receive you.');
   const w = wits(s);
-  for (const c of followers(s)) {
-    if (!s.party.includes(c)) continue;
-    const { total } = yield* roll(ctx, 1, `Does ${c.name} desert? More than ${w}: yes`, { section: 'e018' });
-    if (total > w && !c.love) yield* removeFromParty(ctx, c.id, 'deserted', 'e018');
-  }
+  for (const c of followers(s)) yield* mayDesert(ctx, c, (function* () { return (yield* roll(ctx, 1, `Does ${c.name} desert? More than ${w}: yes`, { section: 'e018' })).total > w; })(), 'e018');
 }
 
 export function* e022(ctx: Ctx): Flow<Outcome> {

@@ -807,5 +807,16 @@
   "ruling": "Yes, all of them, a letter of recommendation too. A bonus from the seneschal or the daughter counts for the next roll only.",
   "why": "It is still the same attempt to be received.",
   "decidedBy": "project"
+ },
+ {
+  "id": "temple-feed",
+  "sections": [
+   "r215"
+  ],
+  "issue": "Without water, food needs double for people and mounts. Does feed for mounts also double at Donat's Temple, which lies in the desert?",
+  "sources": "r215a, r215f, map",
+  "ruling": "No. There a mount's feed costs 1 gold or two food units, as in any temple.",
+  "why": "r215f gives the price and the amount for a town, castle or temple without an exception.",
+  "decidedBy": "owner"
  }
 ]
