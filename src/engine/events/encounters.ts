@@ -176,6 +176,7 @@ export function* e128(ctx: Ctx): Flow<Outcome> {
     return 'done';
   };
   yield* sellTrophies(ctx);
+  if (s.today.escaped) return 'dayOver';
   const { total } = yield* roll(ctx, 2, 'What does the merchant have?', { section: 'e128', reads: FIRST });
   switch (total) {
     case 2: {

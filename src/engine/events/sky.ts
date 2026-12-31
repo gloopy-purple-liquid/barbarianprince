@@ -116,7 +116,7 @@ export function* e115(ctx: Ctx): Flow<Outcome> {
 const ally = (ctx: Ctx, i: number): Character => ({ ...eagle(ctx, i), wealth: 0, guide: true, flies: true, eats: 0 });
 export function* e116(ctx: Ctx): Flow<Outcome> {
   yield* e115(ctx);
-  join(ctx, [{ ...ally(ctx, 1), name: 'Eagle guide' }], { type: 'free', leavesAtSettlement: true }, 'e116');
+  join(ctx, [{ ...ally(ctx, 1), name: 'Eagle guide' }], { type: 'free', leavesForNight: true }, 'e116');
   return 'dayOver';
 }
 export function* e117(ctx: Ctx): Flow<Outcome> {

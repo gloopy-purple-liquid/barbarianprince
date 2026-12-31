@@ -44,6 +44,7 @@ export function* visit(ctx: Ctx, id: string, raid: boolean): Flow<Outcome> {
   try { return yield* runSection(ctx, id); } finally { ctx.raid = false; }
 }
 function* plunder(ctx: Ctx, section: string, times: number): Flow {
+  if (ctx.s.today.escaped) return; // you ran from a follower who wanted a share
   const { total } = yield* roll(ctx, 1, `How much food do you find? (${times} times the die)`, { section });
   ctx.s.food += times * total;
   say(ctx, section, `You take ${times * total} food.`);
@@ -488,7 +489,7 @@ export function* e094(ctx: Ctx): Flow<Outcome> {
 export function* e098(ctx: Ctx): Flow<Outcome> {
   const lair = (yield* roll(ctx, 1, 'Is the dragon at its lair? 1 or 2: yes', { section: 'e098' })).total <= 2;
   return yield* encounter(ctx, { section: 'e098', foes: [make(ctx, 'Dragon', 'dragon', 10, 11, lair ? 110 : 30)], fightOptions: { noEscape: true }, *onKilled(ctx) {
-    if (lair) yield* gainGold(ctx, yield* rollWealth(ctx, 60, 'e098', 'The rest of the hoard'), 'e098');
+    if (lair && !ctx.s.today.escaped) yield* gainGold(ctx, yield* rollWealth(ctx, 60, 'e098', 'The rest of the hoard'), 'e098');
     gainItem(ctx, 'dragonsEye', 'e098');
   } });
 }

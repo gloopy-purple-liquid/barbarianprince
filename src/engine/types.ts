@@ -13,6 +13,8 @@ export interface Terms {
   groupId?: string;
   paidThroughDay?: number;
   leavesAtSettlement?: boolean;
+  /** Leaves when a day ends in a town, castle or temple (e116). */
+  leavesForNight?: boolean;
   /** Leaves if anyone in the party is abandoned or killed (r331). */
   fickle?: boolean;
 }
@@ -178,6 +180,8 @@ export interface Today {
   loyal: boolean;
   /** Nothing can be buried in this weather (e086). */
   noCache: boolean;
+  /** On the eagles' crag in this hex: come down first, or travel on (e114). */
+  crag: HexId | null;
   /** Surrounded by water (e092). */
   stranded: boolean;
   /** The Falcon or the eagles act as a guide (e107, e114). */

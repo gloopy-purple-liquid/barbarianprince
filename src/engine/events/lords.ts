@@ -267,7 +267,7 @@ export function* e160(ctx: Ctx): Flow<Outcome> {
       const walking = s.party.filter(c => !c.flies && !c.noMount).length - allMounts(s).length;
       for (let i = 0; i < Math.max(0, walking) + 1; i++) s.spareMounts.push(newHorse(s));
       say(ctx, 'e160', 'She gives you mounts for everyone, and a pack-horse.');
-      if (!elsewhere(ctx)) {
+      if (!elsewhere(ctx) && !s.today.escaped) {
         s.today.guest = true;
         for (const c of s.party) c.wounds = c.poison = 0;
         say(ctx, 'e160', 'There is a grand feast tonight, and her healers cure every wound.');
@@ -276,7 +276,7 @@ export function* e160(ctx: Ctx): Flow<Outcome> {
   }
   if (!blackmail) return 'dayOver';
   memory(s, AERAVIR).barred = true;
-  return elsewhere(ctx) ? 'dayOver' : yield* escape(ctx);
+  return elsewhere(ctx) || s.today.escaped ? 'dayOver' : yield* escape(ctx);
 }
 
 export function* e161(ctx: Ctx): Flow<Outcome> {
@@ -393,11 +393,12 @@ export function* coup(ctx: Ctx): Flow {
   if (dead && ctx.s.party.some(c => c.heir)) finish(ctx, true, 'The false Baron is dead. The new Baron of Huldra marches north with you, and the throne is yours.');
 }
 export function* jewels(ctx: Ctx): Flow {
+  const castle = memory(ctx.s);
   loseItem(ctx.s, 'foulbane');
   say(ctx, 'e146', 'Protected by the foulbane, you steal the Count’s jewels.');
   yield* treasure(ctx, 110, 'e146');
-  memory(ctx.s).barred = true;
-  yield* escape(ctx);
+  castle.barred = true;
+  if (!ctx.s.today.escaped) yield* escape(ctx); // or you ran already, from a follower who wanted a share
 }
 /** The morning after a night with the elves (e072). */
 export function* elvesAction(ctx: Ctx): Flow {

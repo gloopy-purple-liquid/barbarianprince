@@ -283,7 +283,7 @@ export function* e133(ctx: Ctx): Flow<Outcome> {
   if (!s.today.supper) {
     say(ctx, 'e133', 'Among many skeletons you find things worth 50 gold.');
     yield* gainGold(ctx, 50, 'e133');
-    s.today.beforeMeal.push('e133');
+    if (!s.today.escaped) s.today.beforeMeal.push('e133'); // the curse is on this place
     return 'dayOver';
   }
   say(ctx, 'e133', 'As you sit down to eat, a plague of madness strikes.');

@@ -29,12 +29,6 @@ export function* moveTo(ctx: Ctx, to: HexId, section: string): Flow {
       if (yield* atLeast(ctx, 'e011', 6, 'Does the farmer’s youngest son come with you?'))
         join(ctx, [newCharacter(newId(s, 'c'), 'Farmer’s son', 'human', 3, 4, { guide: true, guideNear: from, guideWithin: 2 })], { type: 'free' }, 'e011');
     }
-    for (const e of s.effects.filter(e => e.type === 'elope')) {
-      const { home, id } = e.data as { home: HexId; id: string };
-      if (home !== from) continue;
-      s.effects = s.effects.filter(x => x !== e);
-      if (find(s, id)) yield* elope(ctx); // she may have been lost before you left
-    }
     s.cameFrom = from;
     s.blocked = null;
   }
@@ -43,6 +37,13 @@ export function* moveTo(ctx: Ctx, to: HexId, section: string): Flow {
   const { name, terrain } = hexInfo(to);
   say(ctx, section, `You enter hex ${to}${name ? ', ' + name : ''} (${terrain}).`);
   if (settled(s, to)) for (const c of followers(s).filter(c => c.terms.leavesAtSettlement && !c.love)) yield* removeFromParty(ctx, c.id, 'left', 'r335');
+  // Last, because a quarrel over her jewellery can make you run on from here (r340).
+  for (const e of s.effects.filter(e => e.type === 'elope')) {
+    const { home, id } = e.data as { home: HexId; id: string };
+    if (home !== from || to === from) continue;
+    s.effects = s.effects.filter(x => x !== e);
+    if (find(s, id)) yield* elope(ctx); // she may have been lost before you left
+  }
 }
 
 /** Must the river be crossed to go this way? Someone who got lost after crossing is already over it (r205d). */
@@ -73,6 +74,7 @@ function* lostRoll(ctx: Ctx, line: Line): Flow<boolean> {
 
 /** Check one line of the Travel Table. Null means nothing happened. */
 export function* travelEvent(ctx: Ctx, line: Line): Flow<Outcome | null> {
+  if (ctx.s.today.escaped) return 'dayOver'; // no new event where you run to (r218)
   const { event, refs } = tables.travel[line];
   const what = line === 'road' ? 'Road event' : line === 'river' ? 'River event' : `Travel event in ${line}`;
   ctx.s.trail = ['r207'];
@@ -134,7 +136,7 @@ function* highPass(ctx: Ctx): Flow {
 /** What waits in this hex after the normal travel events: something you were told about (e006, e008), or found before. */
 function* arrive(ctx: Ctx, to: HexId, o: Outcome | null): Flow<Outcome | null> {
   const { s } = ctx, m = memory(s, to), secret = m.secret, hidden = hiddenAt(s, to);
-  if (s.hex !== to || s.today.hiding) return o;
+  if (s.hex !== to || s.today.hiding || s.today.escaped) return o;
   if (hidden && (!hidden.open || hidden.id === 'e068') && s.trail.at(-1) !== hidden.id) {
     s.trail = [];
     if (!hidden.open) return yield* runSection(ctx, hidden.id);
