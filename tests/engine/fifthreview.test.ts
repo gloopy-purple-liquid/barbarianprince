@@ -2,6 +2,7 @@
 import { describe, expect, test } from 'vitest';
 import { fight } from '../../src/engine/combat.ts';
 import { day } from '../../src/engine/day.ts';
+import { evening } from '../../src/engine/evening.ts';
 import { runSection } from '../../src/engine/events/index.ts';
 import { DayEnds, GameOver, type Ctx } from '../../src/engine/flow.ts';
 import { travelAction } from '../../src/engine/travel.ts';
@@ -97,4 +98,11 @@ describe('over the river, the road on the near bank is out of reach (r205d)', ()
   });
   test('from the near bank nothing changes', () => expect(go(null, '1317')).toEqual({ hex: '1317', note: 'by road', odds: null, river: false, road: true, lost: false }));
   test('nor does the bridge', () => expect(go(null, '1319')).toEqual({ hex: '1319', note: 'by road', odds: null, river: false, road: true, lost: false }));
+});
+
+test('feed for a mount does not double at the temple in the desert (r215)', () => {
+  const c = mkCtx([], { hex: '1309', food: 9, spareMounts: [{ id: 'm', kind: 'horse', starvedDays: 0 }] });
+  const seen = play(c, evening(c), () => 1, p => (p.kind === 'choose' ? p.options[0].id : p.kind === 'amount' ? p.min : undefined));
+  const feed = seen.find(p => p.kind === 'choose' && p.text === 'Your mounts must be fed.');
+  expect(feed?.kind === 'choose' && feed.options.map(o => o.label)).toEqual(['Buy feed for 1 mount (1 gold)', 'Give them 2 of your 9 food', 'Let them go hungry']);
 });
