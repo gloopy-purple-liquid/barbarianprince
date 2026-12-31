@@ -2,8 +2,8 @@
 import { hexInfo, neighbor } from '../board.ts';
 import { FIRST, atLeast, choose, confirm, oneOf, roll, say, type Ctx } from '../flow.ts';
 import { gainItem, loseItem, resist } from '../items.ts';
-import { buySome, allMounted, canRide, cost, followers, gainGold, isA, isUp, join, newHorse, pay, prince, princeDies, removeFromParty, scatter, settleLoads, stranded, strip, trueLove, wits, wound } from '../party.ts';
-import { eventHex, memory, settled, transport } from '../places.ts';
+import { buySome, allMounted, canRide, cost, followers, gainGold, harm, isA, isDead, isUp, join, newHorse, pay, prince, princeDies, removeFromParty, scatter, settleLoads, stranded, strip, trueLove, wits, wound } from '../party.ts';
+import { eventHex, flooded, memory, settled, transport } from '../places.ts';
 import { anyItem, anyOf, CLERGY, LEARNED, MAGIC } from '../possessions.ts';
 import { battle, encounter, fly, onto, remaining, ride, runRef, victim, type Encounter, type EncounterOptions } from '../refs.ts';
 import { buyMounts } from '../town.ts';
@@ -144,8 +144,8 @@ export function* e016(ctx: Ctx): Flow<Outcome> {
   const { total: n } = yield* roll(ctx, 1, 'How many wounds does the magic do? One of them is poison', { section: 'e016' });
   scatter(ctx, 'e016', 'All your followers die or flee.');
   s.spareMounts = [];
-  yield* wound(ctx, 'prince', 1, 'e016', true);
-  yield* wound(ctx, 'prince', n - 1, 'e016');
+  yield* wound(ctx, 'prince', 1, 'e016', true, true);
+  yield* wound(ctx, 'prince', n - 1, 'e016', false, true);
   if (!stranded(s)) yield* settleLoads(ctx);
   return 'dayOver';
 }
@@ -178,7 +178,9 @@ function fireballs(foes: Character[], wizard: Character): Encounter['fightOption
     if (foe !== wizard || !(yield* atLeast(ctx, 'e023', 5, 'Does the wizard throw a fireball?'))) return false;
     if (!(yield* resist(ctx, 'e023', 'A fireball roars toward you.'))) {
       const { total: n } = yield* roll(ctx, 1, 'How many wounds does the fireball do to each of you?', { section: 'e023' });
-      for (const c of [...ctx.s.party]) yield* wound(ctx, c.id, n, 'e023');
+      // What follows from the wounds is settled once, after all their strikes. Only death does not wait.
+      for (const c of [...ctx.s.party]) yield* harm(ctx, c, n, 'e023', { magic: true });
+      if (isDead(prince(ctx.s))) princeDies(ctx, 'The Barbarian Prince is dead.');
     }
     if (wizard.wounds > 0) { foes.splice(foes.indexOf(wizard), 1); say(ctx, 'e023', 'The wizard escapes in the smoke.'); }
     return true;
@@ -300,21 +302,28 @@ export function* e053(ctx: Ctx): Flow<Outcome> {
 }
 const GOBLIN = (ctx: Ctx, i: number) => make(ctx, `Goblin ${i}`, 'goblin', 3, 3, 1);
 export function* e054(ctx: Ctx): Flow<Outcome> {
-  const { s } = ctx, home = s.hex;
-  memory(s).keep = true;
+  const { s } = ctx, home = eventHex(s), from = s.hex;
+  memory(s, home).keep = true;
   const back = function* (): Flow<Outcome> { transport(s, home); return yield* runSection(ctx, 'e061'); };
   if ((yield* choose(ctx, 'e054', 'Goblins charge at you from the Goblin King’s keep.', [{ id: 'run', label: 'Run for it' }, { id: 'yield', label: 'Surrender' }])) === 'yield') return yield* back();
   yield* escape(ctx);
-  if (s.hex === home) return yield* back(); // nowhere to run (e092)
+  if (s.hex === from) return yield* back(); // nowhere to run (e092)
   if (!(yield* outwits(ctx, 'e054', 'Do the goblins keep up with you?', true))) { say(ctx, 'e054', 'You lose them.'); return 'dayOver'; }
   if ((yield* choose(ctx, 'e054', 'The goblins have caught up with you.', [{ id: 'fight', label: 'Fight to the death' }, { id: 'yield', label: 'Surrender' }])) === 'yield') return yield* back();
   const { total: n } = yield* roll(ctx, 3, 'How many goblins?', { section: 'e054' });
   yield* battle(ctx, { section: 'e054', foes: [make(ctx, 'Hobgoblin leader', 'hobgoblin', 6, 5, 4), ...makeMany(n, i => GOBLIN(ctx, i))] }, 'weFirst', { noEscape: true });
   return 'dayOver';
 }
+/** On a knoll in the flood you can neither run from a band that has not seen you nor follow it (e092). */
+export function cutOff(ctx: Ctx, section: string): boolean {
+  if (!ctx.s.today.stranded) return false;
+  say(ctx, section, 'With water all around you can neither follow them nor get away. They pass by without seeing you.');
+  return true;
+}
 export function* e055(ctx: Ctx): Flow<Outcome> {
   const { total: n } = yield* roll(ctx, 2, 'How many orcs?', { section: 'e055' });
   const enc: Encounter = { section: 'e055', camp: 'weSurprise', foes: [make(ctx, 'Orc chieftain', 'orc', 5, 6, 7), ...makeMany(n - 1, i => make(ctx, `Orc ${i}`, 'orc', 4, 5, 1))] };
+  if (cutOff(ctx, 'e055')) return 'done';
   if ((yield* choose(ctx, 'e055', `You see ${n} orcs in the distance.`, [{ id: 'escape', label: 'Escape' }, { id: 'follow', label: 'Follow them' }])) === 'escape') return yield* escape(ctx);
   yield* follow(ctx, 'e055');
   if (yield* outwits(ctx, 'e055', 'Do they discover you?')) { yield* battle(ctx, enc, 'weFirst'); return 'dayOver'; }
@@ -340,7 +349,7 @@ export function* e058(ctx: Ctx): Flow<Outcome> {
   const { s } = ctx, { total: n } = yield* roll(ctx, 1, 'How many dwarves?', { section: 'e058', mods: [mod('booklet', 1)] });
   const enc: Encounter = { section: 'e058', foes: makeMany(n, i => make(ctx, `Dwarf ${i}`, 'dwarf', 5, 6, 10)) };
   if (s.party.length < n) {
-    const a = yield* choose(ctx, 'e058', `You see ${n} dwarves before they see you.`, [{ id: 'meet', label: 'Go to meet them' }, { id: 'follow', label: 'Follow them' }, { id: 'hide', label: 'Hide' }, { id: 'escape', label: 'Escape' }]);
+    const a = yield* choose(ctx, 'e058', `You see ${n} dwarves before they see you.`, [{ id: 'meet', label: 'Go to meet them' }, { id: 'follow', label: 'Follow them', ...flooded(s) }, { id: 'hide', label: 'Hide' }, { id: 'escape', label: 'Escape', ...flooded(s) }]);
     if (a === 'hide') return yield* hide(ctx);
     if (a === 'escape') return yield* escape(ctx);
     if (a === 'follow') {
@@ -369,7 +378,7 @@ const elfOptions = (ctx: Ctx, without: string[] = []): EncounterOptions => ({ wi
 export function* e071(ctx: Ctx): Flow<Outcome> { return yield* encounter(ctx, yield* elfBand(ctx), elfOptions(ctx)); }
 export function* e072(ctx: Ctx): Flow<Outcome> {
   const met = ctx.band?.section === 'e071', enc = met ? ctx.band! : yield* elfBand(ctx);
-  if (!(yield* confirm(ctx, 'e072', `${enc.foes.length} elves bid you follow them.`, 'Follow them', 'Refuse'))) return met ? 'retry' : yield* encounter(ctx, enc, elfOptions(ctx, ['talk']));
+  if ((yield* choose(ctx, 'e072', `${enc.foes.length} elves bid you follow them.`, [{ id: 'yes', label: 'Follow them', ...flooded(ctx.s) }, { id: 'no', label: 'Refuse' }])) === 'no') return met ? 'retry' : yield* encounter(ctx, enc, elfOptions(ctx, ['talk']));
   yield* byTheElves(ctx, enc);
   return 'dayOver';
 }

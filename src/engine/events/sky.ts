@@ -97,8 +97,8 @@ export function* e113(ctx: Ctx): Flow<Outcome> {
   return 'dayOver';
 }
 export function* e114(ctx: Ctx): Flow<Outcome> {
-  yield* follow(ctx, 'e114');
   ctx.s.today.eagles = true;
+  yield* follow(ctx, 'e114');
   tomorrow(ctx.s, { id: 'e114' });
   say(ctx, 'e114', 'The eagles will hunt with you tonight, and you camp on a high crag.');
   return 'dayOver';

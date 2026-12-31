@@ -1,12 +1,12 @@
 import { hexInfo, isNorth } from './board.ts';
 import { eaglesLeave, evening } from './evening.ts';
 import { wakeUp } from './events/hazards.ts';
-import { dawn, mountsAfter, nightfall, plague } from './events/aftermath.ts';
+import { comeDown, dawn, mountsAfter, nightfall, plague } from './events/aftermath.ts';
 import { heldDay } from './events/captivity.ts';
 import { archAction, openBox, portalAction } from './events/delves.ts';
 import { audienceAction, barrier, coup, elvesAction, heirAction, jewels } from './events/lords.ts';
 import { wearSashes } from './items.ts';
-import { settled, siteOf } from './places.ts';
+import { flooded, settled, siteOf } from './places.ts';
 import { anyOf, MAGIC, morningUses, usePossession } from './possessions.ts';
 import { raftAction } from './raft.ts';
 import { runSection } from './events/index.ts';
@@ -43,7 +43,7 @@ export type Action = Option & { id: 'rest' | 'travel' | 'cache' | 'news' | 'hire
 export function legalActions(s: GameState): Action[] {
   const site = siteOf(s), here = s.hexMemory[s.hex] ?? {}, town = settled(s);
   const helpless = !s.party.some(isUp) ? { disabled: 'You are unconscious and alone.' } : {};
-  const actions: Action[] = [{ id: 'rest', label: 'Rest' }, { id: 'travel', label: 'Travel', ...helpless, ...(s.today.stranded ? { disabled: 'There is water all around.' } : {}) }];
+  const actions: Action[] = [{ id: 'rest', label: 'Rest' }, { id: 'travel', label: 'Travel', ...helpless, ...flooded(s) }];
   if (here.caches?.length || here.clues?.length) actions.push({ id: 'cache', label: here.clues?.length ? 'Search for hidden treasure' : 'Search for your cache', ...helpless });
   if (town) actions.push({ id: 'news', label: 'Seek news and information', ...helpless, ...(s.hexMemory[s.hex]?.hidden?.id === 'e065' ? { disabled: 'Nobody here knows anything of the world.' } : {}) });
   if (site === 'town' || site === 'castle') actions.push({ id: 'hire', label: 'Seek to hire followers', ...helpless, ...(here.noHire ? { disabled: 'Nobody here will follow you.' } : {}) });
@@ -52,12 +52,12 @@ export function legalActions(s: GameState): Action[] {
     const cursed = hexInfo(s.hex).site === 'temple' && s.effects.some(e => e.type === 'markOfCain');
     actions.push({ id: 'audience', label: 'Seek an audience', ...helpless, ...(cursed ? { disabled: 'You bear the mark of Cain.' } : here.noAudience ? { disabled: 'You have been refused for good.' } : barrier(s) ? { disabled: barrier(s)! } : {}) });
   }
-  if (site === 'temple') actions.push({ id: 'offering', label: 'Make an offering', ...helpless, ...(here.abandoned ? { disabled: 'The temple is abandoned.' } : {}) });
+  if (site === 'temple') actions.push({ id: 'offering', label: 'Make an offering', ...helpless });
   if (site === 'ruins') actions.push({ id: 'ruins', label: 'Search the ruins', ...helpless });
-  if (s.raft?.includes(s.hex)) actions.push({ id: 'raft', label: 'Travel by raft', ...helpless, ...(s.today.stranded ? { disabled: 'There is water all around.' } : {}) });
+  if (s.raft?.includes(s.hex)) actions.push({ id: 'raft', label: 'Travel by raft', ...helpless, ...flooded(s) });
   if (here.arch && anyOf(s, MAGIC)) actions.push({ id: 'arch', label: 'Travel through the arch', ...helpless });
   if (here.portal && (s.portals || followers(s).some(c => c.south))) actions.push({ id: 'portal', label: 'Enter the Gateway to Darkness', ...helpless });
-  if (s.effects.some(e => e.type === 'elves' && e.untilDay === s.day)) actions.push({ id: 'elves', label: 'Follow the elves', ...helpless });
+  if (s.effects.some(e => e.type === 'elves' && e.untilDay === s.day)) actions.push({ id: 'elves', label: 'Follow the elves', ...helpless, ...flooded(s) });
   if (s.secrets.includes('e144')) {
     if (s.hex === '1611' && !s.party.some(c => c.heir)) actions.push({ id: 'heir', label: 'Free the heir of Huldra', ...helpless });
     if (s.hex === '1212' && s.party.some(c => c.heir)) actions.push({ id: 'coup', label: 'Attack the Baron by night', ...helpless });
@@ -134,7 +134,7 @@ function* daytime(ctx: Ctx): Flow {
   let a = 'dawn';
   if (s.today.escaped) s.raft = null;
   // Running or hiding from what came at dawn takes the rest of the day (r218).
-  while (!s.today.escaped && !s.today.hiding) {
+  while (!s.today.escaped && !s.today.hiding && !s.today.spent) {
     a = yield* choose(ctx, 'r203', `Day ${s.day}. What will you do today?`, [...legalActions(s), ...(morningUses(s).length ? [{ id: 'items', label: 'Use or hide what you carry' }] : []), { id: 'hand', label: 'Fix something by hand' }]);
     if (a === 'hand') {
       // Running from a fight takes the rest of the day (r218).
@@ -142,8 +142,7 @@ function* daytime(ctx: Ctx): Flow {
     }
     else if (a === 'items') yield* usePossession(ctx, openBox);
     else if (a === 'land') { // takes no action, but there may be an event (e114)
-      s.today.crag = null;
-      yield* travelEvent(ctx, hexInfo(s.hex).terrain);
+      yield* comeDown(ctx);
     }
     else {
       s.today.action = a;
@@ -163,7 +162,7 @@ function* daytime(ctx: Ctx): Flow {
     s.trail = ['r203'];
   }
   // However you came to be here for the night, by air, by raft or blown by the wind (e054).
-  if (s.hexMemory[s.hex]?.keep) yield* runSection(ctx, 'e061');
+  if (s.hexMemory[s.hex]?.keep && !s.today.eagles) yield* runSection(ctx, 'e061');
   yield* mountsAfter(ctx, a);
   if (isNorth(s.hex)) { s.trail = []; yield* runSection(ctx, 'e002'); }
   yield* night(ctx);

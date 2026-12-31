@@ -830,5 +830,44 @@
   "ruling": "No. There a mount's feed costs 1 gold or two food units, as in any temple.",
   "why": "r215f gives the price and the amount for a town, castle or temple without an exception.",
   "decidedBy": "owner"
+ },
+ {
+  "id": "flood-band",
+  "sections": [
+   "e052",
+   "e055",
+   "e092"
+  ],
+  "issue": "Stranded by the flood, you see a band before it sees you. The booklet lets you only escape or follow, and the flood allows neither.",
+  "sources": "e052, e055, e092",
+  "ruling": "They pass by without seeing you.",
+  "why": "They have not seen you, and there is water between you.",
+  "decidedBy": "project"
+ },
+ {
+  "id": "crag-day",
+  "sections": [
+   "e114"
+  ],
+  "issue": "You come down from the eagles’ crag, and the event there takes the rest of the day. Do you still have an action?",
+  "sources": "e114, e079, r341",
+  "ruling": "No. But if you find a town, castle, temple or ruins there, you can still act.",
+  "why": "Such events say that the day is over, and such places say that you can act there as if they were on the map.",
+  "decidedBy": "project"
+ },
+ {
+  "id": "lost-arrest",
+  "sections": [
+   "r205",
+   "e059",
+   "e066",
+   "e165",
+   "e166"
+  ],
+  "issue": "Lost, you are arrested in a hidden place in the hex you tried to enter. Where are you held?",
+  "sources": "r205, e060",
+  "ruling": "There, not in the hex you failed to leave.",
+  "why": "They hold you in their own place.",
+  "decidedBy": "project"
  }
 ]

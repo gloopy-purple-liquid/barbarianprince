@@ -94,9 +94,15 @@ function* hireSome(ctx: Ctx, ref: string, enc: Encounter, wage: number): Flow<Ou
   return yield* joinAll(ctx, enc, all.slice(0, n), { type: 'wage', wage, paidThroughDay: s.day });
 }
 
+/** The flood keeps you here, and so whoever you face too (e092). */
+function cannotLeave(ctx: Ctx): boolean {
+  if (ctx.s.today.stranded) say(ctx, 'e092', 'There is water all around. You cannot get away.');
+  return ctx.s.today.stranded;
+}
 /** Leave behind whoever cannot keep up, or stand and fight (r312, r313). */
 function* rideAway(ctx: Ctx, ref: string, enc: Encounter, flying: boolean): Flow<Outcome> {
   const { s } = ctx;
+  if (cannotLeave(ctx)) return 'retry';
   const winged = [...s.party.map(c => c.mount), ...s.spareMounts].filter(m => m?.kind === 'pegasus').length + s.party.filter(c => c.steed).length;
   let spare = winged - s.party.filter(c => c.mount?.kind === 'pegasus').length;
   const able = flying ? s.party.filter(c => c.flies || (!exhausted(s) && !c.noMount && (c.mount?.kind === 'pegasus' || spare-- > 0))).map(c => c.id) : mountedIds(s);
@@ -138,6 +144,7 @@ const surprised = (how: 'equal' | 'exceed'): Handler => function* (ctx, enc, _o,
 };
 const start = (how: FightStart): Handler => (ctx, enc) => battle(ctx, enc, how);
 const escapeIf = (how: 'equal' | 'exceed'): Handler => function* (ctx, enc, _o, ref) {
+  if (cannotLeave(ctx)) return 'retry';
   return (yield* witsRoll(ctx, ref, enc, how, 'Do you talk your way out?')) ? yield* escape(ctx) : 'retry';
 };
 const hideIf = (how: 'equal' | 'exceed'): Handler => function* (ctx, enc, _o, ref) {
@@ -162,7 +169,7 @@ const refs: Record<string, Handler> = {
   },
   r304: start('weFirst'), r305: attack('equal'), r306: attack('exceed'), r307: start('theyFirst'),
   r308: surprised('equal'), r309: surprised('exceed'), r310: start('theySurprise'),
-  r311: ctx => escape(ctx),
+  *r311(ctx) { return cannotLeave(ctx) ? 'retry' : yield* escape(ctx); },
   r312: (ctx, enc, _o, ref) => rideAway(ctx, ref, enc, false),
   r313: (ctx, enc, _o, ref) => rideAway(ctx, ref, enc, true),
   r314: escapeIf('equal'), r315: escapeIf('exceed'),
@@ -314,7 +321,7 @@ export function* encounter(ctx: Ctx, enc: Encounter, o: EncounterOptions = {}): 
   for (;;) {
     const options: Option[] = [
       ...Object.keys(table).filter(id => !o.without?.includes(id)).map(id => ({ id, label: labels[id] ?? id, odds: oddsOf(table[id], o.dieMods?.(id)), ...(tried.has(id) ? { disabled: 'You tried that already.' } : {}) })),
-      ...(o.shortcuts ?? []).filter(x => !tried.has(x.id)).map(({ id, label }) => ({ id, label })),
+      ...(ctx.s.today.stranded ? [] : o.shortcuts ?? []).filter(x => !tried.has(x.id)).map(({ id, label }) => ({ id, label })),
     ];
     if (options.every(x => x.disabled)) return yield* runRef(ctx, 'r330', enc);
     ctx.s.trail = [...trail];

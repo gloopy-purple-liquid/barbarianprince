@@ -3,7 +3,7 @@ import { allHexes, allSites, nearest, neighbor } from '../board.ts';
 import { FIRST, choose, confirm, DayEnds, oneOf, passDays, roll, say, type Ctx } from '../flow.ts';
 import { gainItem, gainTeeth, resist } from '../items.ts';
 import { find, followers, gainGold, isA, isDead, isUp, newHorse, prince, princeDies, removeFromParty, scatter, settleLoads, strip, wits, wound } from '../party.ts';
-import { memory } from '../places.ts';
+import { eventHex, memory } from '../places.ts';
 import { anyItem, anyOf, CLERGY, LEARNED, MAGIC } from '../possessions.ts';
 import { battle, runRef } from '../refs.ts';
 import { searchRuins } from '../town.ts';
@@ -179,8 +179,8 @@ export function* e043(ctx: Ctx): Flow<Outcome> {
   const spell = known ?? (yield* ask('What does the spell do?')), take = () => { gainItem(ctx, item, 'e043'); return 'dayOver' as const; };
   if (spell === 'fear') { say(ctx, 'e043', 'There was nothing to fear.'); return take(); }
   if (yield* resist(ctx, 'e043', 'The spell strikes at you.')) return take();
-  if (spell === 'shock') { yield* wound(ctx, 'prince', 1, 'e043'); say(ctx, 'e043', 'You are thrown back.'); return 'dayOver'; }
-  const burn = function* (): Flow { yield* wound(ctx, 'prince', (yield* roll(ctx, 1, 'How many wounds do you suffer?', { section: 'e043' })).total, 'e043', spell === 'poison'); };
+  if (spell === 'shock') { yield* wound(ctx, 'prince', 1, 'e043', false, true); say(ctx, 'e043', 'You are thrown back.'); return 'dayOver'; }
+  const burn = function* (): Flow { yield* wound(ctx, 'prince', (yield* roll(ctx, 1, 'How many wounds do you suffer?', { section: 'e043' })).total, 'e043', spell === 'poison', true); };
   yield* burn();
   if (spell === 'poison') return take();
   if (!isUp(prince(s))) { say(ctx, 'e043', 'You collapse before you reach the altar.'); return 'dayOver'; }
@@ -215,7 +215,7 @@ export function* e044(ctx: Ctx): Flow<Outcome> {
   return 'dayOver';
 }
 export function* e045(ctx: Ctx): Flow<Outcome> {
-  memory(ctx.s).arch = true;
+  memory(ctx.s, eventHex(ctx.s)).arch = true;
   say(ctx, 'e045', anyOf(ctx.s, MAGIC)
     ? 'The runes tell of travel to any place. From tomorrow you can choose the arch as your day’s action here.'
     : 'Nobody in your party can read the runes. With a magician, wizard or witch you could use the arch.');
@@ -234,7 +234,7 @@ export function* archAction(ctx: Ctx): Flow<'stayed' | void> {
 }
 export function* e046(ctx: Ctx): Flow<Outcome> {
   const { s } = ctx;
-  memory(s).portal = true;
+  memory(s, eventHex(s)).portal = true;
   if (!s.portals && !followers(s).some(c => c.south)) { say(ctx, 'e046', 'You see a black portal, and nobody can tell you what it is.'); return 'dayOver'; }
   if (yield* confirm(ctx, 'e046', 'It is a Gateway to Darkness. You can go in only alone, leaving all followers and mounts for good, and must kill what guards it. You would come out in the past.', 'Enter', 'Leave it alone')) yield* portalAction(ctx);
   return 'dayOver';

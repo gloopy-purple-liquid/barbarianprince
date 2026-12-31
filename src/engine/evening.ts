@@ -10,8 +10,10 @@ import { itemName, ITEM_SECTION } from './sections.ts';
 import { tables } from './tables.ts';
 import type { Character, Flow, GameState, Mount, Option } from './types.ts';
 
+/** You spend the night in a town, castle or temple, not on the eagles' crag above it (e114). */
+const lodged = (s: GameState) => settled(s) && !s.today.eagles;
 /** Food and rooms are for sale tonight. */
-export const inTown = (s: GameState) => settled(s) || s.today.asTown;
+export const inTown = (s: GameState) => lodged(s) || s.today.asTown;
 /** Supper is still to be found, and not given to you. */
 export const mealDue = (s: GameState) => !s.today.peopleServed && !s.today.fed && !s.today.guest;
 /** Food units the party eats in a day. */
@@ -235,7 +237,7 @@ function* lodging(ctx: Ctx): Flow {
 /** Food to carry, sold only to those who spent the whole day here (r215e). */
 function* stores(ctx: Ctx): Flow {
   const { s } = ctx, { action, startHex } = s.today;
-  if (!settled(s) || startHex !== s.hex || action === null || action === 'travel') return;
+  if (!lodged(s) || startHex !== s.hex || action === null || action === 'travel') return;
   const half = s.hexMemory[s.hex]?.halfPrice || haggling(s), most = affordable(s, prince(s).gold * 2 + 1);
   const n = yield* amount(ctx, 'r215', `Buy how much food to carry, at ${half ? 'half a' : '1'} gold each? You have ${prince(s).gold} gold.`, 0, most);
   if (!n) return;
@@ -257,7 +259,7 @@ export function* sellTrophies(ctx: Ctx): Flow {
 }
 function* market(ctx: Ctx): Flow {
   const { s } = ctx;
-  if (!settled(s)) return;
+  if (!lodged(s)) return;
   const home = s.hex;
   yield* sellTrophies(ctx);
   if (s.hex !== home) return;
@@ -277,7 +279,7 @@ function* market(ctx: Ctx): Flow {
 /** The eagle guide does not stay the night in a town, castle or temple (e116), other than at its own lair. */
 export function* eaglesLeave(ctx: Ctx): Flow {
   const { s } = ctx;
-  if (!settled(s) || (s.hexMemory[s.hex]?.lair && s.today.fed)) return;
+  if (!lodged(s) || (s.hexMemory[s.hex]?.lair && s.today.fed)) return;
   for (const c of followers(s).filter(c => c.terms.leavesForNight)) yield* removeFromParty(ctx, c.id, 'left', 'e116');
 }
 
@@ -285,7 +287,7 @@ export function* evening(ctx: Ctx): Flow {
   const { s } = ctx;
   yield* eaglesLeave(ctx);
   s.trail = ['r215'];
-  if (siteOf(s) === 'castle' && s.hexMemory[s.hex]?.welcome) s.today.guest = true;
+  if (siteOf(s) === 'castle' && lodged(s) && s.hexMemory[s.hex]?.welcome) s.today.guest = true;
   yield* hunt(ctx);
   for (const c of s.party) delete c.sunstruck;
   s.today.supper = true;

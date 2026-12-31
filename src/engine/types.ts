@@ -182,6 +182,8 @@ export interface Today {
   noCache: boolean;
   /** On the eagles' crag in this hex: come down first, or travel on (e114). */
   crag: HexId | null;
+  /** What happened when you came down from it took the rest of the day. */
+  spent: boolean;
   /** Surrounded by water (e092). */
   stranded: boolean;
   /** The Falcon or the eagles act as a guide (e107, e114). */
