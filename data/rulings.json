@@ -758,5 +758,16 @@
   "ruling": "Yes.",
   "why": "The event says he carries it.",
   "decidedBy": "owner"
+ },
+ {
+  "id": "roads-on-the-line",
+  "sections": [
+   "r204"
+  ],
+  "issue": "The North Pass road runs along the line between 1804 and 1904, and later between 1805 and 1906, and enters and leaves 1905 at their corners. The Lost Road runs along the line between 1910 and 2010 in the same way.",
+  "sources": "map",
+  "ruling": "The hexes on both sides are on the road. You can follow it from 1804 or 1904 to 1905, and from 1905 to the Temple of Zhor in 1805 directly or by way of 1906. The Lost Road can be followed from 1911 to 1910 or 2010, and between those two.",
+  "why": "That is how the road is drawn.",
+  "decidedBy": "project"
  }
 ]
