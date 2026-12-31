@@ -2,7 +2,7 @@
 import { hexInfo, neighbor } from '../board.ts';
 import { amount, atLeast, choose, confirm, oneOf, roll, say, type Ctx } from '../flow.ts';
 import { gainItem, loseItem, resist } from '../items.ts';
-import { allMounted, anyMount, cost, followers, gainGold, isA, isUp, join, newHorse, pay, prince, princeDies, removeFromParty, scatter, settleLoads, stranded, strip, trueLove, wits, wound } from '../party.ts';
+import { allMounted, canRide, cost, followers, gainGold, isA, isUp, join, newHorse, pay, prince, princeDies, removeFromParty, scatter, settleLoads, stranded, strip, trueLove, wits, wound } from '../party.ts';
 import { eventHex, memory, settled, transport } from '../places.ts';
 import { anyItem, anyOf, CLERGY, LEARNED, MAGIC } from '../possessions.ts';
 import { battle, encounter, fly, onto, remaining, ride, runRef, victim, type Encounter, type EncounterOptions } from '../refs.ts';
@@ -78,14 +78,14 @@ export function* e012(ctx: Ctx): Flow<Outcome> {
       say(ctx, 'e012', 'The Protector arrives with four men. They strike first.');
       return 'theyFirst';
     } },
-    *onKilled(ctx) { say(ctx, 'e012', 'You find the treasure the farmer tried to hide.'); yield* runSection(ctx, 'e040'); },
+    *onCleared(ctx) { say(ctx, 'e012', 'You find the treasure the farmer tried to hide.'); yield* runSection(ctx, 'e040'); },
   }, 'weFirst');
 }
 export function* e013(ctx: Ctx): Flow<Outcome> {
   const { s } = ctx;
   if (raiding(ctx)) {
     const family: Encounter = { section: 'e013', foes: [make(ctx, 'Peasant family', 'human', 5, 6, 30)], onKilled: ctx => plunder(ctx, 'e013', 6) };
-    return yield* runRef(ctx, 'r306', { section: 'e013', foes: makeMany(4, i => make(ctx, `Retainer ${i}`, 'human', 4, 4, 1)), *onKilled(ctx) { yield* runRef(ctx, 'r305', family); } });
+    return yield* runRef(ctx, 'r306', { section: 'e013', foes: makeMany(4, i => make(ctx, `Retainer ${i}`, 'human', 4, 4, 1)), *onCleared(ctx) { yield* runRef(ctx, 'r305', family); } });
   }
   s.today.asTown = true;
   say(ctx, 'e013', 'You may eat and sleep here tonight, at town prices.');
@@ -161,7 +161,7 @@ export function* e020(ctx: Ctx): Flow<Outcome> {
 export function* e021(ctx: Ctx): Flow<Outcome> {
   const { total } = yield* roll(ctx, 2, 'How many warrior monks? (half the dice, rounded up)', { section: 'e021' }), n = Math.ceil(total / 2);
   const mounted = yield* atLeast(ctx, 'e021', 4, 'Are they mounted?');
-  return yield* encounter(ctx, { section: 'e021', foes: makeMany(n, i => make(ctx, `Warrior monk ${i}`, 'monk', 6, 6, 10, mounted)) }, { shortcuts: [...(anyMount(ctx.s) && !mounted ? [ride] : []), ...fly(ctx.s)] });
+  return yield* encounter(ctx, { section: 'e021', foes: makeMany(n, i => make(ctx, `Warrior monk ${i}`, 'monk', 6, 6, 10, mounted)) }, { shortcuts: [...(canRide(ctx.s) && !mounted ? [ride] : []), ...fly(ctx.s)] });
 }
 
 // ---- The wizard (e023, e025)
@@ -262,7 +262,7 @@ export function* e053(ctx: Ctx): Flow<Outcome> {
       ]);
       if (a === 'leave') return start === 'weSurprise' ? yield* escape(ctx) : yield* hide(ctx);
       let won = false;
-      const enc: Encounter = { ...camp, *onKilled(ctx) { won = true; if (camp.onKilled) yield* camp.onKilled(ctx); } };
+      const enc: Encounter = { ...camp, *onCleared() { won = true; } };
       const o = start === 'r306' ? yield* runRef(ctx, 'r306', enc) : yield* battle(ctx, enc, start);
       if (!won) return o;
       say(ctx, 'e053', 'The campsite is yours.');
@@ -344,7 +344,7 @@ export function* e058(ctx: Ctx): Flow<Outcome> {
       return 'dayOver';
     }
   }
-  return yield* encounter(ctx, enc, { shortcuts: anyMount(s) ? [ride] : [] });
+  return yield* encounter(ctx, enc, { shortcuts: canRide(s) ? [ride] : [] });
 }
 
 // ---- e069 to e073

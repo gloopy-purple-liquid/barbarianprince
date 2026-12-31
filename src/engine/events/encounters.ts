@@ -3,7 +3,7 @@ import { hexInfo, nearestSettlement, neighbor } from '../board.ts';
 import { eventHex } from '../places.ts';
 import { amount, choose, confirm, roll, say, type Ctx } from '../flow.ts';
 import { sellTrophies } from '../evening.ts';
-import { allMounted, anyMount, cost, followers, newHorse, pay, prince, removeFromParty, wits } from '../party.ts';
+import { allMounted, anyMount, canRide, cost, followers, newHorse, pay, prince, removeFromParty, wits } from '../party.ts';
 import { battle, encounter, fly, onto, ride, runRef, type Encounter } from '../refs.ts';
 import { buyMounts } from '../town.ts';
 import { escape, follow, memory } from '../travel.ts';
@@ -34,7 +34,7 @@ export function* e004(ctx: Ctx): Flow<Outcome> {
 
 export function* e005(ctx: Ctx): Flow<Outcome> {
   const { total: n } = yield* roll(ctx, 1, 'How many Amazons?', { section: 'e005', mods: [mod('booklet', 1)] });
-  return yield* encounter(ctx, { section: 'e005', foes: makeMany(n, i => make(ctx, `Amazon ${i}`, 'human', 6, 5, 4)), oneGroup: true }, { shortcuts: anyMount(ctx.s) ? [ride] : [] });
+  return yield* encounter(ctx, { section: 'e005', foes: makeMany(n, i => make(ctx, `Amazon ${i}`, 'human', 6, 5, 4)), oneGroup: true }, { shortcuts: canRide(ctx.s) ? [ride] : [] });
 }
 
 export function* e006(ctx: Ctx): Flow<Outcome> {
@@ -45,7 +45,7 @@ export function* e006(ctx: Ctx): Flow<Outcome> {
     *onJoined(ctx) { if (enc.via?.option === 'talk' && enc.via.result >= 6) yield* mines(ctx); },
   };
   return yield* encounter(ctx, enc, {
-    shortcuts: anyMount(s) ? [ride] : [],
+    shortcuts: canRide(s) ? [ride] : [],
     *afterChoice() {
       const { total } = yield* roll(ctx, 1, 'Is he alone? 1 to 3: yes', { section: 'e006' });
       if (total === 6) return yield* runSection(ctx, 'e058');
@@ -71,7 +71,7 @@ function* mines(ctx: Ctx): Flow {
 export function* e007(ctx: Ctx): Flow<Outcome> {
   const { s } = ctx, forest = hexInfo(eventHex(s)).terrain === 'forest', elf = make(ctx, 'Elf', 'elf', 5, 5, 15), foes = [elf];
   return yield* encounter(ctx, { section: 'e007', foes, witsMod: mod('-1 against an elf', -1) }, {
-    shortcuts: !forest && anyMount(s) ? [ride] : [],
+    shortcuts: !forest && canRide(s) ? [ride] : [],
     *afterChoice() {
       const { total } = yield* roll(ctx, 1, 'What else is there to know about him?', { section: 'e007' });
       switch (total) {
@@ -144,7 +144,7 @@ export function* e050(ctx: Ctx): Flow<Outcome> {
   let beaten = false;
   const enc: Encounter = { section: 'e050', *onKilled() { beaten = true; }, foes: makeMany(n, i => make(ctx, `Constable ${i}`, 'human', 5, 4, 4, mounted)) };
   const o = yield* encounter(ctx, enc, {
-    shortcuts: [...(anyMount(s) && !mounted ? [ride] : []), ...fly(s)], dieMods: () => [standing, mod('caught hunting', s.today.pursued ? 2 : 0)],
+    shortcuts: [...(canRide(s) && !mounted ? [ride] : []), ...fly(s)], dieMods: () => [standing, mod('caught hunting', s.today.pursued ? 2 : 0)],
   });
   if (!beaten) for (const c of followers(s).filter(c => c.fugitive && !c.love)) yield* removeFromParty(ctx, c.id, 'deserted', 'e048');
   return o;

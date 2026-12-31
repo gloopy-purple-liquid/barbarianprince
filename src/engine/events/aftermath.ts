@@ -62,10 +62,10 @@ export function* dawn(ctx: Ctx): Flow {
 export function* mountsAfter(ctx: Ctx, action: string): Flow {
   const { s } = ctx;
   for (const [id, how] of [['e077', 'runs off, half tamed'], ['e095', 'dies of exhaustion']]) {
-    const e = s.effects.find(e => e.type === id && e.untilDay <= s.day); // the arch may have skipped the day itself (e045)
-    if (!e) continue;
-    s.effects = s.effects.filter(x => x !== e);
-    const ids = e.data as string[];
+    const due = s.effects.filter(e => e.type === id && e.untilDay <= s.day); // the arch may have skipped the day itself (e045)
+    if (!due.length) continue;
+    s.effects = s.effects.filter(e => !due.includes(e));
+    const ids = due.flatMap(e => e.data as string[]);
     if (action === 'rest') say(ctx, id, id === 'e077' ? 'A day of rest, and the wild horses are trained.' : 'A day of rest saves your failing mounts.');
     else loseMounts(ctx, m => ids.includes(m.id), id, how);
   }

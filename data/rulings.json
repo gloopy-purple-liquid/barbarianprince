@@ -781,5 +781,31 @@
   "ruling": "No. The necklace cures him.",
   "why": "He rises without his wounds and poison, so the sickness goes too.",
   "decidedBy": "owner"
+ },
+ {
+  "id": "field-is-yours",
+  "sections": [
+   "r220",
+   "e190"
+  ],
+  "issue": "Some enemies are killed and the rest run. Do you get what they were guarding?",
+  "sources": "r220f, e190, e012, e013, e032, e053, e130, e144",
+  "ruling": "Yes, also when they ran from the gas. But whatever needs a dead body, such as the eye of a dragon, or that nobody gets away (e048), still takes killing them all.",
+  "why": "The booklet says that a rout, apart from the wealth of those who fled, is just as if you killed them all.",
+  "decidedBy": "project"
+ },
+ {
+  "id": "audience-again",
+  "sections": [
+   "r211",
+   "e148",
+   "e154",
+   "e158"
+  ],
+  "issue": "You roll again for an audience after a bribe, or after meeting the daughter. Do the modifiers of the first roll still count?",
+  "sources": "r211, e148, e154, e158",
+  "ruling": "Yes, all of them, a letter of recommendation too. A bonus from the seneschal or the daughter counts for the next roll only.",
+  "why": "It is still the same attempt to be received.",
+  "decidedBy": "project"
  }
 ]

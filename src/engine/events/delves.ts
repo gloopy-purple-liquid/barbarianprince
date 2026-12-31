@@ -101,7 +101,7 @@ export function* e031(ctx: Ctx): Flow<Outcome> {
 }
 export function* e032(ctx: Ctx): Flow<Outcome> {
   const { total: n } = yield* roll(ctx, 1, 'How many ghosts?', { section: 'e032', mods: [mod('booklet', 1)] });
-  return yield* battle(ctx, { section: 'e032', foes: makeMany(n, i => make(ctx, `Ghost ${i}`, 'ghost', 4, 2, 0)), *onKilled(ctx) {
+  return yield* battle(ctx, { section: 'e032', foes: makeMany(n, i => make(ctx, `Ghost ${i}`, 'ghost', 4, 2, 0)), *onCleared(ctx) {
     if (yield* confirm(ctx, 'e032', 'The ghosts guarded an ancient altar.', 'Investigate it', 'Leave it alone')) yield* turnOver(ctx, 'e032', 'What is at the altar?', ['e037', 'e039', 'e041', 'e042', 'e044', '']);
   } }, 'theySurprise');
 }
