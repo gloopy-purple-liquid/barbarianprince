@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { fight, strikeResult } from '../../src/engine/combat.ts';
+import { fight } from '../../src/engine/combat.ts';
 import { rollWealth } from '../../src/engine/treasure.ts';
 import type { Character, Prompt } from '../../src/engine/types.ts';
 import { mk, mkCtx, run } from './script.ts';
@@ -8,21 +8,29 @@ const auto = (p: Prompt) => (p.kind === 'match' ? p.suggested : null);
 const foe = (o: Partial<Character> = {}) => mk({ skill: 5, endurance: 4, ...o });
 const rollsOf = (prompts: Prompt[]) => prompts.filter(p => p.kind === 'roll').map(p => (p as { purpose: string }).purpose);
 
+/** The first strike of a real fight, which stops when the dice run out. */
+function strike(striker: Character, target: Character, dice: number[]) {
+  const c = mkCtx(dice, { party: [striker] });
+  expect(() => run(c, fight(c, { section: 'e003', foes: [target], start: 'weFirst' }), [auto])).toThrow('ran out');
+  const at = c.s.log.findIndex(l => l.roll);
+  return { total: c.s.log[at].roll!.total, wounds: +(c.s.log[at + 1].text.match(/ takes (\d+) /)?.[1] ?? 0) };
+}
+
 describe('strikes (r220c)', () => {
   test('booklet worked example', () => {
     const dwarf = mk({ skill: 6, endurance: 7 }), prince = mk({ skill: 8, endurance: 9, wounds: 1 });
-    expect(strikeResult(dwarf, prince, [5, 5])).toMatchObject({ total: 8, wounds: 1 });
+    expect(strike(dwarf, prince, [5, 5])).toMatchObject({ total: 8, wounds: 1 });
     prince.wounds = 2;
-    expect(strikeResult(prince, dwarf, [3, 4])).toMatchObject({ total: 8, wounds: 1 });
+    expect(strike(prince, dwarf, [3, 4])).toMatchObject({ total: 8, wounds: 1 });
   });
   test('+2 against someone at half endurance, -2 for a striker who is', () => {
     const fresh = mk({ skill: 5, endurance: 6 }), hurt = mk({ skill: 5, endurance: 6, wounds: 3 });
-    expect(strikeResult(fresh, hurt, [3, 3]).total).toBe(8);
-    expect(strikeResult(hurt, fresh, [3, 3]).total).toBe(4);
+    expect(strike(fresh, hurt, [3, 3]).total).toBe(8);
+    expect(strike(hurt, fresh, [3, 3]).total).toBe(4);
   });
   test('a total not on the table misses', () => {
-    expect(strikeResult(mk(), mk(), [4, 5]).wounds).toBe(0);
-    expect(strikeResult(mk(), mk(), [4, 6]).wounds).toBe(2);
+    expect(strike(mk(), mk(), [4, 5]).wounds).toBe(0);
+    expect(strike(mk(), mk(), [4, 6]).wounds).toBe(2);
   });
 });
 

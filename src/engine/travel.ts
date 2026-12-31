@@ -5,8 +5,9 @@ import { tower } from './events/places.ts';
 import { loseMounts } from './evening.ts';
 import { badGoing, lameHorses, rideInRain } from './events/hazards.ts';
 import { atLeast, choose, roll, say, turnTo, type Ctx } from './flow.ts';
-import { allMounts, allWinged, flyingCapacity, followers, goods, isA, join, newId, partySpeed, removeFromParty, scatter, settleLoads, stranded, wound } from './party.ts';
+import { allMounts, allWinged, find, flyingCapacity, followers, goods, isA, join, mayDesert, newId, partySpeed, removeFromParty, scatter, settleLoads, stranded, wound } from './party.ts';
 import { hiddenAt, memory, settled } from './places.ts';
+import { MAGIC } from './possessions.ts';
 import { riverSides } from './river.ts';
 import { newCharacter } from './state.ts';
 import { tables, type Line } from './tables.ts';
@@ -28,8 +29,12 @@ export function* moveTo(ctx: Ctx, to: HexId, section: string): Flow {
       if (yield* atLeast(ctx, 'e011', 6, 'Does the farmer’s youngest son come with you?'))
         join(ctx, [newCharacter(newId(s, 'c'), 'Farmer’s son', 'human', 3, 4, { guide: true, guideNear: from, guideWithin: 2 })], { type: 'free' }, 'e011');
     }
-    const home = s.effects.find(e => e.type === 'elope' && e.data === from);
-    if (home) { s.effects = s.effects.filter(e => e !== home); yield* elope(ctx); }
+    for (const e of s.effects.filter(e => e.type === 'elope')) {
+      const { home, id } = e.data as { home: HexId; id: string };
+      if (home !== from) continue;
+      s.effects = s.effects.filter(x => x !== e);
+      if (find(s, id)) yield* elope(ctx); // she may have been lost before you left
+    }
     s.cameFrom = from;
     s.blocked = null;
   }
@@ -42,6 +47,9 @@ export function* moveTo(ctx: Ctx, to: HexId, section: string): Flow {
 
 /** Must the river be crossed to go this way? Someone who got lost after crossing is already over it (r205d). */
 export const mustCross = (s: GameState, to: HexId) => (s.acrossRiver ? !s.acrossRiver.includes(to) : riverBetween(s.hex, to));
+
+/** Is there a road to follow? Not from the wrong side of the river (r205d). */
+const onRoad = (s: GameState, to: HexId) => roadBetween(s.hex, to) && (!s.acrossRiver || s.acrossRiver.includes(to));
 
 /** The hexes on the same far bank as `to`. */
 function farBank(from: HexId, to: HexId): HexId[] {
@@ -59,7 +67,7 @@ function* lostRoll(ctx: Ctx, line: Line): Flow<boolean> {
   const what = line === 'river' ? 'Lost crossing the river?' : 'Lost?';
   if ((yield* roll(ctx, 2, `${what} ${limit} or more: yes`, { section: 'r205', mods, line })).total < limit) return false;
   say(ctx, 'r205', line === 'river' ? 'You find no way over the river.' : 'You are lost.');
-  if (g && (yield* roll(ctx, 1, `Does ${g.name} desert? 4 or more: yes`, { section: 'r205' })).total >= 4) yield* removeFromParty(ctx, g.id, 'deserted', 'r205');
+  if (g) yield* mayDesert(ctx, g, atLeast(ctx, 'r205', 4, `Does ${g.name} desert?`), 'r205');
   return true;
 }
 
@@ -78,16 +86,8 @@ function* enter(ctx: Ctx, to: HexId): Flow<boolean> {
   const { s } = ctx, from = s.hex, terrain = hexInfo(to).terrain;
   const stopped = (o: Outcome | null) => o === 'dayOver' || s.today.escaped || s.today.hiding;
   const pass = s.blocked?.hex === from && s.blocked.id === 'e086' && s.blocked.from !== to;
-  s.today.byRoad = roadBetween(from, to);
-  if (s.today.byRoad) {
-    if (pass) yield* highPass(ctx);
-    yield* moveTo(ctx, to, 'r204');
-    if (memory(s, to).keep) { yield* runSection(ctx, 'e061'); return false; }
-    const o = (yield* travelEvent(ctx, 'road')) ?? (yield* travelEvent(ctx, terrain));
-    memory(s, to).visited = true;
-    return !stopped(yield* arrive(ctx, to, o));
-  }
-  const wasAcross = s.acrossRiver !== null, crossing = mustCross(s, to);
+  const wasAcross = s.acrossRiver !== null, crossing = !onRoad(s, to) && mustCross(s, to);
+  s.today.byRoad = false;
   if (crossing) {
     if (yield* lostRoll(ctx, 'river')) return false;
     s.today.crossing = riverBetween(from, to) ? [from, to] : riverSides(from)[0] ?? null;
@@ -96,6 +96,15 @@ function* enter(ctx: Ctx, to: HexId): Flow<boolean> {
     if (stopped(o) || s.hex !== from) return false;
     s.acrossRiver = riverBetween(from, to) ? farBank(from, to) : null;
     say(ctx, 'r204', 'You cross the river.');
+  }
+  s.today.byRoad = onRoad(s, to);
+  if (s.today.byRoad) {
+    if (pass) yield* highPass(ctx);
+    yield* moveTo(ctx, to, 'r204');
+    if (memory(s, to).keep) { yield* runSection(ctx, 'e061'); return false; }
+    const o = (yield* travelEvent(ctx, 'road')) ?? (yield* travelEvent(ctx, terrain));
+    memory(s, to).visited = true;
+    return !stopped(yield* arrive(ctx, to, o));
   }
   // Once over the river, the terrain ahead decides whether you get lost (r205d).
   const lost = yield* lostRoll(ctx, crossing || wasAcross ? terrain : hexInfo(from).terrain);
@@ -128,7 +137,7 @@ function* arrive(ctx: Ctx, to: HexId, o: Outcome | null): Flow<Outcome | null> {
   if (hidden && (!hidden.open || hidden.id === 'e068') && s.trail.at(-1) !== hidden.id) {
     s.trail = [];
     if (!hidden.open) return yield* runSection(ctx, hidden.id);
-    if (followers(s).some(c => isA(c, ['magician', 'wizard', 'witch']))) return yield* tower(ctx);
+    if (followers(s).some(c => isA(c, MAGIC))) return yield* tower(ctx);
   }
   if (!secret) return o;
   delete m.secret;
@@ -163,10 +172,11 @@ export function* travelAction(ctx: Ctx): Flow<'stayed' | void> {
     s.today.moreMoves = moved + 1 < speed();
     s.trail = ['r204'];
     const hexes = waysOut(s).map(id => {
-      const road = roadBetween(s.hex, id), crossing = !road && mustCross(s, id), terrain = hexInfo(id).terrain;
+      const road = onRoad(s, id), crossing = !road && mustCross(s, id), terrain = hexInfo(id).terrain;
       return {
         id,
-        lost: road ? null : tables.travel[crossing || s.acrossRiver ? terrain : hexInfo(s.hex).terrain].lost,
+        lost: roadBetween(s.hex, id) ? null : // also when the river comes first
+          tables.travel[crossing || s.acrossRiver ? terrain : hexInfo(s.hex).terrain].lost,
         event: tables.travel[terrain].event,
         ...(road ? { note: 'by road' } : crossing ? { note: 'across the river' } : {}),
       };
@@ -200,9 +210,10 @@ export function* fly(ctx: Ctx): Flow {
     const hexes = neighbors(s.hex).filter(h => !s.hexMemory[h]?.barred).map(id => ({ id, lost, event, note: 'by air' }));
     const to = (yield { kind: 'hex', sectionId: 'r204', text, hexes, canStop: moved > 0 }) as string;
     if (to === 'stop') break;
+    const from = s.hex;
     if (t.storm) {
       t.storm = false;
-      if (yield* stormAhead(ctx)) { t.flying = false; return; }
+      if (yield* stormAhead(ctx)) return yield* forcedDown(ctx, from);
       if (moved >= t.range) break;
     }
     if (yield* lostRoll(ctx, 'airborne')) {
@@ -210,11 +221,10 @@ export function* fly(ctx: Ctx): Flow {
       quiet = true;
       break;
     }
-    const from = s.hex;
     yield* moveTo(ctx, to, 'r204');
     memory(s, to).visited = true;
     const o = yield* travelEvent(ctx, 'airborne');
-    if (o === 'dayOver' || t.escaped || t.hiding) { t.flying = false; return; }
+    if (o === 'dayOver' || t.escaped || t.hiding) return yield* forcedDown(ctx, to);
     if (moved + 1 > t.range) { // headwinds met in the third hex (e103)
       say(ctx, 'e103', 'You are blown back to where you came from.');
       yield* moveTo(ctx, from, 'e103');
@@ -223,10 +233,16 @@ export function* fly(ctx: Ctx): Flow {
     quiet = o === null;
   }
   t.flying = false;
-  if (quiet) yield* landing(ctx);
+  yield* landing(ctx, quiet);
 }
-/** The event in the hex where you come down for the night. */
-export function* landing(ctx: Ctx): Flow<Outcome | null> {
+/** An event ends the flight in this hex, unless it took you somewhere else. */
+function* forcedDown(ctx: Ctx, hex: HexId): Flow {
+  const { s } = ctx;
+  s.today.flying = false;
+  if (s.hex === hex && !s.today.escaped && !s.today.hiding) yield* landing(ctx, false);
+}
+/** What waits in the hex where you come down for the night. `event`: with a travel event, if there was none in the air. */
+export function* landing(ctx: Ctx, event = true): Flow<Outcome | null> {
   const { s } = ctx, to = s.hex;
   if (memory(s).lair && s.today.flew && (yield* choose(ctx, 'e115', 'The eagles’ lair is here.', [{ id: 'lair', label: 'Land at the lair' }, { id: 'land', label: 'Land elsewhere in the hex' }])) === 'lair') {
     s.today.fed = true;
@@ -234,7 +250,7 @@ export function* landing(ctx: Ctx): Flow<Outcome | null> {
     return 'dayOver';
   }
   if (memory(s).keep) return yield* runSection(ctx, 'e061');
-  return yield* arrive(ctx, to, yield* travelEvent(ctx, hexInfo(to).terrain));
+  return yield* arrive(ctx, to, event ? yield* travelEvent(ctx, hexInfo(to).terrain) : null);
 }
 /** Be carried in one random direction, rivers or no rivers. The edge of the map stops you. */
 export function* drift(ctx: Ctx, section: string, far: number): Flow<HexId> {

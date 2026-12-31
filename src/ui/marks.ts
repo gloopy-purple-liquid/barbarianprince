@@ -11,13 +11,14 @@ const FOUND: Record<string, Piece> = { e059: 'mines', e064: 'ruins', e065: 'town
 const SITES: Record<Hidden['site'], Piece> = { town: 'town', castle: 'elf-castle', temple: 'temple', ruins: 'ruins' };
 export interface Mark { hex: HexId; pieces: Piece[]; notes: string[]; /** Gold hidden here. */ gold: number }
 
-/** What stands on your map: caches, treasure you heard of, places you found, and where you cannot go back. */
+/** e166 is headed "Elven Fortress", but its text and e072 say castle, and so does the map key.
+ *  What stands on your map: caches, treasure you heard of, places you found, and where you cannot go back. */
 export function marks(s: Readonly<Pick<GameState, 'hexMemory'>>): Mark[] {
   const out: Mark[] = [];
   for (const [hex, m] of Object.entries(s.hexMemory)) {
     const found: [Piece, string][] = [];
     for (const c of m.caches ?? []) found.push(['chest', `your cache: ${[...(c.gold ? [`${c.gold} gold`] : []), ...c.items.map(itemName)].join(', ')}`]);
-    if (m.hidden) found.push([FOUND[m.hidden.id] ?? SITES[m.hidden.site], `${sections[m.hidden.id].title}${m.hidden.open ? '' : ', guarded'}`]);
+    if (m.hidden) found.push([FOUND[m.hidden.id] ?? SITES[m.hidden.site], `${m.hidden.id === 'e166' ? PIECES['elf-castle'] : sections[m.hidden.id].title}${m.hidden.open ? '' : ', guarded'}`]);
     if (m.keep) found.push(['goblin-keep', 'the Goblin King’s keep']);
     if (m.arch) found.push(['arch', sections.e045.title]);
     if (m.portal) found.push(['gateway', sections.e046.title]);

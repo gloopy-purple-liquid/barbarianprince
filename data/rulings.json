@@ -769,5 +769,54 @@
   "ruling": "The hexes on both sides are on the road. You can follow it from 1804 or 1904 to 1905, and from 1905 to the Temple of Zhor in 1805 directly or by way of 1906. The Lost Road can be followed from 1911 to 1910 or 2010, and between those two.",
   "why": "That is how the road is drawn.",
   "decidedBy": "project"
+ },
+ {
+  "id": "necklace-plague",
+  "sections": [
+   "e192",
+   "r227"
+  ],
+  "issue": "The Prince dies while sick from plague dust, and the Resurrection Necklace brings him back. Is he still sick?",
+  "sources": "e192, r227",
+  "ruling": "No. The necklace cures him.",
+  "why": "He rises without his wounds and poison, so the sickness goes too.",
+  "decidedBy": "owner"
+ },
+ {
+  "id": "field-is-yours",
+  "sections": [
+   "r220",
+   "e190"
+  ],
+  "issue": "Some enemies are killed and the rest run. Do you get what they were guarding?",
+  "sources": "r220f, e190, e012, e013, e032, e053, e130, e144",
+  "ruling": "Yes, also when they ran from the gas. But whatever needs a dead body, such as the eye of a dragon, or that nobody gets away (e048), still takes killing them all.",
+  "why": "The booklet says that a rout, apart from the wealth of those who fled, is just as if you killed them all.",
+  "decidedBy": "project"
+ },
+ {
+  "id": "audience-again",
+  "sections": [
+   "r211",
+   "e148",
+   "e154",
+   "e158"
+  ],
+  "issue": "You roll again for an audience after a bribe, or after meeting the daughter. Do the modifiers of the first roll still count?",
+  "sources": "r211, e148, e154, e158",
+  "ruling": "Yes, all of them, a letter of recommendation too. A bonus from the seneschal or the daughter counts for the next roll only.",
+  "why": "It is still the same attempt to be received.",
+  "decidedBy": "project"
+ },
+ {
+  "id": "temple-feed",
+  "sections": [
+   "r215"
+  ],
+  "issue": "Without water, food needs double for people and mounts. Does feed for mounts also double at Donat's Temple, which lies in the desert?",
+  "sources": "r215a, r215f, map",
+  "ruling": "No. There a mount's feed costs 1 gold or two food units, as in any temple.",
+  "why": "r215f gives the price and the amount for a town, castle or temple without an exception.",
+  "decidedBy": "owner"
  }
 ]

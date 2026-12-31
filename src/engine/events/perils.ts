@@ -1,8 +1,8 @@
 // Dangers of the road, the marsh, the desert and the river (e085 to e097, e119 to e127, r230).
 import { atLeast, choose, confirm, oneOf, roll, say, type Ctx } from '../flow.ts';
 import { loseMounts } from '../evening.ts';
-import { loseItem } from '../items.ts';
-import { allMounted, allMounts, capacity, find, followers, isUp, join, mountedIds, pay, prince, princeDies, removeFromParty, scatter, strip, wound } from '../party.ts';
+import { gainTeeth, loseItem } from '../items.ts';
+import { allMounted, allMounts, capacity, find, followers, isUp, join, mayDesert, mountedIds, pay, prince, princeDies, removeFromParty, scatter, strip, wound } from '../party.ts';
 import { boardRaft, goAshore, pickSide } from '../raft.ts';
 import { next, riverSides, type Side } from '../river.ts';
 import { fight } from '../combat.ts';
@@ -152,8 +152,8 @@ export function* e119(ctx: Ctx): Flow<Outcome> {
   const gold = saved === 'gold' ? Math.min(100, p.gold) : 0, teeth = s.teeth;
   strip(s);
   p.gold = gold;
-  if (saved !== 'gold' && saved !== 'none') s.possessions = [saved];
-  if (saved === 'e141') s.teeth = teeth;
+  if (saved === 'e141') gainTeeth(s, teeth);
+  else if (saved !== 'gold' && saved !== 'none') s.possessions = [saved];
   yield* wound(ctx, 'prince', (yield* roll(ctx, 1, 'How many wounds do you suffer?', { section: 'e119' })).total, 'e119');
   return 'dayOver';
 }
@@ -194,7 +194,7 @@ export function* e122(ctx: Ctx): Flow<Outcome> {
 export function* e123(ctx: Ctx): Flow<Outcome> {
   const { s } = ctx, p = prince(s), knight = make(ctx, 'Knight at the bridge', 'human', 8, 8, 30);
   if (!(yield* confirm(ctx, 'e123', 'A knight in armour holds the far end of a small bridge, and will fight only you.', 'Take up the challenge', 'Refuse, and stay here today'))) {
-    for (const c of followers(s)) if (find(s, c.id) && !c.love && (yield* atLeast(ctx, 'e123', 6, `Does ${c.name} desert a coward?`))) yield* removeFromParty(ctx, c.id, 'deserted', 'e123');
+    for (const c of followers(s)) yield* mayDesert(ctx, c, atLeast(ctx, 'e123', 6, `Does ${c.name} desert a coward?`), 'e123');
     return 'dayOver';
   }
   let quit = false;
@@ -216,7 +216,7 @@ export function* e124(ctx: Ctx): Flow<Outcome> {
 }
 export function* e125(ctx: Ctx): Flow<Outcome> {
   const { s } = ctx;
-  prince(s).gold = 0; s.food = 0; s.teeth = 0;
+  prince(s).gold = 0; s.food = 0;
   for (const i of [...s.possessions]) loseItem(s, i);
   for (const c of followers(s)) { c.gold = 0; c.items = []; }
   s.raft = null;

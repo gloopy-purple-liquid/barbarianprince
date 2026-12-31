@@ -21,3 +21,8 @@ test('each place you find has its own model on the map', () => {
   expect(at({ keep: true, arch: true, portal: true, lair: true, secret: 'halflings' })).toEqual(['goblin-keep', 'arch', 'gateway', 'eagle-lair', 'halfling-town']);
   for (const piece of Object.keys(PIECES)) expect(existsSync(`public/minis/${piece}.webp`), piece).toBe(true);
 });
+
+test('the elven castle has one name on the map and in the map key', () => {
+  const [m] = marks({ hexMemory: { '0802': { hidden: { site: 'castle', id: 'e166', open: false } } } });
+  expect(m.notes).toEqual([`${PIECES['elf-castle']}, guarded`]);
+});

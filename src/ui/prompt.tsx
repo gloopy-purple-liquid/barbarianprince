@@ -105,7 +105,7 @@ function Travel({ p, no, from }: { p: Of<'hex'>; no: number; from: string }) {
     <div class="buttons way">{p.hexes.map(h => {
       const { terrain, name } = hexInfo(h.id);
       return <button data-testid="destination" data-hex={h.id} class={target.value === h.id ? 'picked' : ''} onFocus={() => { target.value = h.id; }} onClick={e => act(no, h.id, e)}>
-        <strong>{WAY[dirBetween(from, h.id)!]}</strong> {h.id} {name ? `${name}, ` : ''}{terrain}{h.note ? `, ${h.note}` : ''}<small>{h.lost === null ? 'Road: never lost' : `Lost ${h.lost}+${h.note === 'across the river' ? ' (and 8+ at the river)' : ''}`}, Event {h.event}+</small></button>;
+        <strong>{WAY[dirBetween(from, h.id)!]}</strong> {h.id} {name ? `${name}, ` : ''}{terrain}{h.note ? `, ${h.note}` : ''}<small>{h.lost === null ? (h.note === 'across the river' ? 'Lost 8+ at the river, then a road' : 'Road: never lost') : `Lost ${h.lost}+${h.note === 'across the river' ? ' (and 8+ at the river)' : ''}`}, Event {h.event}+</small></button>;
     })}{p.canStop && <button onClick={e => act(no, 'stop', e)}>Stop here for today</button>}</div></>;
 }
 

@@ -1,7 +1,6 @@
 import { hexInfo } from '../board.ts';
 import { eventHex } from '../places.ts';
 import { roll, turnTo, type Ctx } from '../flow.ts';
-import { manualSection } from '../manual.ts';
 import { theft } from '../town.ts';
 import { tables } from '../tables.ts';
 import type { Flow, Outcome } from '../types.ts';
@@ -51,5 +50,6 @@ export function* runSection(ctx: Ctx, id: string): Flow<Outcome> {
     const { total } = yield* roll(ctx, 1, `Which event? (${id})`, { section: 'r231' });
     return yield* runSection(ctx, six[total - 1]);
   }
-  return yield* (handlers[id] ?? ((c: Ctx) => manualSection(c, id)))(ctx);
+  if (!handlers[id]) throw new Error(`no event ${id}`);
+  return yield* handlers[id](ctx);
 }

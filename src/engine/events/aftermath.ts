@@ -2,7 +2,7 @@
 import { hexInfo } from '../board.ts';
 import { amount, atLeast, choose, confirm, roll, say, type Ctx } from '../flow.ts';
 import { loseMounts } from '../evening.ts';
-import { allMounts, cost, find, followers, newHorse, pay, prince, removeFromParty, trueLove, wound } from '../party.ts';
+import { allMounts, cost, find, followers, gainGold, mayDesert, newHorse, pay, prince, wound } from '../party.ts';
 import type { Flow, GameState } from '../types.ts';
 import { fined } from './captivity.ts';
 import { runSection } from './index.ts';
@@ -28,10 +28,7 @@ export function* dawn(ctx: Ctx): Flow {
         if (s.hex === d.hex && (yield* atLeast(ctx, 'e009', 5, 'Does a mob come to avenge the farm?'))) yield* runSection(ctx, 'e017');
         break;
       case 'e010':
-        for (const c of followers(s)) {
-          if (!find(s, c.id) || c === trueLove(s)) continue;
-          if (yield* atLeast(ctx, 'e010', 3, `Does ${c.name} desert you in disgust?`)) yield* removeFromParty(ctx, c.id, 'deserted', 'e010');
-        }
+        for (const c of followers(s)) yield* mayDesert(ctx, c, atLeast(ctx, 'e010', 3, `Does ${c.name} desert you in disgust?`), 'e010');
         break;
       case 'e011': if (s.hex === d.hex) yield* sellFood(ctx, 'e011', 4); break;
       case 'e060': yield* fined(ctx); break;
@@ -50,9 +47,9 @@ export function* dawn(ctx: Ctx): Flow {
       }
       case 'e151': {
         const { total } = yield* roll(ctx, 1, 'How many hundred gold are you given?', { section: 'e151' });
-        prince(s).gold += total * 100;
-        say(ctx, 'e151', `You are given ${total * 100} gold, and an escort for the day you leave.`);
+        say(ctx, 'e151', 'You are given gold, and an escort for the day you leave.');
         s.effects.push({ type: 'escort', untilDay: Infinity, data: d.hex });
+        yield* gainGold(ctx, total * 100, 'e151');
       }
     }
   }
@@ -62,16 +59,28 @@ export function* dawn(ctx: Ctx): Flow {
 export function* mountsAfter(ctx: Ctx, action: string): Flow {
   const { s } = ctx;
   for (const [id, how] of [['e077', 'runs off, half tamed'], ['e095', 'dies of exhaustion']]) {
-    const e = s.effects.find(e => e.type === id && e.untilDay === s.day);
-    if (!e) continue;
-    s.effects = s.effects.filter(x => x !== e);
-    const ids = e.data as string[];
+    const due = s.effects.filter(e => e.type === id && e.untilDay <= s.day); // the arch may have skipped the day itself (e045)
+    if (!due.length) continue;
+    s.effects = s.effects.filter(e => !due.includes(e));
+    const ids = due.flatMap(e => e.data as string[]);
     if (action === 'rest') say(ctx, id, id === 'e077' ? 'A day of rest, and the wild horses are trained.' : 'A day of rest saves your failing mounts.');
     else loseMounts(ctx, m => ids.includes(m.id), id, how);
   }
 }
 
-/** The end of every day, once everyone has eaten. */
+/** Plague dust takes its toll after every day, wherever you spend it (r227). */
+export function* plague(ctx: Ctx): Flow {
+  const { s } = ctx;
+  for (const sickness of s.effects.filter(e => e.type === 'r227')) {
+    const { by, k } = sickness.data as { by: string; k: number }, end = () => { s.effects = s.effects.filter(e => e !== sickness); };
+    if (find(s, by)) yield* wound(ctx, by, k, 'r227');
+    const c = find(s, by);
+    if (!c) { end(); continue; }
+    if (yield* atLeast(ctx, 'r227', 4, by === 'prince' ? 'Do you recover from the plague dust?' : `Does ${c.name} recover from the plague dust?`)) { end(); say(ctx, 'r227', by === 'prince' ? 'You recover.' : `${c.name} recovers.`); }
+  }
+}
+
+/** The end of a day in freedom, once everyone has eaten. */
 export function* nightfall(ctx: Ctx): Flow {
   const { s } = ctx, dying = s.effects.find(e => e.type === 'e096');
   if (dying) {
@@ -86,13 +95,7 @@ export function* nightfall(ctx: Ctx): Flow {
     dying.data = ids;
     if (!ids.length) s.effects = s.effects.filter(e => e !== dying);
   }
-  for (const plague of s.effects.filter(e => e.type === 'r227')) {
-    const { by, k } = plague.data as { by: string; k: number }, end = () => { s.effects = s.effects.filter(e => e !== plague); };
-    if (find(s, by)) yield* wound(ctx, by, k, 'r227');
-    const c = find(s, by);
-    if (!c) { end(); continue; }
-    if (yield* atLeast(ctx, 'r227', 4, by === 'prince' ? 'Do you recover from the plague dust?' : `Does ${c.name} recover from the plague dust?`)) { end(); say(ctx, 'r227', by === 'prince' ? 'You recover.' : `${c.name} recovers.`); }
-  }
+  yield* plague(ctx);
   if (s.effects.some(e => e.type === 'falcon' && e.untilDay === s.day)) {
     s.effects = s.effects.filter(e => e.type !== 'falcon');
     if (s.food > 0 && (yield* confirm(ctx, 'e107', 'The falcon is hungry.', 'Give it one food', 'Send it off'))) {

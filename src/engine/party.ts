@@ -59,6 +59,8 @@ export function ridingCapacity(s: GameState, mounts = allMounts(s)): number | nu
   return fit.reduce((a, c) => a + c, 0) - 20 * n;
 }
 export const anyMount = (s: GameState) => allMounts(s).length > 0;
+/** Somebody could ride away. */
+export const canRide = (s: GameState) => anyMount(s) && !exhausted(s);
 /** Winged mounts that have been fed (r216). */
 const winged = (s: GameState) => allMounts(s).filter(m => m.kind === 'pegasus' && !m.starvedDays);
 export const allWinged = (s: GameState) => !tooBig(s) && !exhausted(s) && winged(s).length + steeds(s) >= riders(s).length;
@@ -68,7 +70,7 @@ export const flyingCapacity = (s: GameState) => (allWinged(s) ? ridingCapacity(s
 /** Who has something to ride: owners first, then spare mounts go to the prince and on down the line. */
 export function mountedIds(s: GameState): string[] {
   let spare = s.spareMounts.length + steeds(s);
-  return s.party.filter(c => c.flies || (!c.noMount && (c.mount || spare-- > 0))).map(c => c.id);
+  return s.party.filter(c => c.flies || (!exhausted(s) && !c.noMount && (c.mount || spare-- > 0))).map(c => c.id);
 }
 
 /** Food, everyone's gold and heavy possessions (r206a). */
@@ -128,29 +130,34 @@ export function* settleLoads(ctx: Ctx, mayStay = false): Flow<boolean> {
 export function bury(ctx: Ctx, gold: number, items: string[]) {
   const { s } = ctx, what = [...(gold ? [`${gold} gold`] : []), ...items.map(itemName)].join(', ');
   if (!what) return;
+  const teeth = items.includes('e141') ? s.teeth : 0;
   prince(s).gold -= gold;
   for (const i of items) loseItem(s, i);
   if (s.today.noCache) { say(ctx, 'e086', `Left behind in the snow: ${what}.`); return; }
-  (memory(s).caches ??= []).push({ gold, items });
+  (memory(s).caches ??= []).push({ gold, items, ...(teeth ? { teeth } : {}) });
   say(ctx, 'r214', `Hidden in a cache in hex ${s.hex}: ${what}.`);
 }
 
 // ---- Joining and leaving
 
+/** Those who do not shrink from the mark of Cain (e018). Ask before any gold changes hands. */
+export function willing(ctx: Ctx, cs: Character[], section: string): Character[] {
+  if (!ctx.s.effects.some(e => e.type === 'markOfCain')) return cs;
+  return cs.filter(c => {
+    if (!isA(c, ['priest', 'monk'])) return true;
+    say(ctx, section, `${c.name} sees the mark of Cain and will not join you.`);
+    return false;
+  });
+}
 /** Returns those who actually joined. */
 export function join(ctx: Ctx, cs: Character[], terms: Terms, section: string): Character[] {
   const { s } = ctx;
-  const marked = s.effects.some(e => e.type === 'markOfCain');
   if (s.today.elsewhere) { if (cs.length) say(ctx, 'e042', 'Nobody can come back with you.'); return []; }
-  return cs.flatMap(c => {
-    if (marked && isA(c, ['priest', 'monk'])) {
-      say(ctx, section, `${c.name} sees the mark of Cain and will not join you.`);
-      return [];
-    }
+  return willing(ctx, cs, section).map(c => {
     const joined: Character = { ...c, terms: { ...terms }, ...(isNorth(s.hex) ? {} : { south: true }) };
     s.party.push(joined);
     saying(ctx, section, `${c.name} joins your party.`);
-    return [joined];
+    return joined;
   });
 }
 
@@ -179,18 +186,31 @@ export function* removeFromParty(ctx: Ctx, id: string, why: Why, section: string
     for (const o of s.party.filter(o => o.terms.fickle)) yield* removeFromParty(ctx, o.id, 'left', 'r331');
 }
 
+/** They desert if the roll says so. Your true love never does, and is not rolled for; a rival for your love stays on a 3 or more (r228). */
+export function* mayDesert(ctx: Ctx, c: Character, goes: Flow<boolean>, section: string, bookkeeping = false): Flow {
+  if (!ctx.s.party.includes(c) || c === trueLove(ctx.s) || !(yield* goes)) return;
+  if (c.love && (yield* roll(ctx, 1, `Does ${c.name} stay for love? 3 or more: yes`, { section: 'r228', bookkeeping })).total >= 3) return;
+  yield* removeFromParty(ctx, c.id, 'deserted', section);
+}
+
+/** You lose your true love, but not for good: from now on she looks for you (r228). */
+export function partFromLove(s: GameState) {
+  const love = trueLove(s)!;
+  s.lostLove = { ...love, mount: null, gold: 0 };
+  s.party = s.party.filter(c => c !== love);
+}
 /** Everyone else is gone. Your true love will look for you (r228). */
 export function scatter(ctx: Ctx, section: string, how: string) {
   const { s } = ctx, love = trueLove(s);
   if (!followers(s).length) return;
   saying(ctx, section, how);
-  if (love) { s.lostLove = { ...love, mount: null, gold: 0 }; say(ctx, 'r228', `${love.name} will look for you.`); }
+  if (love) { partFromLove(s); say(ctx, 'r228', `${love.name} will look for you.`); }
   s.party = [prince(s)];
 }
-/** Lose every coin, mount and possession. */
+/** You, and whoever is still with you, lose every coin, mount and possession. */
 export function strip(s: GameState) {
-  const p = prince(s);
-  p.gold = 0; p.mount = null; s.spareMounts = []; s.food = 0; s.possessions = []; s.teeth = 0;
+  for (const c of s.party) Object.assign(c, { gold: 0, mount: null, items: [] });
+  s.spareMounts = []; s.food = 0; s.possessions = []; s.teeth = 0;
   wearSashes(s);
 }
 
@@ -237,7 +257,9 @@ export function princeDies(ctx: Ctx, reason: string): never {
   scatter(ctx, 'e192', 'Your party has scattered.');
   strip(s);
   Object.assign(p, { endurance: p.endurance - 1, wounds: 0, poison: 0, starvedDays: 0, sunstruck: false });
+  s.effects = s.effects.filter(e => e.type !== 'r227' || (e.data as { by: string }).by !== 'prince');
   s.ghoulish = true;
+  s.captive = null; // left for dead, and so free tomorrow
   throw new DayEnds();
 }
 

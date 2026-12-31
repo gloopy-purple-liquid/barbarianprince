@@ -2,11 +2,11 @@
 import { allSites, hexInfo, nearest } from './board.ts';
 import { make, makeMany } from './events/build.ts';
 import { runSection } from './events/index.ts';
-import { amount, choose, confirm, roll, say, type Ctx } from './flow.ts';
+import { amount, atLeast, choose, confirm, roll, say, type Ctx } from './flow.ts';
 import { digUp } from './events/delves.ts';
 import { offered } from './events/lords.ts';
-import { loseItem } from './items.ts';
-import { cost, followers, gainGold, join, newHorse, pay, prince, find, removeFromParty, trueLove, wits } from './party.ts';
+import { gainTeeth, loseItem } from './items.ts';
+import { cost, followers, gainGold, join, mayDesert, newHorse, pay, prince, wits } from './party.ts';
 import { itemName } from './sections.ts';
 import { escape, memory, travelEvent } from './travel.ts';
 import { rollWealth } from './treasure.ts';
@@ -136,12 +136,7 @@ export function* offeringAction(ctx: Ctx): Flow {
     case 4:
       m.noHire = true;
       say(ctx, 'r212', 'Bad omens: you travel under a curse.');
-      for (const c of followers(s)) {
-        if (!find(s, c.id) || c === trueLove(s)) continue; // r228
-        if ((yield* roll(ctx, 1, `Does ${c.name} stay? Only on a 1`, { section: 'r212' })).total === 1) continue;
-        if (c.love && (yield* roll(ctx, 1, `Does ${c.name} stay for love? 3 or more: yes`, { section: 'r228' })).total >= 3) continue;
-        yield* removeFromParty(ctx, c.id, 'deserted', 'r212');
-      }
+      for (const c of followers(s)) yield* mayDesert(ctx, c, atLeast(ctx, 'r212', 2, `Does ${c.name} desert you?`), 'r212');
       return;
     case 5: yield* runSection(ctx, 'e060'); return;
     case 6: s.today.guest = true; say(ctx, 'r212', 'Good omens: food and lodging are free tonight.'); return;
@@ -196,6 +191,7 @@ export function* cacheAction(ctx: Ctx): Flow {
   if (total === 6) { say(ctx, 'r214', 'Somebody has been here before you. There is nothing left.'); return; }
   const gold = found.reduce((n, c) => n + c.gold, 0), items = found.flatMap(c => c.items);
   prince(s).gold += gold;
-  s.possessions.push(...items);
+  s.possessions.push(...items.filter(i => i !== 'e141'));
+  gainTeeth(s, found.reduce((n, c) => n + (c.teeth ?? 0), 0));
   say(ctx, 'r214', `You recover ${[...(gold ? [`${gold} gold`] : []), ...items.map(itemName)].join(', ')}.`);
 }

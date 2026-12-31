@@ -1,7 +1,7 @@
 import { hexInfo, isNorth } from './board.ts';
 import { evening } from './evening.ts';
 import { wakeUp } from './events/hazards.ts';
-import { dawn, mountsAfter, nightfall } from './events/aftermath.ts';
+import { dawn, mountsAfter, nightfall, plague } from './events/aftermath.ts';
 import { heldDay } from './events/captivity.ts';
 import { archAction, openBox, portalAction } from './events/delves.ts';
 import { audienceAction, barrier, coup, elvesAction, heirAction, jewels } from './events/lords.ts';
@@ -94,45 +94,67 @@ function* act(ctx: Ctx, a: string): Flow<'stayed' | void> {
 export function* day(ctx: Ctx): Flow {
   const { s } = ctx;
   s.today = newDay(s.hex);
-  try { yield* daytime(ctx); } catch (e) {
-    if (!(e instanceof DayEnds)) throw e;
+  if (yield* cutShort(daytime(ctx))) {
     // An event may have cut a fight or a visit short.
     s.party = s.party.filter(c => !c.tooth);
+    // It had no evening either, when sunstroke passes (e121).
+    for (const c of s.party) delete c.sunstruck;
+    yield* mountsAfter(ctx, s.today.action ?? 'held');
     ctx.band = undefined;
+    yield* cutShort(plague(ctx));
   }
   checkWin(ctx); // the last thing gained today counts too, also on the last day
   passDays(ctx, 1);
+}
+
+/** True if something ended the day before its time. */
+function* cutShort(flow: Flow): Flow<boolean> {
+  try { yield* flow; return false; } catch (e) {
+    if (e instanceof DayEnds) return true;
+    throw e;
+  }
 }
 
 function* daytime(ctx: Ctx): Flow {
   const { s } = ctx;
   if (s.captive) {
     const held = yield* heldDay(ctx);
-    if (held === 'held') return;
+    if (held === 'held') return yield* plague(ctx);
     if (held === 'evening') return yield* night(ctx);
   }
   if (!s.raft?.includes(s.hex)) s.raft = null;
   yield* wakeUp(ctx);
   yield* dawn(ctx);
   s.trail = ['r203'];
-  let a: string;
-  for (;;) {
+  let a = 'dawn';
+  if (s.today.escaped) s.raft = null;
+  // Running or hiding from what came at dawn takes the rest of the day (r218).
+  while (!s.today.escaped && !s.today.hiding) {
     a = yield* choose(ctx, 'r203', `Day ${s.day}. What will you do today?`, [...legalActions(s), ...(morningUses(s).length ? [{ id: 'items', label: 'Use or hide what you carry' }] : []), { id: 'hand', label: 'Fix something by hand' }]);
-    if (a === 'hand') yield* manualSection(ctx, 'r203');
+    if (a === 'hand') {
+      // Running from a fight takes the rest of the day (r218).
+      if ((yield* manualSection(ctx)) === 'dayOver') { s.raft = null; break; }
+    }
     else if (a === 'items') yield* usePossession(ctx, openBox);
     else {
       s.today.action = a;
       const escort = s.effects.find(e => e.type === 'escort' && e.data === s.hex);
       if (escort && a === 'travel') s.today.escorted = s.today.scouted = true;
+      // Doing anything else is getting off the raft (r213). One hired today is for tomorrow (e122).
+      const raft = s.raft;
+      if (a !== 'raft') s.raft = null;
       if ((yield* act(ctx, a)) !== 'stayed') {
         if (escort && a === 'travel') s.effects = s.effects.filter(e => e !== escort);
         break;
       }
+      s.raft = raft;
       s.today.action = null;
       s.today.escorted = false;
     }
     s.trail = ['r203'];
   }
+  // However you came to be here for the night, by air, by raft or blown by the wind (e054).
+  if (s.hexMemory[s.hex]?.keep) yield* runSection(ctx, 'e061');
   yield* mountsAfter(ctx, a);
   if (isNorth(s.hex)) { s.trail = []; yield* runSection(ctx, 'e002'); }
   yield* night(ctx);

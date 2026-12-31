@@ -1,7 +1,7 @@
 // Tombs, altars, ruins and treasure (e026 to e047, e131 to e142, e147, e188, e195, r227).
 import { allHexes, allSites, nearest, neighbor } from '../board.ts';
 import { choose, confirm, DayEnds, oneOf, passDays, roll, say, type Ctx } from '../flow.ts';
-import { gainItem, resist } from '../items.ts';
+import { gainItem, gainTeeth, resist } from '../items.ts';
 import { find, followers, gainGold, isA, isDead, isUp, newHorse, prince, princeDies, removeFromParty, scatter, settleLoads, strip, wits, wound } from '../party.ts';
 import { memory } from '../places.ts';
 import { anyItem, anyOf, CLERGY, LEARNED, MAGIC } from '../possessions.ts';
@@ -101,7 +101,7 @@ export function* e031(ctx: Ctx): Flow<Outcome> {
 }
 export function* e032(ctx: Ctx): Flow<Outcome> {
   const { total: n } = yield* roll(ctx, 1, 'How many ghosts?', { section: 'e032', mods: [mod('booklet', 1)] });
-  return yield* battle(ctx, { section: 'e032', foes: makeMany(n, i => make(ctx, `Ghost ${i}`, 'ghost', 4, 2, 0)), *onKilled(ctx) {
+  return yield* battle(ctx, { section: 'e032', foes: makeMany(n, i => make(ctx, `Ghost ${i}`, 'ghost', 4, 2, 0)), *onCleared(ctx) {
     if (yield* confirm(ctx, 'e032', 'The ghosts guarded an ancient altar.', 'Investigate it', 'Leave it alone')) yield* turnOver(ctx, 'e032', 'What is at the altar?', ['e037', 'e039', 'e041', 'e042', 'e044', '']);
   } }, 'theySurprise');
 }
@@ -122,9 +122,15 @@ export function* e036(ctx: Ctx): Flow<Outcome> {
   const { s } = ctx, party = s.party, spare = s.spareMounts, horse = prince(s).mount, portals = s.portals;
   say(ctx, 'e036', 'You are parted from the others. A golem of living stone stands before you.');
   prince(s).mount = null; s.spareMounts = []; s.party = [prince(s)];
-  let killed = false;
-  const o = yield* battle(ctx, { section: 'e036', foes: [make(ctx, 'Golem', 'golem', 6, 8, 0)], *onKilled() { killed = true; } }, 'theyFirst');
-  if (killed) yield* runSection(ctx, yield* oneOf(ctx, 'e036', 'What lies beyond the gate?', ['e038', 'e040', 'e043', 'e044', 'e046', 'e027']));
+  let killed = false, o: Outcome;
+  try {
+    o = yield* battle(ctx, { section: 'e036', foes: [make(ctx, 'Golem', 'golem', 6, 8, 0)], *onKilled() { killed = true; } }, 'theyFirst');
+    if (killed) yield* runSection(ctx, yield* oneOf(ctx, 'e036', 'What lies beyond the gate?', ['e038', 'e040', 'e043', 'e044', 'e046', 'e027']));
+  } catch (e) {
+    // Dead, and brought back by the necklace (e192): the others are gone too, but your true love will look for you.
+    if (e instanceof DayEnds) { s.party = party; scatter(ctx, 'e036', 'You have lost the rest of your party.'); }
+    throw e;
+  }
   // Those met on the way stay; the others rejoin you, unless you had to run, or left them in the future (e046).
   s.party = [...party, ...followers(s)];
   if (s.today.escaped || s.portals > portals) { const met = s.party.slice(party.length); s.party = party; scatter(ctx, 'e036', 'You have lost the rest of your party.'); s.party.push(...met); return s.today.escaped ? o : 'dayOver'; }
@@ -241,6 +247,7 @@ export function* portalAction(ctx: Ctx): Flow {
   const back = Math.min(s.day - 1, (yield* roll(ctx, 2, 'How many days back do you go?', { section: 'e046' })).total);
   s.day -= back;
   for (const e of s.effects) e.untilDay -= back;
+  for (const { audience } of Object.values(s.hexMemory)) if (audience?.until !== undefined) audience.until -= back;
   say(ctx, 'e046', `You come out ${back} days in the past. It is day ${s.day}.`);
 }
 export function* e047(ctx: Ctx): Flow<Outcome> {
@@ -249,8 +256,7 @@ export function* e047(ctx: Ctx): Flow<Outcome> {
   const help = followers(s).length > 0 && (yield* confirm(ctx, 'e047', 'Your own image, twisted and evil, leaps from the mirror. Followers who help may strike you by mistake, on a 5 or 6.', 'Call for help', 'Fight it alone'));
   function* onKilled(ctx: Ctx): Flow {
     if (teeth) {
-      s.teeth += teeth;
-      if (!s.possessions.includes('e141')) s.possessions.push('e141');
+      gainTeeth(s, teeth);
       say(ctx, 'e141', `You take its ${teeth} hydra’s teeth.`);
     }
     s.witsBase++;
@@ -343,8 +349,7 @@ export function* openBox(ctx: Ctx): Flow {
 }
 export function* e141(ctx: Ctx): Flow<Outcome> {
   const { s } = ctx, { total } = yield* roll(ctx, 2, 'How many hydra’s teeth?', { section: 'e141' });
-  s.teeth += total;
-  if (!s.possessions.includes('e141')) s.possessions.push('e141');
+  gainTeeth(s, total);
   say(ctx, 'e141', `You have ${s.teeth} hydra’s teeth. You can scatter them at any time in a fight.`);
   return 'dayOver';
 }

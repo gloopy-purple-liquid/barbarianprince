@@ -1,5 +1,5 @@
 import { hexInfo } from '../engine/board.ts';
-import { desertsAt, inTown, price, rations, rooms } from '../engine/evening.ts';
+import { desertsAt, inTown, mealDue, price, rations, rooms } from '../engine/evening.ts';
 import { allMounts, followers, prince, trueLove } from '../engine/party.ts';
 import { tables } from '../engine/tables.ts';
 import { now } from './store.ts';
@@ -16,18 +16,18 @@ export function Evening() {
   const { state: s } = now.value!, { terrain, oasis } = hexInfo(s.hex), town = inTown(s), dry = terrain === 'desert' && !oasis;
   const mounts = allMounts(s).length, cheap = (n: number) => price(s, n), at = desertsAt(s);
   const wage = Math.ceil(followers(s).filter(c => c.terms.type === 'wage' && (c.terms.paidThroughDay ?? 0) < s.day).reduce((n, c) => n + (c.terms.wage ?? 0), 0));
-  const people = rations(s) * (dry ? 2 : 1), eaten = s.today.mealOver;
+  const people = rations(s) * (dry ? 2 : 1), meal = mealDue(s);
   if (s.today.guest) return <div class="evening" aria-label="Tonight"><strong>Tonight</strong> you are a guest: food, rooms and stables cost you nothing.</div>;
   const rows: [string, string][] = [];
-  if (!eaten) {
-    rows.push(['Meals', town ? `${cheap(people)} gold, or ${people} food` : `${people} food`]);
-    if (mounts) rows.push(['Mounts', town ? `${cheap(mounts)} gold, or ${mounts * 2} food` : tables.travel[terrain].fodder ? 'they graze' : `${mounts * (dry ? 4 : 2)} food`]);
+  if (meal) rows.push(['Meals', town ? `${cheap(people)} gold, or ${people} food` : `${people} food`]);
+  if (!s.today.mealOver) {
+    if (mounts && !s.today.mountsServed) rows.push(['Mounts', town ? `${cheap(mounts)} gold, or ${mounts * 2} food` : tables.travel[terrain].fodder ? 'they graze' : `${mounts * (dry ? 4 : 2)} food`]);
     if (wage) rows.push(['Wages', `${wage} gold`]);
   }
   if (town) rows.push(['Rooms', `${cheap(rooms(s))} gold`], ...(mounts ? [['Stables', `${cheap(mounts)} gold`] as [string, string]] : []));
   // Your true love and slaves never leave over this (r228, e163).
   const unsure = followers(s).filter(c => c !== trueLove(s) && c.terms.type !== 'slave').length, each = chance(at);
-  const lacking = [...(!eaten && s.food < people && (!town || cheap(people - s.food) > prince(s).gold) ? ['a full meal'] : []), ...(town && cheap(rooms(s)) > prince(s).gold ? ['rooms'] : [])];
+  const lacking = [...(meal && s.food < people && (!town || cheap(people - s.food) > prince(s).gold) ? ['a full meal'] : []), ...(town && cheap(rooms(s)) > prince(s).gold ? ['rooms'] : [])];
   const risk = unsure > 0 && !s.today.loyal && `${unsure === 1 ? 'A' : 'Any'} follower who goes without food${town ? ' or a room' : ''} deserts on ${at} or more with two dice (${each}%${unsure > 1 ? `; ${Math.round(100 * (1 - (1 - each / 100) ** unsure))}% that you lose someone` : ''}).`;
   return (
     <div class="evening" aria-label="Tonight">

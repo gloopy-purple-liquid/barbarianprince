@@ -10,6 +10,8 @@ export interface Ctx {
   band?: Encounter;
   /** Before which lord an audience takes place, if not here (e042, e130). */
   place?: HexId;
+  /** What counts on every roll of today's attempt to get an audience (r211). */
+  standing?: Mod[];
   /** You came to this house to raid it (e009). */
   raid?: boolean;
 }

@@ -1,12 +1,13 @@
 import { confirm, roll, say, type Ctx } from './flow.ts';
 import { carries, loseItem, shed } from './items.ts';
 import { afterWounds, effectiveSkill, find, followers, hurt, isA, isDead, isSerious, isUp, newId, prince, removeFromParty, wound } from './party.ts';
+import { LEARNED } from './possessions.ts';
 import { newCharacter } from './state.ts';
 import { tables } from './tables.ts';
 import { loot } from './treasure.ts';
 import type { Character, FightStart, Flow, Mod } from './types.ts';
 
-export function strikeMods(striker: Character, target: Character, extra: Mod[] = []): Mod[] {
+function strikeMods(striker: Character, target: Character, extra: Mod[] = []): Mod[] {
   return [
     { label: `${striker.name}'s combat skill`, value: effectiveSkill(striker) },
     { label: `${target.name}'s combat skill`, value: -effectiveSkill(target) },
@@ -16,13 +17,7 @@ export function strikeMods(striker: Character, target: Character, extra: Mod[] =
     ...extra,
   ];
 }
-export const woundsFor = (total: number) => tables.combat[total] ?? 0;
-
-export function strikeResult(striker: Character, target: Character, dice: number[]) {
-  const mods = strikeMods(striker, target);
-  const total = [...dice, ...mods.map(m => m.value)].reduce((a, b) => a + b, 0);
-  return { total, wounds: woundsFor(total), mods };
-}
+const woundsFor = (total: number) => tables.combat[total] ?? 0;
 
 export interface FightOptions {
   section: string;
@@ -67,7 +62,7 @@ export function suggest(ours: Character[], theirs: Character[]): Record<string, 
 
 /**
  * Combat (r220). 'escaped' means the party got away from the fight; the caller moves it (r218).
- * 'routed' means the survivors ran, 'over' that the fight stopped for another reason.
+ * 'won' means you killed them all. 'routed' that some ran, but the field is yours; 'over' that the fight stopped for another reason.
  */
 export type FightResult = 'won' | 'escaped' | 'routed' | 'over';
 export function* fight(ctx: Ctx, o: FightOptions): Flow<FightResult> {
@@ -77,7 +72,8 @@ export function* fight(ctx: Ctx, o: FightOptions): Flow<FightResult> {
     say(ctx, 'e151', 'Your escort rides them down.');
     for (const f of o.foes) f.wounds = f.endurance;
     if (!o.noLoot) yield* loot(ctx, o.foes, o.section);
-    return won(ctx, o);
+    rememberKilling(ctx, o);
+    return 'won';
   }
   say(ctx, o.section, { weSurprise: 'You surprise them.', weFirst: 'You strike first.', theyFirst: 'They strike first.', theySurprise: 'They surprise you.' }[o.start]);
   s.fight = { ours: s.party.filter(able), foes: o.foes };
@@ -85,34 +81,35 @@ export function* fight(ctx: Ctx, o: FightOptions): Flow<FightResult> {
   try {
     gear = yield* prepare(ctx, o);
     result = yield* rounds(ctx, o, able, gear);
-  } finally { s.fight = null; } // also when the day ends in the middle of it
+  } finally { s.fight = null; rememberKilling(ctx, o); } // also when the day ends in the middle of it
   yield* putAway(ctx, gear);
-  return result === 'won' ? won(ctx, o) : result;
+  return result;
 }
 /** Killing in a hidden town or temple is not forgotten (e066, e070). */
-function won(ctx: Ctx, o: FightOptions): FightResult {
+function rememberKilling(ctx: Ctx, o: FightOptions) {
   const hidden = ctx.s.hexMemory[ctx.s.hex]?.hidden;
   if (hidden && o.foes.some(isDead)) ctx.s.hexMemory[ctx.s.hex].shunned = true;
-  return 'won';
 }
 
 function* rounds(ctx: Ctx, o: FightOptions, able: (c: Character) => boolean, gear: Gear): Flow<FightResult> {
   const { s } = ctx, alive = () => o.foes.filter(f => !isDead(f)), here = () => s.party.filter(able);
   const ourStart = here();
   let weFirst = o.start === 'weSurprise' || o.start === 'weFirst', bombed = false;
+  const met = o.foes.length;
   if (o.start === 'theySurprise') {
     const b = yield* theirBomb(ctx, o);
-    if (b === 'fled') return 'escaped';
+    if (b === 'fled') { leaveTheDead(ctx, ourStart); return 'escaped'; }
     bombed = b === 'thrown';
   }
   if (o.start === 'weSurprise') bombed = yield* ourBomb(ctx, o);
+  const gassed = o.foes.length < met; // some of them fled from it (e190)
 
   for (let round = !bombed && (o.start === 'weSurprise' || o.start === 'theySurprise') ? 0 : 1; ; round++) {
     const free = round === 0; // only the side with surprise strikes
-    if (alive().length) yield* scatterTeeth(ctx, o);
+    if (alive().length && !o.over?.()) yield* scatterTeeth(ctx, o);
     const theirs = alive(), up = here().filter(isUp), ours = up.length ? up : here();
     if (!theirs.length) break;
-    if (!ours.length || (!up.length && !theirs.some(isUp))) return 'routed'; // nobody is left standing
+    if (!ours.length || (!up.length && !theirs.some(isUp))) return 'over'; // nobody is left standing
     if (o.over?.()) return 'over';
     if (s.fight) s.fight.ours = [...new Set([...s.fight.ours, ...ours])]; // those who came in later
     const canEscape = !free && !o.noEscape && up.length > 0 && !s.today.stranded;
@@ -125,6 +122,7 @@ function* rounds(ctx: Ctx, o: FightOptions, able: (c: Character) => boolean, gea
     for (const side of free ? [weFirst] : [weFirst, !weFirst]) {
       if (side) {
         if (fleeing) {
+          if (!here().some(isUp)) continue; // struck down before they could run (r221b)
           if ((yield* roll(ctx, 1, 'Escape the battle? 4 or more: yes', { section: 'r220' })).total >= 4) {
             leaveTheDead(ctx, ourStart);
             say(ctx, o.section, 'You escape the battle.');
@@ -161,14 +159,13 @@ function* rounds(ctx: Ctx, o: FightOptions, able: (c: Character) => boolean, gea
   if (o.foes.some(isDead)) say(ctx, o.section, 'You have won the fight.');
   s.fight = null;
   if (!o.noLoot) yield* loot(ctx, o.foes, o.section);
-  return o.foes.some(isDead) ? 'won' : 'routed'; // all of them may have fled from the gas (e190)
+  return o.foes.some(isDead) && !gassed ? 'won' : 'routed';
 }
 
 // ---- Special possessions in combat
 
 /** What is in use in this fight. */
 interface Gear { shield: boolean; drugged: Set<string> }
-const MAGICAL = ['priest', 'monk', 'magician', 'wizard', 'witch'];
 
 const facing = (foes: Character[]) => `You face ${foes.length === 1 ? foes[0].name : `${foes.length} enemies`}.`;
 /** Choices made as the fight begins: the Shield of Light (e193). */
@@ -187,7 +184,6 @@ function* scatterTeeth(ctx: Ctx, o: FightOptions): Flow {
     for (let i = 1; i <= s.teeth; i++)
       s.party.push(newCharacter(newId(s, 'tooth'), `Tooth warrior ${i}`, 'undead', 5, 4, { tooth: true }));
     say(ctx, 'e141', `${s.teeth} undead warriors rise from the ground.`);
-    s.teeth = 0;
     loseItem(s, 'e141');
   }
 }
@@ -251,7 +247,7 @@ function* strikes(ctx: Ctx, strikers: Character[], targets: Character[], pick: (
       ...(t.id === 'prince' && gear.shield ? [{ label: 'Shield of Light', value: -1 }] : []),
     ];
     const { total } = yield* roll(ctx, 2, `${c.name} strikes at ${t.name}`, { section: 'r220', mods: strikeMods(c, t, extra) });
-    let n = woundsFor(total), poison = sword || (!ours && o.venom) || (ours && isA(c, MAGICAL) && o.ghostly) ? n : 0;
+    let n = woundsFor(total), poison = sword || (!ours && o.venom) || (ours && isA(c, LEARNED) && o.ghostly) ? n : 0;
     if (drug && n) { gear.drugged.add(c.id); poison += n; n += n; }
     if (ours && o.ghostly) n = poison;
     say(ctx, 'r220', n ? `${total}: ${t.name} takes ${n} ${poison === n ? 'poison ' : ''}wound${n === 1 ? '' : 's'}.` : woundsFor(total) ? `${total}: a hit, but ordinary weapons cannot hurt ${t.name}.` : `${total}: a miss.`);

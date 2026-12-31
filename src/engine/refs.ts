@@ -3,7 +3,7 @@ import { fight, type FightOptions } from './combat.ts';
 import { runSection } from './events/index.ts';
 import { amount, choose, confirm, roll, say, turnTo, type Ctx } from './flow.ts';
 import { charisma, giveCharm, wearCharisma } from './items.ts';
-import { allWinged, cost, find, followers, isUp, join, mountedIds, newId, onRefusedShare, pay, prince, removeFromParty, trueLove, wits } from './party.ts';
+import { allWinged, cost, exhausted, find, followers, isUp, join, mountedIds, newId, onRefusedShare, pay, prince, removeFromParty, trueLove, willing, wits } from './party.ts';
 import { sections } from './sections.ts';
 import { tables } from './tables.ts';
 import { escape, hide } from './travel.ts';
@@ -16,8 +16,10 @@ export interface Encounter {
   /** Changes wit & wiles while this encounter lasts. */
   witsMod?: Mod;
   fightOptions?: Partial<FightOptions>;
-  /** After every one of them has been killed. */
+  /** After every one of them has been killed: for what they carry on them, and for who must not get away. */
   onKilled?: (ctx: Ctx) => Flow;
+  /** After they have all been killed or have run, which is as good (r220f): for what they were guarding. */
+  onCleared?: (ctx: Ctx) => Flow;
   /** They only hire out together. */
   oneGroup?: boolean;
   /** The option and result that led here. */
@@ -53,6 +55,7 @@ export function* battle(ctx: Ctx, enc: Encounter, start: FightStart, extra: Part
   const result = yield* fight(ctx, { section: enc.section, foes: enc.foes, start, ...enc.fightOptions, ...extra });
   if (result === 'escaped') return yield* escape(ctx);
   if (result === 'won' && enc.onKilled) yield* enc.onKilled(ctx);
+  if ((result === 'won' || result === 'routed') && enc.onCleared) yield* enc.onCleared(ctx);
   return 'done';
 }
 
@@ -74,18 +77,19 @@ function* offer(ctx: Ctx, ref: string, full: number, text: string, yes: string, 
 
 /** Hire any number of them, paying today's wages now. */
 function* hireSome(ctx: Ctx, ref: string, enc: Encounter, wage: number): Flow<Outcome | null> {
-  const { s } = ctx, most = Math.min(enc.foes.length, Math.floor(prince(s).gold / wage));
+  const { s } = ctx;
   if (enc.instead) return yield* enc.instead(ctx);
+  const all = willing(ctx, enc.foes, enc.section), most = Math.min(all.length, Math.floor(prince(s).gold / wage));
+  if (!all.length) return 'done';
   if (!most) say(ctx, ref, 'You cannot pay the first day’s wages.');
   if (enc.oneGroup) {
-    const all = enc.foes.length;
-    if (!(yield* offer(ctx, ref, all * wage, `${met(enc).They} only hire out together, at ${wage} gold a day each. Today's pay is due now.`, `Hire all ${all}`, true))) return null;
-    return yield* joinAll(ctx, enc, enc.foes, { type: 'wage', wage, paidThroughDay: s.day });
+    if (!(yield* offer(ctx, ref, all.length * wage, `${met(enc).They} only hire out together, at ${wage} gold a day each. Today's pay is due now.`, `Hire all ${all.length}`, true))) return null;
+    return yield* joinAll(ctx, enc, all, { type: 'wage', wage, paidThroughDay: s.day });
   }
   const n = yield* amount(ctx, ref, `${met(enc).one ? `Hire ${met(enc).them} (1) or not (0), at ${wage} gold a day?` : `Hire how many of ${met(enc).them}, at ${wage} gold a day each?`} Today's pay is due now.`, 0, most);
   if (!n) return null;
   pay(ctx, n * wage, ref, 'in wages');
-  return yield* joinAll(ctx, enc, enc.foes.slice(0, n), { type: 'wage', wage, paidThroughDay: s.day });
+  return yield* joinAll(ctx, enc, all.slice(0, n), { type: 'wage', wage, paidThroughDay: s.day });
 }
 
 /** Leave behind whoever cannot keep up, or stand and fight (r312, r313). */
@@ -93,7 +97,7 @@ function* rideAway(ctx: Ctx, ref: string, enc: Encounter, flying: boolean): Flow
   const { s } = ctx;
   const winged = [...s.party.map(c => c.mount), ...s.spareMounts].filter(m => m?.kind === 'pegasus').length + s.party.filter(c => c.steed).length;
   let spare = winged - s.party.filter(c => c.mount?.kind === 'pegasus').length;
-  const able = flying ? s.party.filter(c => c.flies || (!c.noMount && (c.mount?.kind === 'pegasus' || spare-- > 0))).map(c => c.id) : mountedIds(s);
+  const able = flying ? s.party.filter(c => c.flies || (!exhausted(s) && !c.noMount && (c.mount?.kind === 'pegasus' || spare-- > 0))).map(c => c.id) : mountedIds(s);
   const left = s.party.filter(c => !able.includes(c.id));
   if (!left.length) return yield* escape(ctx);
   if (!able.includes('prince')) {
@@ -174,13 +178,17 @@ const refs: Record<string, Handler> = {
   },
   *r331(ctx, enc, o) {
     if (enc.instead) return yield* enc.instead(ctx);
-    if (yield* offer(ctx, 'r331', o.amount ?? 10, `${met(enc).They} will join you for gold, and a share of all you find.`, `Take ${met(enc).them} on`)) return yield* joinAll(ctx, enc, enc.foes, { type: 'share', fickle: true });
+    const all = willing(ctx, enc.foes, enc.section);
+    if (!all.length) return 'done';
+    if (yield* offer(ctx, 'r331', o.amount ?? 10, `${met(enc).They} will join you for gold, and a share of all you find.`, `Take ${met(enc).them} on`)) return yield* joinAll(ctx, enc, all, { type: 'share', fickle: true });
     return yield* onward(ctx, enc, 'r331', takes(enc), ['r325', 'r325', 'r325', 'r321', 'r322', 'r323'], o);
   },
   *r332(ctx, enc, o) {
     if (enc.instead) return yield* enc.instead(ctx);
+    const all = willing(ctx, enc.foes, enc.section);
+    if (!all.length) return 'done';
     if (yield* offer(ctx, 'r332', o.amount ?? 5, `${met(enc).They} will serve you for 2 gold a day${met(enc).one ? '' : ' each'} from tomorrow, and a bonus now.`, `Hire ${met(enc).them}`))
-      return yield* joinAll(ctx, enc, enc.foes, { type: 'wage', wage: 2, groupId: newId(ctx.s, 'g'), paidThroughDay: ctx.s.day });
+      return yield* joinAll(ctx, enc, all, { type: 'wage', wage: 2, groupId: newId(ctx.s, 'g'), paidThroughDay: ctx.s.day });
     return yield* onward(ctx, enc, 'r332', takes(enc), ['r325', 'r325', 'r321', 'r322', 'r323', 'r324'], o);
   },
   *r333(ctx, enc, o) {

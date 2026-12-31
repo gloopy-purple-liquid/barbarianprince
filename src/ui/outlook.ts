@@ -1,4 +1,4 @@
-import { allMounted, anyMount } from '../engine/party.ts';
+import { allMounted, anyMount, canRide } from '../engine/party.ts';
 import { sections } from '../engine/sections.ts';
 import type { GameState, Odds } from '../engine/types.ts';
 
@@ -21,7 +21,7 @@ const BRIBES = ['r321', 'r322', 'r323', 'r324'];
 function words(s: Readonly<GameState>, { ref, label, amount }: Odds): string {
   if (ref === 'r331') return `they join you, for ${amount} gold`;
   if (ref === 'r332') return `they work for you, for ${amount} gold now and 2 gold a day each`;
-  if (ref === 'r312') return allMounted(s) ? 'you ride away' : anyMount(s) ? 'only those with a mount can ride away, or fight' : 'a fight, because you have no mounts to flee on';
+  if (ref === 'r312') return allMounted(s) ? 'you ride away' : canRide(s) ? 'only those with a mount can ride away, or fight' : `a fight, because ${anyMount(s) ? 'nobody can ride in this state' : 'you have no mounts to flee on'}`;
   return WORDS[ref] ?? (sections[ref] ? `${sections[ref].title} (${ref})` : label);
 }
 

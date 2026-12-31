@@ -2,7 +2,7 @@
 import { allSites, hexInfo, nearest } from '../board.ts';
 import { amount, choose, confirm, finish, oneOf, passDays, roll, say, type Ctx } from '../flow.ts';
 import { loseItem } from '../items.ts';
-import { allMounts, cost, followers, gainGold, isA, join, newHorse, pay, prince, removeFromParty, trueLove } from '../party.ts';
+import { allMounts, cost, followers, gainGold, isA, join, newHorse, partFromLove, pay, prince, removeFromParty, trueLove } from '../party.ts';
 import { memory, siteOf, transport } from '../places.ts';
 import { anyOf, CLERGY, MAGIC } from '../possessions.ts';
 import { battle, encounter, type Encounter } from '../refs.ts';
@@ -76,14 +76,15 @@ export function* audienceAction(ctx: Ctx): Flow {
     if (s.possessions.includes('foulbane')) mods.push(mod('foulbane', 1));
   }
   if (key === AERAVIR && s.secrets.includes('e145')) mods.push(mod('what you know about her', 1));
-  yield* seek(ctx, mods);
+  ctx.standing = mods;
+  try { yield* seek(ctx); } finally { ctx.standing = undefined; }
 }
 
-/** The roll itself. Some results let you roll again, with something added. */
-function* seek(ctx: Ctx, mods: Mod[]): Flow<Outcome> {
+/** The roll itself. Some results let you roll again, for the same attempt and so with the same modifiers, and with something added. */
+function* seek(ctx: Ctx, extra: Mod[] = []): Flow<Outcome> {
   const { s } = ctx, key = tableHere(s), results = TABLES[key];
   s.trail = ['r211'];
-  const { total } = yield* roll(ctx, 2, 'Are you received?', { section: 'r211', mods });
+  const { total } = yield* roll(ctx, 2, 'Are you received?', { section: 'r211', mods: [...ctx.standing ?? [], ...extra] });
   if (s.hex === HULDRA && total >= 10 && followers(s).some(c => c.heir)
     && (yield* confirm(ctx, 'e144', 'You stand before the Baron, with the true heir beside you.', 'Reveal the heir', 'Say nothing')))
     finish(ctx, true, 'You reveal the true heir of Huldra and depose the Baron. The new Baron marches north with you, and the throne is yours.');
@@ -144,12 +145,12 @@ export function* e154(ctx: Ctx): Flow<Outcome> {
   const { s } = ctx, { total } = yield* roll(ctx, 1, 'What does the daughter think of you?', { section: 'e154' });
   if (total <= 2) { refuse(ctx, 'e154'); return yield* arrest(ctx); }
   if (total === 3) { say(ctx, 'e154', 'You dally with her, and get nowhere today.'); return 'dayOver'; }
-  if (total === 4) return yield* seek(ctx, []);
+  if (total === 4) return yield* seek(ctx);
   if (total === 5) return yield* seek(ctx, [mod('the daughter’s help', 1)]);
   const home = s.hex, o = yield* seek(ctx, [mod('the daughter’s love', 4)]);
   if (s.hex !== home) return o;
-  join(ctx, [{ ...make(ctx, 'Lord’s daughter', 'human', 2, 4, 0), love: true }], { type: 'free' }, 'e154');
-  s.effects.push({ type: 'elope', untilDay: Infinity, data: home });
+  const [love] = join(ctx, [{ ...make(ctx, 'Lord’s daughter', 'human', 2, 4, 0), love: true }], { type: 'free' }, 'e154');
+  if (love) s.effects.push({ type: 'elope', untilDay: Infinity, data: { home, id: love.id } });
   return o;
 }
 /** The lord's daughter leaves home with you (e154). */
@@ -165,7 +166,7 @@ export function* e158(ctx: Ctx): Flow<Outcome> {
   const { s } = ctx, n = cost(s, 20);
   if (prince(s).gold >= n && (yield* confirm(ctx, 'e158', 'Two hostile guards bar your way, while your party waits outside.', `Bribe them (${n} gold)`, 'Refuse'))) {
     pay(ctx, n, 'e158', 'to the guards');
-    return yield* seek(ctx, []);
+    return yield* seek(ctx);
   }
   const from = s.hex;
   yield* battle(ctx, { section: 'e158', foes: makeMany(2, i => make(ctx, `Hostile guard ${i}`, 'human', 5, 6, 7)) }, 'theyFirst', { ours: c => c.id === 'prince' });
@@ -248,7 +249,7 @@ export function* e160(ctx: Ctx): Flow<Outcome> {
   for (; total === 5; total = (yield* ask()).total) {
     const { total: days } = yield* roll(ctx, 1, 'How many days pass before you come to your senses?', { section: 'e160' });
     const love = trueLove(s);
-    if (love) { s.lostLove = { ...love, mount: null, gold: 0 }; s.party = s.party.filter(c => c !== love); s.effects.push({ type: 'spurned', untilDay: Infinity, data: s.hex }); say(ctx, 'e160', `${love.name} leaves you in despair.`); }
+    if (love) { partFromLove(s); s.effects.push({ type: 'spurned', untilDay: Infinity, data: s.hex }); say(ctx, 'e160', `${love.name} leaves you in despair.`); }
     say(ctx, 'e160', days === 1 ? 'A day passes at the castle.' : `${days} days pass at the castle.`);
     passDays(ctx, days);
   }
@@ -336,8 +337,8 @@ export function* e130(ctx: Ctx): Flow<Outcome> {
       pay(ctx, bribe, 'e130', 'to the bodyguards');
       return yield* audience();
     },
-    *onKilled() {
-      const a = yield* choose(ctx, 'e130', `The guards are dead, and ${who.name} is in your hands.`, [{ id: 'talk', label: 'Demand an audience' }, { id: 'rob', label: 'Rob the lord (wealth 100)' }]);
+    *onCleared() {
+      const a = yield* choose(ctx, 'e130', `The guards are beaten, and ${who.name} is in your hands.`, [{ id: 'talk', label: 'Demand an audience' }, { id: 'rob', label: 'Rob the lord (wealth 100)' }]);
       if (a === 'talk') { yield* audience(); return; }
       if (castle) { memory(s, who.hex).barred = true; say(ctx, 'e130', `You can never go to ${called(who.hex)}.`); }
       yield* treasure(ctx, 100, 'e130');
@@ -376,7 +377,7 @@ export function* heirAction(ctx: Ctx): Flow {
   if (a === 'fight') {
     const { total: n } = yield* roll(ctx, 3, 'How many guards?', { section: 'e144', mods: [mod('booklet', 1)] });
     let free = false;
-    yield* battle(ctx, { section: 'e144', foes: makeMany(n, i => make(ctx, `Tribesman ${i}`, 'human', 4, 5, 0)), *onKilled() { free = true; } }, 'weSurprise');
+    yield* battle(ctx, { section: 'e144', foes: makeMany(n, i => make(ctx, `Tribesman ${i}`, 'human', 4, 5, 0)), *onCleared() { free = true; } }, 'weSurprise');
     if (!free) return;
   }
   say(ctx, 'e144', 'The true heir of Huldra is free. Take him to Huldra Castle (1212).');
@@ -385,7 +386,7 @@ export function* heirAction(ctx: Ctx): Flow {
 }
 export function* coup(ctx: Ctx): Flow {
   let dead = false;
-  yield* battle(ctx, { section: 'e144', foes: makeMany(6, i => make(ctx, `Baron’s bodyguard ${i}`, 'human', 6, 6, 0)), *onKilled(ctx) {
+  yield* battle(ctx, { section: 'e144', foes: makeMany(6, i => make(ctx, `Baron’s bodyguard ${i}`, 'human', 6, 6, 0)), *onCleared(ctx) {
     yield* battle(ctx, { section: 'e144', foes: [make(ctx, 'Baron of Huldra', 'human', 6, 8, 0)], *onKilled() { dead = true; } }, 'theyFirst');
   } }, 'weSurprise');
   if (dead && ctx.s.party.some(c => c.heir)) finish(ctx, true, 'The false Baron is dead. The new Baron of Huldra marches north with you, and the throne is yours.');

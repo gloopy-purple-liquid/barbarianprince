@@ -540,7 +540,7 @@ test('a game that ends in one tab counts for the next game in another', async ({
 test('after a change to the rules a saved game goes on, unless it would have gone differently', async ({ page }) => {
   await start(page);
   await toMorning(page);
-  const age = (change: string) => page.evaluate(c => { const s = JSON.parse(localStorage['bp.save']); s.version = 'older'; if (c) s.standing = c; localStorage['bp.save'] = JSON.stringify(s); }, change);
+  const age = (change: string) => page.evaluate(c => { const s = JSON.parse(localStorage['bp.save']); s.version = 'c4479a72432e'; if (c) s.standing = c; localStorage['bp.save'] = JSON.stringify(s); }, change);
   await age('');
   await page.reload();
   await expect(page.getByText('What will you do today?')).toBeVisible();
