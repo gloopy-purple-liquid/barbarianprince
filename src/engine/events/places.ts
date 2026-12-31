@@ -3,7 +3,7 @@ import { hexInfo } from '../board.ts';
 import { choose, confirm, oneOf, roll, say, type Ctx } from '../flow.ts';
 import { charisma, wearCharisma } from '../items.ts';
 import { followers, isA, removeFromParty } from '../party.ts';
-import { hiddenAt, memory } from '../places.ts';
+import { eventHex, hiddenAt, memory, transport } from '../places.ts';
 import { MAGIC } from '../possessions.ts';
 import { escape } from '../travel.ts';
 import type { Flow, HexId, Hidden, Outcome } from '../types.ts';
@@ -16,7 +16,7 @@ const names: Record<string, string> = { town: 'a town', castle: 'a castle', temp
 /** Something else is here already, so there is no room for another (one per hex). */
 const taken = (ctx: Ctx, id: string, h: HexId) => { const there = hiddenAt(ctx.s, h); return hexInfo(h).site ?? (there && there.id !== id ? there.site : undefined); };
 /** Remember what is in this hex. False if the hex already has a place of its own. */
-export function find(ctx: Ctx, section: string, place: Hidden, h: HexId = ctx.s.hex): boolean {
+export function find(ctx: Ctx, section: string, place: Hidden, h: HexId = eventHex(ctx.s)): boolean {
   const old = taken(ctx, place.id, h);
   if (old) { say(ctx, section, `It is the place you already know: ${names[old]} in hex ${h}.`); return false; }
   memory(ctx.s, h).hidden = place;
@@ -24,8 +24,14 @@ export function find(ctx: Ctx, section: string, place: Hidden, h: HexId = ctx.s.
   return true;
 }
 
+/** Arrested in a place that is not on the map: you are held there, even if you were lost and only at its edge (r205). */
+function* seized(ctx: Ctx, dieMod = 0): Flow<Outcome> {
+  if (ctx.s.today.lost) transport(ctx.s, ctx.s.today.lost);
+  return yield* arrest(ctx, dieMod);
+}
+
 export function* e059(ctx: Ctx): Flow<Outcome> {
-  if (yield* outwits(ctx, 'e059', 'Do the dwarves arrest you?')) return yield* arrest(ctx);
+  if (yield* outwits(ctx, 'e059', 'Do the dwarves arrest you?')) return yield* seized(ctx);
   find(ctx, 'e059', { site: 'castle', id: 'e059', open: true });
   return 'dayOver';
 }
@@ -33,12 +39,12 @@ export function* e064(ctx: Ctx): Flow<Outcome> { find(ctx, 'e064', { site: 'ruin
 export function* e065(ctx: Ctx): Flow<Outcome> { find(ctx, 'e065', { site: 'town', id: 'e065', open: true }); return 'dayOver'; }
 export function* e070(ctx: Ctx): Flow<Outcome> { find(ctx, 'e070', { site: 'town', id: 'e070', open: true }); return 'dayOver'; }
 export function* e066(ctx: Ctx): Flow<Outcome> {
-  const { s } = ctx, m = memory(s);
-  if (taken(ctx, 'e066', s.hex)) { find(ctx, 'e066', { site: 'temple', id: 'e066', open: true }); return 'done'; }
+  const { s } = ctx, h = eventHex(s), m = memory(s, h);
+  if (taken(ctx, 'e066', h)) { find(ctx, 'e066', { site: 'temple', id: 'e066', open: true }); return 'done'; }
   if (m.hidden?.open) { say(ctx, 'e066', 'The guardians know you, and let you in.'); return 'dayOver'; }
   const charm = charisma(s), caught = yield* outwits(ctx, 'e066', 'Do the guardian monks arrest you?', true, [mod('Charisma Talisman', -charm)]);
   if (charm) yield* wearCharisma(ctx);
-  if (caught) { m.hidden = { site: 'temple', id: 'e066', open: false }; return yield* arrest(ctx, -1); }
+  if (caught) { m.hidden = { site: 'temple', id: 'e066', open: false }; return yield* seized(ctx, -1); }
   m.shunned = false;
   find(ctx, 'e066', { site: 'temple', id: 'e066', open: true });
   return 'dayOver';
@@ -64,12 +70,12 @@ export function* tower(ctx: Ctx): Flow<Outcome> {
   return 'dayOver';
 }
 function* elven(ctx: Ctx, id: 'e165' | 'e166'): Flow<Outcome> {
-  const { s } = ctx, town = id === 'e165', place: Hidden = { site: town ? 'town' : 'castle', id, open: true };
-  if (taken(ctx, id, s.hex)) { find(ctx, id, place); return 'done'; }
-  if (memory(s).hidden?.open) { say(ctx, id, 'You are already welcome here.'); return 'dayOver'; }
+  const { s } = ctx, h = eventHex(s), m = memory(s, h), town = id === 'e165', place: Hidden = { site: town ? 'town' : 'castle', id, open: !s.today.lost }; // if you are lost, they decide again when you get there
+  if (taken(ctx, id, h)) { find(ctx, id, place); return 'done'; }
+  if (m.hidden?.open) { say(ctx, id, 'You are already welcome here.'); return 'dayOver'; }
   const caught = yield* outwits(ctx, id, 'Do the elves arrest you?', !town, [
     mod('elf or magic user in your party', followers(s).some(c => isA(c, ['elf', ...MAGIC])) ? -1 : 0), mod('dwarf in your party', followers(s).some(c => c.kind === 'dwarf') ? 1 : 0)]);
-  if (caught) { memory(s).hidden = { ...place, open: false }; return yield* arrest(ctx); }
+  if (caught) { m.hidden = { ...place, open: false }; return yield* seized(ctx); }
   find(ctx, id, place);
   return 'dayOver';
 }

@@ -217,21 +217,24 @@ export function strip(s: GameState) {
 // ---- Wounds (r221)
 
 /** Mark wounds without working out what follows. Combat uses this between strikes. */
-export function* hurt(ctx: Ctx, c: Character, n: number, poison: number): Flow<number> {
-  const left = yield* soak(ctx, c, n, poison);
+export function* hurt(ctx: Ctx, c: Character, n: number, poison: number, magic = false): Flow<number> {
+  const left = yield* soak(ctx, c, n, poison, magic);
   c.wounds += left.n;
   c.poison += left.poison;
   return left.n;
 }
 
-export function* wound(ctx: Ctx, id: string, n: number, section: string, poison = false): Flow {
+/** The same, and say so. */
+export function* harm(ctx: Ctx, c: Character, n: number, section: string, { poison = false, magic = false } = {}): Flow<number> {
+  const took = yield* hurt(ctx, c, n, poison ? n : 0, magic);
+  if (took > 0) say(ctx, section, `${c.id === 'prince' ? 'You suffer' : c.name + ' suffers'} ${took} ${poison ? 'poison ' : ''}wound${took === 1 ? '' : 's'}.`);
+  return took;
+}
+export function* wound(ctx: Ctx, id: string, n: number, section: string, poison = false, magic = false): Flow {
   const c = find(ctx.s, id);
   if (!c || n <= 0) return;
   const before = isUp(prince(ctx.s));
-  const took = yield* hurt(ctx, c, n, poison ? n : 0);
-  if (took <= 0) return;
-  say(ctx, section, `${c.id === 'prince' ? 'You suffer' : c.name + ' suffers'} ${took} ${poison ? 'poison ' : ''}wound${took === 1 ? '' : 's'}.`);
-  yield* afterWounds(ctx, section, before);
+  if ((yield* harm(ctx, c, n, section, { poison, magic })) > 0) yield* afterWounds(ctx, section, before);
 }
 
 /** Deaths, and what the followers do if the prince goes down. */

@@ -11,6 +11,7 @@ import { DIRS, type Character, type Flow, type HexId, type Outcome } from '../ty
 import { sellFood } from './aftermath.ts';
 import { make, makeMany, mod } from './build.ts';
 import { runSection } from './index.ts';
+import { cutOff } from './meetings.ts';
 
 export function* e002(ctx: Ctx): Flow<Outcome> {
   const { s } = ctx, border = s.hex === '0101' || s.hex === '1501';
@@ -130,7 +131,7 @@ export function* e022(ctx: Ctx): Flow<Outcome> {
 }
 
 export function* e050(ctx: Ctx): Flow<Outcome> {
-  const { s } = ctx, near = nearestSettlement(s.hex), known = s.hexMemory[near.id] ?? {};
+  const { s } = ctx, near = nearestSettlement(eventHex(s)), known = s.hexMemory[near.id] ?? {};
   if (near.distance > 3) return 'done';
   if (near.id === '0101' || near.id === '1501') return yield* runSection(ctx, 'e002');
   const mounted = (yield* roll(ctx, 1, 'Are the constables mounted? 5 or more: yes', { section: 'e050' })).total >= 5;
@@ -155,6 +156,7 @@ export function* e051(ctx: Ctx): Flow<Outcome> {
 export function* e052(ctx: Ctx): Flow<Outcome> {
   const { total: n } = yield* roll(ctx, 2, 'How many goblins?', { section: 'e052' });
   const foes: Character[] = [make(ctx, 'Hobgoblin', 'hobgoblin', 6, 5, 5), ...makeMany(n, i => make(ctx, `Goblin ${i}`, 'goblin', 3, 3, 1))];
+  if (cutOff(ctx, 'e052')) return 'done';
   if ((yield* choose(ctx, 'e052', `You see ${n} goblins and a hobgoblin before they see you.`, [{ id: 'escape', label: 'Escape' }, { id: 'follow', label: 'Follow them' }])) === 'escape') return yield* escape(ctx);
   yield* follow(ctx, 'e052');
   const w = wits(ctx.s);

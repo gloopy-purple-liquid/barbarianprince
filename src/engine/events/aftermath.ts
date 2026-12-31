@@ -3,7 +3,7 @@ import { hexInfo } from '../board.ts';
 import { FIRST, amount, atLeast, choose, confirm, roll, say, type Ctx } from '../flow.ts';
 import { loseMounts } from '../evening.ts';
 import { allMounts, cost, find, followers, gainGold, mayDesert, newHorse, pay, prince, wound } from '../party.ts';
-import { travelEvent } from '../travel.ts';
+import { landing } from '../travel.ts';
 import type { Flow, GameState } from '../types.ts';
 import { fined } from './captivity.ts';
 import { runSection } from './index.ts';
@@ -17,6 +17,16 @@ export function* sellFood(ctx: Ctx, section: string, perGold: number, stock = In
   const n = yield* amount(ctx, section, `Buy how much food, at 1 gold for ${perGold}? You have ${gold} gold.`, 0, most);
   pay(ctx, cost(s, Math.ceil(n / perGold)), section, `for ${n} food`);
   s.food += n;
+}
+
+/** Where you find a town or the like, you can still act as if it were on the map. */
+const PLACES = ['e059', 'e064', 'e065', 'e066', 'e068', 'e070', 'e165', 'e166'];
+/** Down from the eagles' crag. It takes no action, but what happens there may take the day (e114). */
+export function* comeDown(ctx: Ctx): Flow {
+  const { s } = ctx, from = s.hex;
+  s.today.crag = null;
+  const o = yield* landing(ctx);
+  s.today.spent = o === 'dayOver' && !(s.hex === from && PLACES.includes(s.trail.at(-1) ?? 'e068'));
 }
 
 export function* dawn(ctx: Ctx): Flow {
@@ -34,16 +44,17 @@ export function* dawn(ctx: Ctx): Flow {
       case 'e011': if (s.hex === d.hex) yield* sellFood(ctx, 'e011', 4); break;
       case 'e060': yield* fined(ctx); break;
       case 'e092':
+        if (d.hex !== s.hex) break; // you left the marsh some other way
         if (yield* atLeast(ctx, 'e092', 5, 'Have the waters gone down?')) { say(ctx, 'e092', 'The way is clear again.'); break; }
         s.today.stranded = true;
         say(ctx, 'e092', 'There is still water all around.');
-        tomorrow(s, { id: 'e092' });
+        tomorrow(s, { id: 'e092', hex: s.hex });
         break;
       case 'e107': s.today.scouted = true; break;
       case 'e114': {
         s.today.scouted = true;
         say(ctx, 'e114', 'The eagles leave you, and tell you the way.');
-        if ((yield* choose(ctx, 'e114', 'You wake on a high crag.', [{ id: 'fly', label: 'Fly on from here' }, { id: 'land', label: 'Come down into this hex' }])) === 'land') yield* travelEvent(ctx, hexInfo(s.hex).terrain);
+        if ((yield* choose(ctx, 'e114', 'You wake on a high crag.', [{ id: 'fly', label: 'Fly on from here' }, { id: 'land', label: 'Come down into this hex' }])) === 'land') yield* comeDown(ctx);
         else s.today.crag = s.hex;
         break;
       }

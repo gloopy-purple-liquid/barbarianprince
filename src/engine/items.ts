@@ -48,8 +48,8 @@ export function* resist(ctx: Ctx, section: string, what: string): Flow<boolean> 
   return true;
 }
 
-/** What the wearer's ring and amulet leave of a wound (e187, e191). */
-export function* soak(ctx: Ctx, c: Character, n: number, poison: number): Flow<{ n: number; poison: number }> {
+/** What the wearer's ring and amulet leave of a wound (e187, e191). Against magic the ring counts the worse of two rolls. */
+export function* soak(ctx: Ctx, c: Character, n: number, poison: number, magic = false): Flow<{ n: number; poison: number }> {
   const { s } = ctx;
   if (poison > 0 && carries(s, c, 'e187')) {
     say(ctx, 'e187', `The amulet takes ${poison} poison wound${poison === 1 ? '' : 's'}.`);
@@ -57,7 +57,8 @@ export function* soak(ctx: Ctx, c: Character, n: number, poison: number): Flow<{
     if ((yield* roll(ctx, 2, 'Is the amulet full? 12: yes', { section: 'e187', bookkeeping: true })).total === 12) { shed(s, c, 'e187'); say(ctx, 'e187', 'The amulet can take no more, and is thrown away.'); }
   }
   if (n > 0 && carries(s, c, 'e191')) {
-    const { total } = yield* roll(ctx, 2, 'Does the ring ward the blow?', { section: 'e191', reads: FIRST });
+    const ward = function* (question: string) { return (yield* roll(ctx, 2, question, { section: 'e191', reads: FIRST })).total; };
+    const total = magic ? Math.max(yield* ward('Does the ring ward the magic? The worse of two rolls counts'), yield* ward('Does the ring ward the magic? The second roll')) : yield* ward('Does the ring ward the blow?');
     if (total <= 8) { say(ctx, 'e191', 'The ring wards it off.'); return { n: 0, poison: 0 }; }
     if (total <= 11) { n--; poison = Math.min(poison, n); say(ctx, 'e191', 'The ring turns one wound aside.'); }
     else { n++; shed(s, c, 'e191'); say(ctx, 'e191', 'The ring melts, and burns one more wound.'); }

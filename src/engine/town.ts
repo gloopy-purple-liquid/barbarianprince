@@ -7,6 +7,7 @@ import { digUp } from './events/delves.ts';
 import { offered } from './events/lords.ts';
 import { gainTeeth, loseItem } from './items.ts';
 import { buySome, followers, gainGold, join, mayDesert, newHorse, pay, prince, wits } from './party.ts';
+import { disliked } from './places.ts';
 import { itemName } from './sections.ts';
 import { escape, memory, travelEvent } from './travel.ts';
 import { rollWealth } from './treasure.ts';
@@ -14,8 +15,7 @@ import type { Character, Flow, Mod, Outcome } from './types.ts';
 
 const here = (ctx: Ctx) => memory(ctx.s, ctx.s.hex);
 
-/** Halflings remember bloodshed (e070). */
-const dislike = (ctx: Ctx): Mod => ({ label: 'they dislike you', value: here(ctx).shunned ? -1 : 0 });
+const dislike = (ctx: Ctx): Mod => ({ label: 'they dislike you', value: disliked(ctx.s) ? -1 : 0 });
 
 // ---- r210
 

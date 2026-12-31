@@ -98,7 +98,7 @@ export function* e091(ctx: Ctx): Flow<Outcome> {
 }
 export function* e092(ctx: Ctx): Flow<Outcome> {
   const { s } = ctx;
-  if (!s.effects.some(e => e.type === 'dawn' && (e.data as { id: string }).id === 'e092')) tomorrow(s, { id: 'e092' });
+  if (!s.effects.some(e => e.type === 'dawn' && (e.data as { id: string }).id === 'e092' && (e.data as { hex?: string }).hex === s.hex)) tomorrow(s, { id: 'e092', hex: s.hex });
   s.today.stranded = true;
   say(ctx, 'e092', 'The marsh floods. You are stranded on a small knoll.');
   return 'dayOver';

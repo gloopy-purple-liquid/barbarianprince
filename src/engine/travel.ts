@@ -6,7 +6,7 @@ import { loseMounts } from './evening.ts';
 import { badGoing, lameHorses, rideInRain } from './events/hazards.ts';
 import { FIRST, atLeast, choose, roll, say, turnTo, type Ctx } from './flow.ts';
 import { allMounts, allWinged, find, flyingCapacity, followers, goods, isA, join, mayDesert, newId, partySpeed, removeFromParty, scatter, settleLoads, stranded, wound } from './party.ts';
-import { hiddenAt, memory, settled } from './places.ts';
+import { hiddenAt, leaveBehind, memory, settled } from './places.ts';
 import { MAGIC } from './possessions.ts';
 import { riverSides } from './river.ts';
 import { newCharacter } from './state.ts';
@@ -31,6 +31,7 @@ export function* moveTo(ctx: Ctx, to: HexId, section: string): Flow {
     }
     s.cameFrom = from;
     s.blocked = null;
+    leaveBehind(s, to);
   }
   s.hex = to;
   s.acrossRiver = null;
@@ -338,5 +339,5 @@ export function* follow(ctx: Ctx, section: string): Flow {
   const to = yield* randomHex(ctx, 'r219', 'Which way do they go?');
   yield* moveTo(ctx, to, section);
   memory(ctx.s, to).visited = true;
-  if (memory(ctx.s, to).keep) yield* runSection(ctx, 'e061');
+  if (memory(ctx.s, to).keep && !ctx.s.today.eagles) yield* runSection(ctx, 'e061'); // on the crag you have not landed (e114)
 }

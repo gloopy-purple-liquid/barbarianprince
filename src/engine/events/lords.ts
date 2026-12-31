@@ -3,7 +3,7 @@ import { allSites, hexInfo, nearest } from '../board.ts';
 import { FIRST, choose, confirm, finish, oneOf, passDays, roll, say, type Ctx } from '../flow.ts';
 import { loseItem } from '../items.ts';
 import { buySome, allMounts, cost, followers, gainGold, isA, join, newHorse, partFromLove, pay, prince, removeFromParty, trueLove } from '../party.ts';
-import { memory, siteOf } from '../places.ts';
+import { disliked, memory, siteOf } from '../places.ts';
 import { anyOf, CLERGY, MAGIC } from '../possessions.ts';
 import { battle, encounter, type Encounter } from '../refs.ts';
 import { escape } from '../travel.ts';
@@ -67,7 +67,7 @@ export function* audienceAction(ctx: Ctx): Flow {
     if (temple && !go) mods.push(mod('magic users in your party', -2));
     if (key === HULDRA && go) mods.push(mod('a gift to the Baron', 1));
   }
-  if (m.shunned) mods.push(mod('they dislike you', -1));
+  if (disliked(s)) mods.push(mod('they dislike you', -1));
   if (m.letter) { mods.push(mod('letter of recommendation', 2)); m.letter = false; }
   if (m.purified) { mods.push(mod('your devotion', 2)); m.purified = false; }
   if (temple && s.possessions.includes('chaga') && (yield* confirm(ctx, 'e143', 'Offer the Chaga drug, for +1 on the roll?', 'Offer it', 'Keep it'))) { loseItem(s, 'chaga'); mods.push(mod('Chaga drug', 1)); }
