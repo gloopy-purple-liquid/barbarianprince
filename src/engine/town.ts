@@ -101,12 +101,12 @@ function* news(ctx: Ctx, dieMod: number): Flow {
 
 /** r209 result 11, after dinner. */
 export function* theft(ctx: Ctx): Flow<Outcome> {
-  const den = here(ctx);
+  const den = here(ctx), home = ctx.s.hex;
   say(ctx, 'r209', 'You take part in the theft.');
   yield* gainGold(ctx, 200, 'r209');
   if (prince(ctx.s).gold >= 20 && (yield* confirm(ctx, 'r209', 'The guild wants its 10%. If you do not pay, you can never come back here.', 'Pay 20 gold', 'Refuse'))) pay(ctx, 20, 'r209', 'to the guild');
   else den.barred = true;
-  return yield* escape(ctx);
+  return ctx.s.hex === home ? yield* escape(ctx) : 'dayOver'; // unless you ran already, from a follower who wanted a share
 }
 
 // ---- r212
@@ -146,7 +146,7 @@ export function* offeringAction(ctx: Ctx): Flow {
       join(ctx, [{ ...make(ctx, 'Priestess', 'priestess', 2, 4, 0), love: true }], { type: 'free' }, 'r212');
       yield* gainGold(ctx, yield* rollWealth(ctx, 100, 'r212', 'The stolen treasures'), 'r212');
       m.barred = true;
-      yield* escape(ctx);
+      if (!s.today.escaped) yield* escape(ctx); // or you ran already, from a follower who wanted a share
       return;
     }
     case 11: yield* runSection(ctx, 'e155'); return;

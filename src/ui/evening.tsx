@@ -25,10 +25,10 @@ export function Evening() {
     if (wage) rows.push(['Wages', `${wage} gold`]);
   }
   if (town) rows.push(['Rooms', `${cheap(rooms(s))} gold`], ...(mounts ? [['Stables', `${cheap(mounts)} gold`] as [string, string]] : []));
-  // Your true love and slaves never leave over this (r228, e163).
-  const unsure = followers(s).filter(c => c !== trueLove(s) && c.terms.type !== 'slave').length, each = chance(at);
+  // Your true love and porter slaves never leave over this, and slave girls only over food (r228, e163).
+  const free = followers(s).filter(c => c !== trueLove(s) && c.terms.type !== 'slave').length, unsure = free + (meal ? followers(s).filter(c => c.charm).length : 0), each = chance(at);
   const lacking = [...(meal && s.food < people && (!town || cheap(people - s.food) > prince(s).gold) ? ['a full meal'] : []), ...(town && cheap(rooms(s)) > prince(s).gold ? ['rooms'] : [])];
-  const risk = unsure > 0 && !s.today.loyal && `${unsure === 1 ? 'A' : 'Any'} follower who goes without food${town ? ' or a room' : ''} deserts on ${at} or more with two dice (${each}%${unsure > 1 ? `; ${Math.round(100 * (1 - (1 - each / 100) ** unsure))}% that you lose someone` : ''}).`;
+  const risk = unsure > 0 && !s.today.loyal && `${unsure === 1 ? 'A' : 'Any'} follower who goes without food${town && free ? ' or a room' : ''} deserts on ${at} or more with two dice (${each}%${unsure > 1 ? `; ${Math.round(100 * (1 - (1 - each / 100) ** unsure))}% that you lose someone` : ''}).`;
   return (
     <div class="evening" aria-label="Tonight">
       <strong>Tonight</strong> you have {prince(s).gold} gold and {s.food} food.

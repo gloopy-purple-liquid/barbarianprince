@@ -52,9 +52,11 @@ function* witsRoll(ctx: Ctx, ref: string, enc: Encounter, how: 'equal' | 'exceed
 }
 
 export function* battle(ctx: Ctx, enc: Encounter, start: FightStart, extra: Partial<FightOptions> = {}): Flow<Outcome> {
-  const result = yield* fight(ctx, { section: enc.section, foes: enc.foes, start, ...enc.fightOptions, ...extra });
+  const from = ctx.s.hex, result = yield* fight(ctx, { section: enc.section, foes: enc.foes, start, ...enc.fightOptions, ...extra });
   if (result === 'escaped') return yield* escape(ctx);
   if (result === 'won' && enc.onKilled) yield* enc.onKilled(ctx);
+  // You may have won, and then run from a follower who wanted a share of the loot (r340): what they guarded is behind you.
+  if (ctx.s.hex !== from) return 'dayOver';
   if ((result === 'won' || result === 'routed') && enc.onCleared) yield* enc.onCleared(ctx);
   return 'done';
 }

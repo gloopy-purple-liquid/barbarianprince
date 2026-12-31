@@ -1,5 +1,5 @@
 import { hexInfo, isNorth } from './board.ts';
-import { evening } from './evening.ts';
+import { eaglesLeave, evening } from './evening.ts';
 import { wakeUp } from './events/hazards.ts';
 import { dawn, mountsAfter, nightfall, plague } from './events/aftermath.ts';
 import { heldDay } from './events/captivity.ts';
@@ -39,7 +39,7 @@ export function* setUp(ctx: Ctx, opts: StartOptions): Flow {
   say(ctx, 'e001', `You begin in hex ${s.hex}${hexInfo(s.hex).name ? ', ' + hexInfo(s.hex).name : ''}.`);
 }
 
-export type Action = Option & { id: 'rest' | 'travel' | 'cache' | 'news' | 'hire' | 'audience' | 'offering' | 'ruins' | 'raft' | 'arch' | 'portal' | 'elves' | 'heir' | 'coup' | 'jewels' };
+export type Action = Option & { id: 'rest' | 'travel' | 'cache' | 'news' | 'hire' | 'audience' | 'offering' | 'ruins' | 'raft' | 'arch' | 'portal' | 'elves' | 'heir' | 'coup' | 'jewels' | 'land' };
 export function legalActions(s: GameState): Action[] {
   const site = siteOf(s), here = s.hexMemory[s.hex] ?? {}, town = settled(s);
   const helpless = !s.party.some(isUp) ? { disabled: 'You are unconscious and alone.' } : {};
@@ -63,9 +63,13 @@ export function legalActions(s: GameState): Action[] {
     if (s.hex === '1212' && s.party.some(c => c.heir)) actions.push({ id: 'coup', label: 'Attack the Baron by night', ...helpless });
   }
   if (s.secrets.includes('e146') && s.hex === '0323' && s.possessions.includes('foulbane')) actions.push({ id: 'jewels', label: 'Steal the Count’s jewels', ...helpless });
+  if (s.today.crag === s.hex) {
+    for (const x of actions) if (x.id !== 'travel') x.disabled ??= 'You are on the eagles’ crag. Come down first.';
+    actions.push({ id: 'land', label: 'Come down into this hex' });
+  }
   // The Count wants you gone today (e161). If there is no way to leave, you may stay.
   if (s.effects.some(e => e.type === 'sentAway' && e.untilDay === s.day && e.data === s.hex)) {
-    const leaving = (x: Action) => ['travel', 'raft', 'arch', 'portal'].includes(x.id);
+    const leaving = (x: Action) => ['travel', 'raft', 'arch', 'portal', 'land'].includes(x.id);
     if (actions.some(x => leaving(x) && !x.disabled)) for (const x of actions) if (!leaving(x)) x.disabled ??= 'You must leave the castle today.';
   }
   return actions;
@@ -99,6 +103,7 @@ export function* day(ctx: Ctx): Flow {
     s.party = s.party.filter(c => !c.tooth);
     // It had no evening either, when sunstroke passes (e121).
     for (const c of s.party) delete c.sunstruck;
+    yield* eaglesLeave(ctx);
     yield* mountsAfter(ctx, s.today.action ?? 'held');
     ctx.band = undefined;
     yield* cutShort(plague(ctx));
@@ -136,6 +141,10 @@ function* daytime(ctx: Ctx): Flow {
       if ((yield* manualSection(ctx)) === 'dayOver') { s.raft = null; break; }
     }
     else if (a === 'items') yield* usePossession(ctx, openBox);
+    else if (a === 'land') { // takes no action, but there may be an event (e114)
+      s.today.crag = null;
+      yield* travelEvent(ctx, hexInfo(s.hex).terrain);
+    }
     else {
       s.today.action = a;
       const escort = s.effects.find(e => e.type === 'escort' && e.data === s.hex);

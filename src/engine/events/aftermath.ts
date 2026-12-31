@@ -44,6 +44,7 @@ export function* dawn(ctx: Ctx): Flow {
         s.today.scouted = true;
         say(ctx, 'e114', 'The eagles leave you, and tell you the way.');
         if ((yield* choose(ctx, 'e114', 'You wake on a high crag.', [{ id: 'fly', label: 'Fly on from here' }, { id: 'land', label: 'Come down into this hex' }])) === 'land') yield* travelEvent(ctx, hexInfo(s.hex).terrain);
+        else s.today.crag = s.hex;
         break;
       }
       case 'e151': {

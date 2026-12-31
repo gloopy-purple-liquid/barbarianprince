@@ -31,7 +31,7 @@ function* desertion(ctx: Ctx, section: string): Flow {
   }
   if (s.today.loyal) { say(ctx, 'e049', 'The songs keep everyone together.'); return; }
   for (const c of followers(s)) {
-    if (c.terms.type === 'slave') continue; // e163
+    if (c.terms.type === 'slave' && !(c.charm && section === 'r216')) continue; // porters never, slave girls only from hunger (e163)
     yield* mayDesert(ctx, c, (function* () {
       return (yield* roll(ctx, 2, `Does ${c.name} desert? 4 or more: yes`, { section, bookkeeping: true, mods: [{ label: 'wit & wiles', value: -wits(s) }] })).total >= 4;
     })(), section, true);
@@ -247,9 +247,9 @@ function* stores(ctx: Ctx): Flow {
 
 const TROPHIES: Record<string, number> = { trollskin: 50, rocsBeak: 35 }; // e057, e099
 export function* sellTrophies(ctx: Ctx): Flow {
-  const { s } = ctx;
+  const { s } = ctx, home = s.hex;
   for (const [item, gold] of Object.entries(TROPHIES))
-    while (s.possessions.includes(item) && (yield* confirm(ctx, ITEM_SECTION[item], `Someone here would pay ${gold} gold for the ${itemName(item)}.`, 'Sell it', 'Keep it'))) {
+    while (s.hex === home && s.possessions.includes(item) && (yield* confirm(ctx, ITEM_SECTION[item], `Someone here would pay ${gold} gold for the ${itemName(item)}.`, 'Sell it', 'Keep it'))) {
       loseItem(s, item);
       say(ctx, ITEM_SECTION[item], `You sell the ${itemName(item)} for ${gold} gold.`);
       yield* gainGold(ctx, gold, ITEM_SECTION[item]);
@@ -258,7 +258,9 @@ export function* sellTrophies(ctx: Ctx): Flow {
 function* market(ctx: Ctx): Flow {
   const { s } = ctx;
   if (!settled(s)) return;
+  const home = s.hex;
   yield* sellTrophies(ctx);
+  if (s.hex !== home) return;
   const herbs = function* (item: string, section: string, each: number): Flow {
     const n = yield* buySome(ctx, section, `${itemName(item)} serving`, each);
     for (let i = 0; i < n; i++) gainItem(ctx, item, section);
@@ -272,8 +274,16 @@ function* market(ctx: Ctx): Flow {
   }
 }
 
+/** The eagle guide does not stay the night in a town, castle or temple (e116), other than at its own lair. */
+export function* eaglesLeave(ctx: Ctx): Flow {
+  const { s } = ctx;
+  if (!settled(s) || (s.hexMemory[s.hex]?.lair && s.today.fed)) return;
+  for (const c of followers(s).filter(c => c.terms.leavesForNight)) yield* removeFromParty(ctx, c.id, 'left', 'e116');
+}
+
 export function* evening(ctx: Ctx): Flow {
   const { s } = ctx;
+  yield* eaglesLeave(ctx);
   s.trail = ['r215'];
   if (siteOf(s) === 'castle' && s.hexMemory[s.hex]?.welcome) s.today.guest = true;
   yield* hunt(ctx);
