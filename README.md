@@ -25,7 +25,7 @@ npm run dev
 
 ## Hosting
 
-The site is plain files. On Cloudflare Pages the build command is `npm run build` and the output folder is `dist`. `public/_headers` sets the security headers and caching there.
+The site is plain files, served by a Cloudflare Worker (`wrangler.jsonc`). Cloudflare runs `npm run build` and publishes `dist` after every change to `main`. `public/_headers` sets the security headers and caching there.
 
 ## Where the rules come from
 
