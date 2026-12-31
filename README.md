@@ -27,6 +27,24 @@ npm run dev
 
 The site is plain files. On Cloudflare Pages the build command is `npm run build` and the output folder is `dist`. `public/_headers` sets the security headers and caching there.
 
+`functions/api/record.ts` stores one line for each game started, game ended and error on the page, in Cloudflare's Analytics Engine. It needs a binding: in the Pages project, Settings > Bindings > Add > Analytics engine, with the variable name `RECORDS` and the dataset `barbarian_prince`, and then a new deployment. Without it nothing is stored. The columns are:
+
+| Column | Holds |
+| --- | --- |
+| `blob1` | `start`, `end` or `crash` |
+| `blob2` | version of the rules |
+| `blob3` | how the game ended, or the error |
+| `blob4`, `blob5` | the last event, and who struck the last blow |
+| `blob6`, `blob7` | where in the code it broke, and the choices made |
+| `double1` to `double4` | seed, day, won (1 or 0), gold |
+
+For example, what ends most games:
+
+```sql
+SELECT blob3 AS ending, blob4 AS event, blob5 AS killer, SUM(_sample_interval) AS games
+FROM barbarian_prince WHERE blob1 = 'end' GROUP BY ending, event, killer ORDER BY games DESC LIMIT 20
+```
+
 ## Where the rules come from
 
 - `tools/minis/` holds the miniatures and the dice, sculpted as formulas after the box cover and the metal figure that came with the game. `npm run minis` renders them to `public/minis/`.
