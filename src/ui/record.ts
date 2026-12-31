@@ -1,6 +1,6 @@
 import type { Game, Save } from '../engine/game.ts';
 
-/** What is sent to functions/api/record.ts. The title page tells the player about it, so change both together. */
+/** What is sent to worker/index.ts. The title page tells the player about it, so change both together. */
 interface Entry { kind: 'start' | 'end' | 'crash'; version?: string; seed?: number; day?: number; won?: boolean; gold?: number; reason?: string; where?: string; by?: string; stack?: string; choices?: string }
 
 const MOST_CHOICES = 9000, MOST_CRASHES = 5;

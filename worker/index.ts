@@ -1,9 +1,9 @@
 /**
- * Runs on Cloudflare Pages at /api/record. It stores one line for each game started, game ended and error on the page.
- * Nothing about the visitor is stored: no address, no browser, no cookie. Without the binding RECORDS it does nothing.
+ * Runs on Cloudflare at /api/record; every other address is a file from dist. It stores one line for each game started, game ended and error on the page.
+ * Nothing about the visitor is stored: no address, no browser, no cookie. Test versions of branches have no RECORDS, and store nothing.
  */
 interface Point { indexes: string[]; blobs: string[]; doubles: number[] }
-interface Context { request: Request; env: { RECORDS?: { writeDataPoint(p: Point): void } } }
+interface Env { RECORDS?: { writeDataPoint(p: Point): void } }
 
 const KINDS = ['start', 'end', 'crash'], MOST = 32_000;
 const answer = (status: number) => new Response(null, { status });
@@ -16,7 +16,9 @@ function clip(v: unknown, bytes: number): string {
 }
 const number = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) ? v : 0);
 
-export async function onRequestPost({ request, env }: Context): Promise<Response> {
+async function record(request: Request, env: Env): Promise<Response> {
+  if (new URL(request.url).pathname !== '/api/record') return answer(404);
+  if (request.method !== 'POST') return answer(405);
   if (request.headers.get('origin') !== new URL(request.url).origin) return answer(403);
   if (Number(request.headers.get('content-length')) > MOST) return answer(400);
   const text = await request.text();
@@ -32,3 +34,5 @@ export async function onRequestPost({ request, env }: Context): Promise<Response
   });
   return answer(204);
 }
+
+export default { fetch: record };

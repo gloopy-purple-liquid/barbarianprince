@@ -3,7 +3,10 @@
   "$schema": "https://unpkg.com/wrangler/config-schema.json",
   "name": "barbarianprince",
   "compatibility_date": "2026-12-01",
-  "assets": { "directory": "./dist" },
-  // Test versions of other branches: nothing to set, but Cloudflare wants to see it.
+  "assets": { "directory": "./dist", "run_worker_first": ["/api/*"] },
+  // One line for each game started, game ended and error on the page: see worker/index.ts.
+  "main": "./worker/index.ts",
+  "analytics_engine_datasets": [{ "binding": "RECORDS", "dataset": "barbarian_prince" }],
+  // Test versions of other branches: without RECORDS, so they store nothing.
   "previews": {}
 }

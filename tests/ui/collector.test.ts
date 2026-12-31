@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { onRequestPost } from '../../functions/api/record.ts';
+import worker from '../../worker/index.ts';
 import { playGame } from '../../src/engine/day.ts';
 import { Game, type Save } from '../../src/engine/game.ts';
 import { crashed, ended } from '../../src/ui/record.ts';
@@ -8,7 +8,7 @@ type Point = { indexes: string[]; blobs: string[]; doubles: number[] };
 async function post(body: unknown, headers: Record<string, string> = {}, bound = true) {
   const points: Point[] = [], text = typeof body === 'string' ? body : JSON.stringify(body);
   const request = new Request('https://bp.test/api/record', { method: 'POST', body: text, headers: { origin: 'https://bp.test', 'cf-connecting-ip': '203.0.113.9', 'user-agent': 'Secret/1', ...headers } });
-  const r = await onRequestPost({ request, env: bound ? { RECORDS: { writeDataPoint: p => { points.push(p); } } } : {} });
+  const r = await worker.fetch(request, bound ? { RECORDS: { writeDataPoint: p => { points.push(p); } } } : {});
   return { status: r.status, points };
 }
 const save = (answers: unknown[] = ['travel', null, '0302']) => ({ version: 'abc', seed: 7, opts: {}, answers }) as Save;
@@ -29,6 +29,8 @@ test('anything else is turned away', async () => {
   expect((await post({ kind: 'start' }, { origin: 'https://elsewhere.test' })).status).toBe(403);
   expect((await post({ kind: 'start', seed: 'x', version: 5 })).points[0]).toMatchObject({ blobs: ['start', '', '', '', '', '', ''], doubles: [0, 0, 0, 0] });
   expect((await post({ kind: 'start' }, {}, false)).status).toBe(204);
+  expect((await worker.fetch(new Request('https://bp.test/api/record'), {})).status).toBe(405);
+  expect((await worker.fetch(new Request('https://bp.test/api/other', { method: 'POST' }), {})).status).toBe(404);
 });
 
 test('a record always fits what Cloudflare takes: 16 KB of text', async () => {
