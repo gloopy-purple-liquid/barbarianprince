@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { dirBetween, hexInfo } from '../engine/board.ts';
 import type { Prompt } from '../engine/types.ts';
 import { BattleChoice } from './battle.tsx';
+import { Combat } from './combat.tsx';
 import { Evening } from './evening.tsx';
 import { Entry } from './log.tsx';
 import { Manual } from './manual.tsx';
@@ -31,7 +32,7 @@ export function PromptPanel({ battle: onField = false }: { battle?: boolean }) {
       {thrown.value && <div class="thrown"><Dice count={thrown.value.length} faces={thrown.value} />You rolled {thrown.value.reduce((a, b) => a + b, 0)}</div>}
       {happened.value.length > 0 && <ul class="happened" ref={lines} data-testid="happened" aria-live="polite">{happened.value.map(e => <li><Entry e={e} /></li>)}</ul>}
       {onField && battle.value?.done && <div class="controls" key="done"><div class="buttons"><button class="main" onClick={leaveField}>Go on</button></div></div>}
-      {!onField && battle.value && <p><button class={p.kind === 'match' && !review ? 'main' : ''} onClick={() => { battleShut.value = false; }}>Back to the fight</button></p>}
+      {!onField && battle.value && <p><button onClick={() => { battleShut.value = false; }}>Back to the fight</button></p>}
       {tonight && !failed && !review && <Evening />}
       {!over && review && turning.value && <p class="ask" role="status">On to {turning.value} {sections[turning.value].title}</p>}
       {!over && review && !turning.value && <div class="controls" key={'review' + no}>
@@ -43,7 +44,7 @@ export function PromptPanel({ battle: onField = false }: { battle?: boolean }) {
         {p.kind === 'roll' && <Roll p={p} no={no} />}
         {p.kind === 'amount' && <Amount p={p} no={no} />}
         {p.kind === 'hex' && (p.anywhere ? <Anywhere p={p} no={no} /> : <Travel p={p} no={no} from={state.hex} />)}
-        {p.kind === 'match' && onField && <BattleChoice p={p} no={no} />}
+        {p.kind === 'match' && (onField ? <BattleChoice p={p} no={no} /> : <Combat p={p} no={no} />)}
         {p.kind === 'manual' && <Manual p={p} no={no} />}
         {p.kind === 'over' && <End />}
       </div>}

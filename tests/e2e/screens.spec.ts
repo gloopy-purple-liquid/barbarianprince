@@ -75,12 +75,11 @@ test('the fight can be put aside to read the booklet, and taken up again', async
   await open(page, twoFoes().save);
   await page.keyboard.press('Escape');
   await expect(page.getByRole('dialog')).toHaveCount(0);
-  await expect(page.getByRole('button', { name: 'Back to the fight' })).toBeFocused();
-  await expect(page.getByRole('table', { name: 'Your enemies' })).toHaveCount(0); // there is one place to fight
-  await page.keyboard.press('Enter');
+  await expect(page.getByRole('table', { name: 'Your enemies' })).toBeVisible();
+  await page.getByRole('button', { name: 'Back to the fight' }).click();
   await expect(page.getByRole('dialog', { name: 'The fight' })).toBeVisible();
   await page.getByRole('button', { name: 'Show the booklet' }).click();
-  await expect(page.getByRole('button', { name: 'Back to the fight' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Fight this round' })).toBeVisible();
 });
 
 test('Flee rolls for it, and the last roll stays on the table until you go on', async ({ page }) => {
@@ -153,7 +152,7 @@ test('the by-hand panel changes the game, refuses nonsense, and says so in the j
   await page.getByRole('button', { name: 'Record the above and fight' }).click();
   await expect(page.getByTestId('our-side')).toContainText('Runa');
   await page.keyboard.press('Escape');
-  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await expect(page.getByRole('table', { name: 'Your side' })).toContainText('Runa');
   await expect(page.getByLabel('Status')).toContainText(`Gold${state.party[0].gold + 25}`);
   await page.getByRole('tab', { name: 'Journey' }).click();
   await expect(page.getByRole('tabpanel')).toContainText('By hand: +25 gold.');
