@@ -48,7 +48,8 @@ function Figure({ c, ours, size, mark, blow, onPick, picked, say }: { c: Charact
     {blow?.hit && <span key={'b' + no} class={blow.wounds ? 'blow' : 'blow miss'}>{blow.wounds ? `−${blow.wounds}` : 'Miss'}</span>}
     <span class="who"><b>{c.name}</b>{dead ? <span>dead</span> : <><Pips c={c} /><span>Combat {effectiveSkill(c)}{state && `, ${state}`}</span></>}</span>
   </>;
-  const cls = `figure-at ${ours ? 'ours' : 'theirs'} ${mark}${dead ? ' fallen' : !isUp(c) ? ' down' : ''}`, style = { '--size': `calc(${size} * ${stature(c)})` }, about = `${c.name}, combat ${effectiveSkill(c)}, ${dead ? 'dead' : `${c.wounds} of ${c.endurance} wounds`}`;
+  const cls = `figure-at ${ours ? 'ours' : 'theirs'} ${mark}${dead ? ' fallen' : !isUp(c) ? ' down' : ''}`;
+  const style = { '--size': `calc(${size} * ${stature(c)})` }, about = `${c.name}, combat ${effectiveSkill(c)}, ${dead ? 'dead' : `${c.wounds} of ${c.endurance} wounds`}`;
   return onPick ? <button class={cls} style={style} aria-pressed={!!picked} aria-label={`${say} ${about}`} data-id={c.id} onClick={onPick}>{inside}</button> : <div class={cls} style={style} role="img" aria-label={about} data-id={c.id}>{inside}</div>;
 }
 
@@ -64,7 +65,9 @@ export function Battle() {
     const here = match && !isDead(c) && (ofMine ? match.ours : match.theirs).some(o => o.id === c.id), chosen = !!at && here && (ofMine ? at.who === c.id && match!.ours.length > 1 : at.m[at.who] === c.id);
     const mark = next ? (c.name === next[0] ? 'up-next' : c.name === next[1] ? 'at-risk' : '') : chosen ? (ofMine ? 'up-next' : 'at-risk') : '';
     const pick = !here || (ofMine && match!.ours.length < 2) ? undefined : () => { aims.value = ofMine ? { ...at!, who: c.id } : { ...at!, m: aim(match!, at!.m, at!.who, c.id) }; };
-    return <Figure key={c.id} c={c} ours={ofMine} size={ofMine ? `min(${mine}, 1.6 * ${others})` : `min(${others}, 1.6 * ${mine})`} mark={mark} picked={!!chosen} onPick={pick} say={ofMine ? 'Choose for' : 'Strike at'} blow={!blow || match ? null : c.name === blow.at ? { hit: true, wounds: blow.wounds } : c.name === blow.by ? { hit: false, wounds: 0 } : null} />;
+    const size = ofMine ? `min(${mine}, 1.6 * ${others})` : `min(${others}, 1.6 * ${mine})`;
+    const struck = !blow || match ? null : c.name === blow.at ? { hit: true, wounds: blow.wounds } : c.name === blow.by ? { hit: false, wounds: 0 } : null;
+    return <Figure key={c.id} c={c} ours={ofMine} size={size} mark={mark} picked={!!chosen} onPick={pick} say={ofMine ? 'Choose for' : 'Strike at'} blow={struck} />;
   })}</div>;
   return (
     <dialog class="battle-over" ref={box} aria-label="The fight" onCancel={e => { e.preventDefault(); battleShut.value = true; }}>

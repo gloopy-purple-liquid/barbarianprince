@@ -58,7 +58,9 @@ export function Booklet() {
       {told.map(b => {
         if ('p' in b) return <p><Linked text={b.p} /></p>;
         if ('items' in b) return <><h3>{b.heading}</h3><ul class="actions">{b.items.map(t => <li><Linked text={t} /></li>)}</ul></>;
-        const n = tables++, hit = landed?.table === n ? landed : null, next = aim?.table === n ? aim : null, weighed = thinking ? b.table.head.findIndex(h => h.toLowerCase().includes(thinking.id)) : -1, column = weighed > 0 ? weighed : next && next.row === undefined ? next.col : undefined;
+        const n = tables++, hit = landed?.table === n ? landed : null, next = aim?.table === n ? aim : null;
+        const weighed = thinking ? b.table.head.findIndex(h => h.toLowerCase().includes(thinking.id)) : -1;
+        const column = weighed > 0 ? weighed : next && next.row === undefined ? next.col : undefined;
         const mark = <span aria-label="Rolled">▸ </span>;
         return (
           <div class="table"><table class={[next && 'next', b.table.head.length === 0 && b.table.rows.every(r => r.length === 2) && 'list'].filter(Boolean).join(' ')}>

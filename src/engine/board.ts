@@ -36,11 +36,15 @@ export function distance(a: HexId, b: HexId): number {
   return Math.max(...p.map((v, i) => Math.abs(v - q[i])));
 }
 
+/** All the towns, castles or temples on the map. */
+export const allSites = (site: Site) => allHexes.filter(h => hexInfo(h).site === site);
+/** Ties go to the first, which is the lowest hex number in the lists here. */
+export const nearest = (from: HexId, hexes: HexId[]) => hexes.reduce((a, b) => (distance(from, b) < distance(from, a) ? b : a));
 const settlements = allHexes.filter(isSettlement);
-/** Ties go to the lowest hex number. */
-export const nearestSettlement = (h: HexId) => settlements
-  .map(id => ({ id, distance: distance(h, id) }))
-  .reduce((best, s) => (s.distance < best.distance ? s : best));
+export function nearestSettlement(h: HexId) {
+  const id = nearest(h, settlements);
+  return { id, distance: distance(h, id) };
+}
 
 /** Everything reachable from Ogon or Weshor without crossing a river. */
 const north = new Set<HexId>(['0101', '1501']);

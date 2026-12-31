@@ -1,5 +1,5 @@
 // Actions in towns, castles, temples and ruins (r208 to r212) and searching for a cache (r214).
-import { allHexes, distance, hexInfo } from './board.ts';
+import { allSites, hexInfo, nearest } from './board.ts';
 import { make, makeMany } from './events/build.ts';
 import { runSection } from './events/index.ts';
 import { amount, choose, confirm, roll, say, type Ctx } from './flow.ts';
@@ -77,7 +77,7 @@ function* news(ctx: Ctx, dieMod: number): Flow {
     case 2: say(ctx, 'r209', 'Nothing seems to be happening.'); return;
     case 3: say(ctx, 'r209', 'You find a thieves’ den and pillage it while they are out.'); return yield* gainGold(ctx, 50, 'r209');
     case 4: {
-      const temple = allHexes.filter(h => hexInfo(h).site === 'temple').reduce((a, b) => (distance(s.hex, b) < distance(s.hex, a) ? b : a));
+      const temple = nearest(s.hex, allSites('temple'));
       memory(s, temple).offeringBonus = 1;
       say(ctx, 'r209', `You hear of secret rites at ${hexInfo(temple).name ?? 'the temple'} (${temple}): +1 on offerings there from now on.`);
       return;
@@ -124,7 +124,11 @@ export function* offeringAction(ctx: Ctx): Flow {
   if (chaga) loseItem(s, 'chaga');
   const again = s.effects.find(e => e.type === 'offering' && e.untilDay === s.day && (e.data as { hex: string }).hex === s.hex);
   const { total } = yield* roll(ctx, 2, 'How do the gods answer?', { section: 'r212', mods: [
-    { label: 'fine offerings', value: spend === 10 ? 1 : 0 }, { label: 'Chaga drug', value: chaga ? 1 : 0 }, { label: 'secret rites', value: m.offeringBonus ?? 0 }, { label: 'yesterday’s omens', value: again ? (again.data as { bonus: number }).bonus : 0 }] });
+    { label: 'fine offerings', value: spend === 10 ? 1 : 0 },
+    { label: 'Chaga drug', value: chaga ? 1 : 0 },
+    { label: 'secret rites', value: m.offeringBonus ?? 0 },
+    { label: 'yesterday’s omens', value: again ? (again.data as { bonus: number }).bonus : 0 },
+  ] });
   const tomorrow = (bonus: number) => { s.effects.push({ type: 'offering', untilDay: s.day + 1, data: { hex: s.hex, bonus } }); say(ctx, 'r212', `+${bonus} if you make an offering here again tomorrow.`); };
   switch (Math.min(14, total)) {
     case 2: m.abandoned = m.noAudience = true; say(ctx, 'r212', 'Your error in the rites defiles the temple. It is abandoned.'); yield* runSection(ctx, 'e061'); return;
@@ -154,7 +158,10 @@ export function* offeringAction(ctx: Ctx): Flow {
     }
     case 11: yield* runSection(ctx, 'e155'); return;
     case 12: case 13:
-      if ((yield* choose(ctx, 'r212', 'The High Priest talks with you all afternoon.', [{ id: 'secret', label: 'Ask for secret information' }, { id: 'bonus', label: 'Ask for his help tomorrow (+3 on offerings)' }])) === 'bonus') { tomorrow(3); return; }
+      if ((yield* choose(ctx, 'r212', 'The High Priest talks with you all afternoon.', [
+        { id: 'secret', label: 'Ask for secret information' },
+        { id: 'bonus', label: 'Ask for his help tomorrow (+3 on offerings)' },
+      ])) === 'bonus') { tomorrow(3); return; }
       yield* runSection(ctx, ['e144', 'e144', 'e145', 'e145', 'e146', 'e146'][(yield* roll(ctx, 1, 'Which secret?', { section: 'r212' })).total - 1]);
       return;
     case 14:

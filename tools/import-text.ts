@@ -1,9 +1,8 @@
 // Turns the Word files (converted to HTML in sources/) into data/sections/*.json.
 // Wording is never changed here except through data/text-fixes.json.
 import { readFileSync, writeFileSync } from 'node:fs';
+import type { Section } from '../src/engine/sections.ts';
 
-export type Block = { p: string } | { table: { head: string[]; rows: string[][] } };
-export interface Section { id: string; title: string; body: Block[]; source: 'retyped' | 'photo'; erratum?: string }
 interface Fix { section: string; from: string; to: string; why: string }
 
 const at = (p: string) => new URL('../' + p, import.meta.url);

@@ -1,6 +1,6 @@
 // Derives data/tables.json from the imported sections, so the text shown and the rules used cannot drift apart.
 import { readFileSync, writeFileSync } from 'node:fs';
-import type { Block, Section } from './import-text.ts';
+import type { Block, Section } from '../src/engine/sections.ts';
 import type { Tables } from '../src/engine/tables.ts';
 
 const at = (p: string) => new URL('../' + p, import.meta.url);

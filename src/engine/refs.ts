@@ -3,12 +3,12 @@ import { fight, type FightOptions } from './combat.ts';
 import { runSection } from './events/index.ts';
 import { amount, choose, confirm, roll, say, turnTo, type Ctx } from './flow.ts';
 import { charisma, giveCharm, wearCharisma } from './items.ts';
-import { cost, find, followers, isUp, join, mountedIds, newId, onRefusedShare, pay, prince, removeFromParty, trueLove, wits } from './party.ts';
+import { allWinged, cost, find, followers, isUp, join, mountedIds, newId, onRefusedShare, pay, prince, removeFromParty, trueLove, wits } from './party.ts';
 import { sections } from './sections.ts';
 import { tables } from './tables.ts';
 import { escape, hide } from './travel.ts';
 import { who } from './who.ts';
-import type { Character, FightStart, Flow, Mod, Odds, Option, Outcome, Terms } from './types.ts';
+import type { Character, FightStart, Flow, GameState, Mod, Odds, Option, Outcome, Terms } from './types.ts';
 
 export interface Encounter {
   section: string;
@@ -189,7 +189,9 @@ const refs: Record<string, Handler> = {
   r334: (ctx, enc) => joinAll(ctx, enc, enc.foes, { type: 'free' }),
   *r335(ctx, enc) {
     if (enc.instead) return yield* enc.instead(ctx);
-    if (!(yield* confirm(ctx, 'r335', `${met(enc).They} ${met(enc).one ? 'is' : 'are'} running from someone and ask${met(enc).s} to travel with you, but will slip away at the first town, castle or temple.`, `Let ${met(enc).them} come`, `Send ${met(enc).them} on`))) return 'done';
+    if (!(yield* confirm(ctx, 'r335',
+      `${met(enc).They} ${met(enc).one ? 'is' : 'are'} running from someone and ask${met(enc).s} to travel with you, but will slip away at the first town, castle or temple.`,
+      `Let ${met(enc).them} come`, `Send ${met(enc).them} on`))) return 'done';
     return yield* joinAll(ctx, enc, enc.foes, { type: 'escapee', leavesAtSettlement: true });
   },
   *r336(ctx, enc) {
@@ -211,7 +213,9 @@ const refs: Record<string, Handler> = {
     return yield* onward(ctx, enc, 'r339', takes(enc), ['r325', 'r325', 'r325', 'r330', 'r330', 'r330']);
   },
   *r340(ctx, enc) {
-    if (!(yield* confirm(ctx, 'r340', `${met(enc).They} look${met(enc).s} in need of money. As ${met(enc).one ? 'a follower' : 'followers'}, ${they(enc)} would want an equal share of any gold you gain.`, `Ask ${met(enc).them} to join you`, `Let ${met(enc).them} pass`))) return 'done';
+    if (!(yield* confirm(ctx, 'r340',
+      `${met(enc).They} look${met(enc).s} in need of money. As ${met(enc).one ? 'a follower' : 'followers'}, ${they(enc)} would want an equal share of any gold you gain.`,
+      `Ask ${met(enc).them} to join you`, `Let ${met(enc).them} pass`))) return 'done';
     if (yield* witsRoll(ctx, 'r340', enc, 'equal', `${met(enc).Do} join you?`)) return yield* joinAll(ctx, enc, enc.foes, { type: 'share' });
     return yield* hostile(ctx, enc);
   },
@@ -289,6 +293,10 @@ export function oddsOf(col: Record<string, { ref: string; label: string; amount?
   }
   return out;
 }
+
+/** Ways out that need no roll: on horseback (r312) or through the air (r313). */
+export const ride = { id: 'ride', label: 'Ride away', ref: 'r312' };
+export const fly = (s: GameState) => (allWinged(s) ? [{ id: 'fly', label: 'Fly away', ref: 'r313' }] : []);
 
 /** Offer an event's options and roll on its table. A failed option returns you to the others. */
 export function* encounter(ctx: Ctx, enc: Encounter, o: EncounterOptions = {}): Flow<Outcome> {

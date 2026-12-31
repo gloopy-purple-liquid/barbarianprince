@@ -8,6 +8,7 @@ import { atLeast, choose, roll, say, turnTo, type Ctx } from './flow.ts';
 import { allMounts, allWinged, flyingCapacity, followers, goods, isA, join, newId, partySpeed, removeFromParty, scatter, settleLoads, stranded, wound } from './party.ts';
 import { hiddenAt, memory, settled } from './places.ts';
 import { riverSides } from './river.ts';
+import { newCharacter } from './state.ts';
 import { tables, type Line } from './tables.ts';
 import { DIRS, type Flow, type GameState, type HexId, type Mod, type Outcome } from './types.ts';
 
@@ -25,7 +26,7 @@ export function* moveTo(ctx: Ctx, to: HexId, section: string): Flow {
     if (m.farmSon) {
       delete m.farmSon;
       if (yield* atLeast(ctx, 'e011', 6, 'Does the farmer’s youngest son come with you?'))
-        join(ctx, [{ id: newId(s, 'c'), name: 'Farmer’s son', kind: 'human', skill: 3, endurance: 4, wounds: 0, poison: 0, wealth: 0, gold: 0, mount: null, starvedDays: 0, terms: { type: 'free' }, guide: true, guideNear: from, guideWithin: 2 }], { type: 'free' }, 'e011');
+        join(ctx, [newCharacter(newId(s, 'c'), 'Farmer’s son', 'human', 3, 4, { guide: true, guideNear: from, guideWithin: 2 })], { type: 'free' }, 'e011');
     }
     const home = s.effects.find(e => e.type === 'elope' && e.data === from);
     if (home) { s.effects = s.effects.filter(e => e !== home); yield* elope(ctx); }
@@ -195,7 +196,9 @@ export function* fly(ctx: Ctx): Flow {
     t.moreMoves = moved + 1 < t.range;
     s.trail = ['r204'];
     const { lost, event } = tables.travel.airborne;
-    const to = (yield { kind: 'hex', sectionId: 'r204', text: moved ? `You can fly on. That would be hex ${moved + 1} of ${t.range}.` : 'Where do you want to fly?', hexes: neighbors(s.hex).filter(h => !s.hexMemory[h]?.barred).map(id => ({ id, lost, event, note: 'by air' })), canStop: moved > 0 }) as string;
+    const text = moved ? `You can fly on. That would be hex ${moved + 1} of ${t.range}.` : 'Where do you want to fly?';
+    const hexes = neighbors(s.hex).filter(h => !s.hexMemory[h]?.barred).map(id => ({ id, lost, event, note: 'by air' }));
+    const to = (yield { kind: 'hex', sectionId: 'r204', text, hexes, canStop: moved > 0 }) as string;
     if (to === 'stop') break;
     if (t.storm) {
       t.storm = false;

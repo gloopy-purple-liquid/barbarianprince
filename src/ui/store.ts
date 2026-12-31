@@ -9,9 +9,12 @@ import { spot, tablePage, type Spot } from './lookup.ts';
 
 const SAVE = 'bp.save', LAST = 'bp.lastResult', AUTO = 'bp.autoRoll', KEY = 'bp.mapKey', SOUND = 'bp.sound';
 /** Earlier versions that play exactly like this one: only the page or the words beside a choice have changed. */
-const SAME_RULES: string[] = [];
+const SAME_RULES: string[] = ['5c295a74c779'];
 /** How a game stands, in short. After a change to the rules, a save goes on if playing it again ends up in the same place. */
-const standing = (g: Game) => { const { day, hex, food, party, spareMounts, possessions } = g.state; return JSON.stringify([day, hex, food, spareMounts.length, [...possessions].sort(), party.map(c => [c.name, c.gold, c.wounds, c.endurance, c.skill, !!c.mount]), g.prompt.kind, g.prompt.sectionId]); };
+function standing(g: Game) {
+  const { day, hex, food, party, spareMounts, possessions } = g.state, people = party.map(c => [c.name, c.gold, c.wounds, c.endurance, c.skill, !!c.mount]);
+  return JSON.stringify([day, hex, food, spareMounts.length, [...possessions].sort(), people, g.prompt.kind, g.prompt.sectionId]);
+}
 const read = (key: string) => { try { return localStorage.getItem(key); } catch { return null; } };
 /** Shown when the browser refuses to store anything. */
 export const cannotSave = signal(false);
@@ -275,7 +278,9 @@ export function resume() {
     const playing = !!game.value;
     game.value = null; // or the next click would save this older game over the one that cannot be opened
     trouble.value = {
-      message: playing ? 'This game was played on in another tab, by another version of this page. Load this page again to go on.' : e instanceof SaveVersionError ? 'Your saved game was made with an earlier version of the rules, so it cannot continue here.' : 'Your saved game could not be read.',
+      message: playing ? 'This game was played on in another tab, by another version of this page. Load this page again to go on.'
+        : e instanceof SaveVersionError ? 'Your saved game was made with an earlier version of the rules, so it cannot continue here.'
+        : 'Your saved game could not be read.',
       save: text,
     };
   }

@@ -100,7 +100,12 @@ function Title() {
 /** The page itself broke. The game is safe, so say that instead of leaving nothing on the screen. */
 function Broken() {
   return <div class="trouble" role="alert"><p>Something went wrong on this page. Your game is saved. Try to load it again; if that does not help, please send the save file along with a note of what you were doing.</p>
-    <div class="buttons"><button class="main" onClick={() => location.reload()}>Load again</button>{game.value && <button onClick={() => download(JSON.stringify(game.value!.save()))}>Download save</button>}<a href="https://github.com/gloopy-purple-liquid/barbarianprince/issues" target="_blank" rel="noopener">Report it</a><button onClick={() => { newGame(); location.reload(); }}>New game</button></div></div>;
+    <div class="buttons">
+      <button class="main" onClick={() => location.reload()}>Load again</button>
+      {game.value && <button onClick={() => download(JSON.stringify(game.value!.save()))}>Download save</button>}
+      <a href="https://github.com/gloopy-purple-liquid/barbarianprince/issues" target="_blank" rel="noopener">Report it</a>
+      <button onClick={() => { newGame(); location.reload(); }}>New game</button>
+    </div></div>;
 }
 
 function App() {

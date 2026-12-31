@@ -8,9 +8,16 @@ import type { Flow, Outcome } from '../types.ts';
 import { e002, e003, e004, e005, e006, e007, e008, e018, e022, e050, e051, e052, e128 } from './encounters.ts';
 import { e075, e078, e079 } from './hazards.ts';
 import { e024, e035, e060, e061, e062, e063 } from './captivity.ts';
-import { e009, e010, e011, e012, e013, e014, e015, e016, e017, e019, e020, e021, e023, e025, e048, e049, e053, e054, e055, e056, e057, e058, e069, e071, e072, e073, e074, e076, e077, e080, e081, e082, e083, e084, e094, e098, e099, e100, e101, e118, e129, e164 } from './meetings.ts';
+import {
+  e009, e010, e011, e012, e013, e014, e015, e016, e017, e019, e020, e021, e023, e025, e048, e049, e053, e054, e055, e056,
+  e057, e058, e069, e071, e072, e073, e074, e076, e077, e080, e081, e082, e083, e084, e094, e098, e099, e100, e101, e118,
+  e129, e164,
+} from './meetings.ts';
 import { e059, e064, e065, e066, e067, e068, e070, e165, e166 } from './places.ts';
-import { e026, e027, e028, e029, e030, e031, e032, e033, e034, e036, e037, e038, e039, e040, e041, e042, e043, e044, e045, e046, e047, e131, e132, e133, e134, e135, e136, e137, e138, e139, e140, e141, e142, e147, e188, e195 } from './delves.ts';
+import {
+  e026, e027, e028, e029, e030, e031, e032, e033, e034, e036, e037, e038, e039, e040, e041, e042, e043, e044, e045, e046,
+  e047, e131, e132, e133, e134, e135, e136, e137, e138, e139, e140, e141, e142, e147, e188, e195,
+} from './delves.ts';
 import { e102, e103, e104, e105, e106, e107, e108, e109, e110, e111, e112, e113, e114, e115, e116, e117 } from './sky.ts';
 import { e085, e086, e087, e088, e089, e090, e091, e092, e093, e095, e096, e097, e119, e120, e121, e122, e123, e124, e125, e126, e127, r230 } from './perils.ts';
 import { e130, e143, e144, e145, e146, e148, e149, e150, e151, e152, e153, e154, e155, e156, e158, e159, e160, e161, e162, e163 } from './lords.ts';

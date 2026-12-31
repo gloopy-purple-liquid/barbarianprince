@@ -11,6 +11,12 @@ export const find = (s: GameState, id: string) => s.party.find(c => c.id === id)
 export const newId = (s: GameState, prefix: string) => prefix + s.nextId++;
 export const newHorse = (s: GameState, kind: Mount['kind'] = 'horse'): Mount => ({ id: newId(s, 'm'), kind, starvedDays: 0 });
 
+/** Take a mount away, whoever has it. */
+export function removeMount(s: GameState, m: Mount) {
+  for (const c of s.party) if (c.mount === m) c.mount = null;
+  s.spareMounts = s.spareMounts.filter(x => x !== m);
+}
+
 export const isDead = (c: Character) => c.wounds >= c.endurance;
 export const isUnconscious = (c: Character) => !isDead(c) && c.wounds >= c.endurance - 1;
 export const isSerious = (c: Character) => c.wounds * 2 >= c.endurance;
@@ -65,7 +71,6 @@ export function mountedIds(s: GameState): string[] {
   return s.party.filter(c => c.flies || (!c.noMount && (c.mount || spare-- > 0))).map(c => c.id);
 }
 
-/** Followers look after their own gold; only yours counts as a load. */
 /** Food, everyone's gold and heavy possessions (r206a). */
 export const goods = (s: GameState) => s.food + Math.ceil(s.party.reduce((n, c) => n + c.gold, 0) / 100) + s.possessions.filter(i => HEAVY.includes(i)).length;
 export const load = (s: GameState) => goods(s) + 20 * s.party.filter(c => !isUp(c)).length;

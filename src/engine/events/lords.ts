@@ -1,5 +1,5 @@
 // Lords, audiences and secrets (r211, e130, e143 to e163).
-import { allHexes, distance, hexInfo } from '../board.ts';
+import { allSites, hexInfo, nearest } from '../board.ts';
 import { amount, choose, confirm, finish, oneOf, passDays, roll, say, type Ctx } from '../flow.ts';
 import { loseItem } from '../items.ts';
 import { allMounts, cost, followers, gainGold, isA, join, newHorse, pay, prince, removeFromParty, trueLove } from '../party.ts';
@@ -7,7 +7,7 @@ import { memory, siteOf, transport } from '../places.ts';
 import { anyOf, CLERGY, MAGIC } from '../possessions.ts';
 import { battle, encounter, type Encounter } from '../refs.ts';
 import { escape } from '../travel.ts';
-import { rollWealth } from '../treasure.ts';
+import { rollWealth, treasure } from '../treasure.ts';
 import type { Flow, GameState, HexId, Mod, Outcome } from '../types.ts';
 import { tomorrow } from './aftermath.ts';
 import { make, makeMany, mod } from './build.ts';
@@ -19,11 +19,6 @@ const HULDRA = '1212', DROGAT = '0323', AERAVIR = '1923';
 /** Whose court this is: here, unless magic or a meeting on the road put you before them. */
 const court = (ctx: Ctx): HexId => ctx.place ?? ctx.s.hex;
 const elsewhere = (ctx: Ctx) => court(ctx) !== ctx.s.hex;
-const treasure = function* (ctx: Ctx, code: number, section: string, times = 1): Flow {
-  let n = 0;
-  for (let i = 0; i < times; i++) n += yield* rollWealth(ctx, code, section);
-  yield* gainGold(ctx, n, section);
-};
 
 // ---- Seeking an audience (r211)
 
@@ -90,7 +85,8 @@ function* seek(ctx: Ctx, mods: Mod[]): Flow<Outcome> {
   s.trail = ['r211'];
   const { total } = yield* roll(ctx, 2, 'Are you received?', { section: 'r211', mods });
   if (s.hex === HULDRA && total >= 10 && followers(s).some(c => c.heir)
-    && (yield* confirm(ctx, 'e144', 'You stand before the Baron, with the true heir beside you.', 'Reveal the heir', 'Say nothing'))) finish(ctx, true, 'You reveal the true heir of Huldra and depose the Baron. The new Baron marches north with you, and the throne is yours.');
+    && (yield* confirm(ctx, 'e144', 'You stand before the Baron, with the true heir beside you.', 'Reveal the heir', 'Say nothing')))
+    finish(ctx, true, 'You reveal the true heir of Huldra and depose the Baron. The new Baron marches north with you, and the throne is yours.');
   let result = results[Math.min(results.length - 1, Math.max(0, total - 2))];
   if (result.includes(':')) {
     const [item, yes, no] = result.split(':');
@@ -163,7 +159,7 @@ export function* elope(ctx: Ctx): Flow {
   const short = s.party.filter(c => !c.flies && !c.noMount).length - allMounts(s).length;
   for (let i = 0; i < short; i++) s.spareMounts.push(newHorse(s));
   say(ctx, 'e154', 'Your new love brings horses for everyone, and her jewellery. You are accused of kidnapping, and wanted throughout the land.');
-  yield* treasure(ctx, 100, 'e154', 2);
+  yield* gainGold(ctx, (yield* rollWealth(ctx, 100, 'e154')) + (yield* rollWealth(ctx, 100, 'e154')), 'e154');
 }
 export function* e158(ctx: Ctx): Flow<Outcome> {
   const { s } = ctx, n = cost(s, 20);
@@ -215,8 +211,7 @@ export function* e155(ctx: Ctx): Flow<Outcome> {
   }
 }
 
-const castles = allHexes.filter(h => hexInfo(h).site === 'castle'), temples = allHexes.filter(h => hexInfo(h).site === 'temple');
-const near = (from: HexId, hs: HexId[]) => hs.reduce((a, b) => (distance(from, b) < distance(from, a) ? b : a));
+const castles = allSites('castle'), temples = allSites('temple');
 const called = (h: HexId) => `${hexInfo(h).name ?? hexInfo(h).site} (${h})`;
 function letterTo(ctx: Ctx, h: HexId) {
   memory(ctx.s, h).letter = true;
@@ -228,8 +223,8 @@ export function* e156(ctx: Ctx): Flow<Outcome> {
     case 1: return yield* arrest(ctx);
     case 2: say(ctx, 'e156', 'He will not or cannot help.'); return 'dayOver';
     case 3: if (elsewhere(ctx)) say(ctx, 'e156', 'He would put you up tonight, if you were there.'); else { s.today.guest = true; say(ctx, 'e156', 'Food and lodging are free tonight.'); } return 'dayOver';
-    case 4: m.audience = { until: s.day + 7 }; letterTo(ctx, near(h, castles)); return 'dayOver';
-    case 5: { const to = near(h, castles); letterTo(ctx, to); m.audience = { needs: 'used', at: to }; yield* gainGold(ctx, 50, 'e156'); return 'dayOver'; }
+    case 4: m.audience = { until: s.day + 7 }; letterTo(ctx, nearest(h, castles)); return 'dayOver';
+    case 5: { const to = nearest(h, castles); letterTo(ctx, to); m.audience = { needs: 'used', at: to }; yield* gainGold(ctx, 50, 'e156'); return 'dayOver'; }
   }
   if (!anyOf(s, CLERGY)) { m.audience = { needs: 'clergy' }; say(ctx, 'e156', 'He dismisses you. Come back with a priest or monk.'); return 'dayOver'; }
   const to = yield* choose(ctx, 'e156', 'He will write a letter of recommendation to any castle or temple.', [...castles, ...temples].map(id => ({ id, label: called(id) })));
@@ -243,7 +238,9 @@ export function* e156(ctx: Ctx): Flow<Outcome> {
 export function* e160(ctx: Ctx): Flow<Outcome> {
   const { s } = ctx, m = memory(s, AERAVIR), ask = () => roll(ctx, 1, 'What does Lady Aeravir say?', { section: 'e160' });
   let { total } = yield* ask();
-  const blackmail = s.secrets.includes('e145') && (yield* confirm(ctx, 'e145', `She answers with a ${total}. You could use what you know about her, and roll once more for a better answer. You would have to flee, and could never return.`, 'Use her secret', 'Say nothing'));
+  const blackmail = s.secrets.includes('e145') && (yield* confirm(ctx, 'e145',
+    `She answers with a ${total}. You could use what you know about her, and roll once more for a better answer. You would have to flee, and could never return.`,
+    'Use her secret', 'Say nothing'));
   if (blackmail) {
     const { total: b } = yield* ask();
     if (b !== total) total = +(yield* choose(ctx, 'e160', 'Which answer do you want?', [total, b].map(n => ({ id: String(n), label: `Result ${n}` }))));
@@ -318,9 +315,9 @@ export function* before(ctx: Ctx, place: HexId, id: string): Flow<Outcome> {
 // ---- e130
 
 export function* e130(ctx: Ctx): Flow<Outcome> {
-  const { s } = ctx, mayor = { name: 'a town mayor', hex: near(s.hex, allHexes.filter(h => hexInfo(h).site === 'town')) };
+  const { s } = ctx, mayor = { name: 'a town mayor', hex: nearest(s.hex, allSites('town')) };
   const who: { name: string; hex: HexId } = yield* oneOf<{ name: string; hex: HexId }>(ctx, 'e130', 'Who is it?', [
-    { name: 'the Baron of Huldra', hex: HULDRA }, { name: 'Count Drogat', hex: DROGAT }, { name: 'Lady Aeravir', hex: AERAVIR }, { name: 'a High Priest', hex: near(s.hex, temples) },
+    { name: 'the Baron of Huldra', hex: HULDRA }, { name: 'Count Drogat', hex: DROGAT }, { name: 'Lady Aeravir', hex: AERAVIR }, { name: 'a High Priest', hex: nearest(s.hex, temples) },
     mayor, mayor]);
   const { total: n } = yield* roll(ctx, 2, 'How many guards?', { section: 'e130', mods: [mod('booklet', 1)] });
   say(ctx, 'e130', `You meet ${who.name}, with ${n} guards.`);

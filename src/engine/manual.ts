@@ -2,8 +2,9 @@ import { fight } from './combat.ts';
 import { finish, say, turnTo, type Ctx } from './flow.ts';
 import { find, join, newHorse, newId, prince, removeFromParty, wound } from './party.ts';
 import { itemName, sections } from './sections.ts';
+import { newCharacter } from './state.ts';
 import { escape, moveTo } from './travel.ts';
-import type { Character, Flow, ManualEdit, Outcome } from './types.ts';
+import type { Flow, ManualEdit, Outcome } from './types.ts';
 
 /** Resolve a section by hand: the player reads it and records what happened. */
 export function* manualSection(ctx: Ctx, id: string): Flow<Outcome> {
@@ -14,10 +15,7 @@ export function* manualSection(ctx: Ctx, id: string): Flow<Outcome> {
     yield* apply(ctx, id, e);
     if (e.fight) {
       const { name, count, skill, endurance, wealth, start } = e.fight;
-      const foes = Array.from({ length: count }, (_, i): Character => ({
-        id: newId(ctx.s, 'foe'), name: count > 1 ? `${name} ${i + 1}` : name, kind: 'human', skill, endurance, wounds: 0, poison: 0, wealth, gold: 0,
-        mount: null, starvedDays: 0, terms: { type: 'free' }, guide: false,
-      }));
+      const foes = Array.from({ length: count }, (_, i) => newCharacter(newId(ctx.s, 'foe'), count > 1 ? `${name} ${i + 1}` : name, 'human', skill, endurance, { wealth }));
       if ((yield* fight(ctx, { section: id, foes, start })) === 'escaped') return yield* escape(ctx);
       continue; // the section usually says what follows a fight
     }
@@ -35,10 +33,7 @@ function* apply(ctx: Ctx, id: string, e: ManualEdit): Flow {
   for (const p of e.possessionsAdd ?? []) { s.possessions.push(p); note(`gained ${itemName(p)}.`); }
   for (const p of e.possessionsRemove ?? []) { s.possessions.splice(s.possessions.indexOf(p), 1); note(`lost ${itemName(p)}.`); }
   for (const c of e.add ?? []) {
-    const joined: Character = {
-      id: newId(s, 'c'), name: c.name, kind: c.kind || 'human', skill: c.skill, endurance: c.endurance, wounds: 0, poison: 0, wealth: 0, gold: 0,
-      mount: c.mounted ? newHorse(s) : null, starvedDays: 0, terms: { type: 'free' }, guide: c.kind === 'guide',
-    };
+    const joined = newCharacter(newId(s, 'c'), c.name, c.kind || 'human', c.skill, c.endurance, { mount: c.mounted ? newHorse(s) : null, guide: c.kind === 'guide' });
     note(`${c.name} is offered a place.`);
     join(ctx, [joined], c.wage ? { type: 'wage', wage: c.wage, paidThroughDay: s.day } : { type: 'free' }, id);
   }
