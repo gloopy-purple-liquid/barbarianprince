@@ -11,8 +11,8 @@ interface Dawn { id: string; hex?: string; ids?: string[] }
 /** Something to settle tomorrow morning. */
 export const tomorrow = (s: GameState, data: Dawn) => { s.effects.push({ type: 'dawn', untilDay: s.day + 1, data }); };
 
-export function* sellFood(ctx: Ctx, section: string, perGold: number): Flow {
-  const { s } = ctx, gold = prince(s).gold, most = gold * perGold * (cost(s, 2) === 1 ? 2 : 1);
+export function* sellFood(ctx: Ctx, section: string, perGold: number, stock = Infinity): Flow {
+  const { s } = ctx, gold = prince(s).gold, most = Math.min(stock, gold * perGold * (cost(s, 2) === 1 ? 2 : 1));
   const n = yield* amount(ctx, section, `Buy how much food, at 1 gold for ${perGold}? You have ${gold} gold.`, 0, most);
   pay(ctx, cost(s, Math.ceil(n / perGold)), section, `for ${n} food`);
   s.food += n;

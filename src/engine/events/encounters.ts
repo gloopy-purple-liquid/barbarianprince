@@ -8,6 +8,7 @@ import { battle, encounter, onto, runRef, type Encounter } from '../refs.ts';
 import { buyMounts } from '../town.ts';
 import { escape, follow, memory } from '../travel.ts';
 import { DIRS, type Character, type Flow, type GameState, type HexId, type Outcome } from '../types.ts';
+import { sellFood } from './aftermath.ts';
 import { make, makeMany, mod } from './build.ts';
 import { runSection } from './index.ts';
 
@@ -121,7 +122,7 @@ function* markOfCain(ctx: Ctx): Flow {
   const { s } = ctx;
   if ((yield* roll(ctx, 1, 'Does he curse you with his last breath? 5 or 6: yes', { section: 'e018' })).total < 5) return;
   s.effects.push({ type: 'markOfCain', untilDay: Infinity });
-  say(ctx, 'e018', 'You bear the mark of Cain. No monk or priest will join you, and no temple will receive you.');
+  say(ctx, 'e018', 'You bear the mark of Cain. No monk or priest will join you, and no temple on the map will receive you.');
   const w = wits(s);
   for (const c of followers(s)) {
     if (!s.party.includes(c)) continue;
@@ -186,19 +187,16 @@ export function* e128(ctx: Ctx): Flow<Outcome> {
   yield* sellTrophies(ctx);
   const { total } = yield* roll(ctx, 2, 'What does the merchant have?', { section: 'e128' });
   switch (total) {
-    case 2:
-      if (p.gold < 50) say(ctx, 'e128', 'He has a pegasus for 50 gold, which you cannot afford.');
-      else if (yield* confirm(ctx, 'e128', 'He has a pegasus, a winged horse, for sale.', 'Buy it (50 gold)', 'Decline')) { pay(ctx, 50, 'e128', 'for a pegasus'); s.spareMounts.push(newHorse(s, 'pegasus')); }
+    case 2: {
+      const n = cost(s, 50);
+      if (p.gold < n) say(ctx, 'e128', `He has a pegasus for ${n} gold, which you cannot afford.`);
+      else if (yield* confirm(ctx, 'e128', 'He has a pegasus, a winged horse, for sale.', `Buy it (${n} gold)`, 'Decline')) { pay(ctx, n, 'e128', 'for a pegasus'); s.spareMounts.push(newHorse(s, 'pegasus')); }
       return 'done';
+    }
     case 3: return yield* visit('He mentions cave tombs in this hex.', 'e028');
     case 4: return yield* buyItem('cure-poison vials', 'e181', 10);
     case 5: return yield* visit('He mentions a farm nearby.', 'e009');
-    case 6: {
-      const n = yield* amount(ctx, 'e128', `Buy how much food, at 1 gold for 2? You have ${p.gold} gold.`, 0, Math.min(8, p.gold * 2));
-      pay(ctx, Math.ceil(n / 2), 'e128', `for ${n} food`);
-      s.food += n;
-      return 'done';
-    }
+    case 6: yield* sellFood(ctx, 'e128', 2, 8); return 'done';
     case 7: {
       const w = wits(s);
       if ((yield* roll(ctx, 1, `Does he outwit you? More than ${w}: yes`, { section: 'e128' })).total > w) pay(ctx, Math.min(10, p.gold), 'e128', 'for nothing useful');

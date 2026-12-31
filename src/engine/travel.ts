@@ -307,4 +307,5 @@ export function* follow(ctx: Ctx, section: string): Flow {
   const to = yield* randomHex(ctx, 'r219', 'Which way do they go?');
   yield* moveTo(ctx, to, section);
   memory(ctx.s, to).visited = true;
+  if (memory(ctx.s, to).keep) yield* runSection(ctx, 'e061');
 }
