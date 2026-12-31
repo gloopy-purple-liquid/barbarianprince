@@ -160,7 +160,7 @@ function* rounds(ctx: Ctx, o: FightOptions, able: (c: Character) => boolean, gea
   if (o.foes.some(isDead)) say(ctx, o.section, 'You have won the fight.');
   s.fight = null;
   if (!o.noLoot) yield* loot(ctx, o.foes, o.section);
-  return 'won';
+  return o.foes.some(isDead) ? 'won' : 'routed'; // all of them may have fled from the gas (e190)
 }
 
 // ---- Special possessions in combat
@@ -264,5 +264,6 @@ function leaveTheDead(ctx: Ctx, ourStart: Character[]) {
   for (const c of ourStart.filter(isDead)) {
     prince(s).gold = Math.max(0, prince(s).gold - c.gold);
     s.spareMounts = s.spareMounts.filter(m => m !== c.mount);
+    for (const i of c.items ?? []) loseItem(s, i);
   }
 }

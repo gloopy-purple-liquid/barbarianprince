@@ -48,7 +48,8 @@ export function legalActions(s: GameState): Action[] {
   if (town) actions.push({ id: 'news', label: 'Seek news and information', ...helpless, ...(s.hexMemory[s.hex]?.hidden?.id === 'e065' ? { disabled: 'Nobody here knows anything of the world.' } : {}) });
   if (site === 'town' || site === 'castle') actions.push({ id: 'hire', label: 'Seek to hire followers', ...helpless, ...(here.noHire ? { disabled: 'Nobody here will follow you.' } : {}) });
   if (town) {
-    const cursed = site === 'temple' && s.effects.some(e => e.type === 'markOfCain');
+    // Only the temples on the map mind; a secret one does not (e018).
+    const cursed = hexInfo(s.hex).site === 'temple' && s.effects.some(e => e.type === 'markOfCain');
     actions.push({ id: 'audience', label: 'Seek an audience', ...helpless, ...(cursed ? { disabled: 'You bear the mark of Cain.' } : here.noAudience ? { disabled: 'You have been refused for good.' } : barrier(s) ? { disabled: barrier(s)! } : {}) });
   }
   if (site === 'temple') actions.push({ id: 'offering', label: 'Make an offering', ...helpless, ...(here.abandoned ? { disabled: 'The temple is abandoned.' } : {}) });
@@ -99,6 +100,7 @@ export function* day(ctx: Ctx): Flow {
     s.party = s.party.filter(c => !c.tooth);
     ctx.band = undefined;
   }
+  checkWin(ctx); // the last thing gained today counts too, also on the last day
   passDays(ctx, 1);
 }
 
@@ -148,17 +150,23 @@ function heal(ctx: Ctx) {
   if (healed.length) say(ctx, 'r222', `A day of rest heals one wound: ${healed.map(c => (c.id === 'prince' ? 'you' : c.name)).join(', ')}.`);
 }
 
-/** Ends the game the moment the Prince stands north of the Tragoth with 500 gold. */
+/** Ends the game if the Prince has what it takes to win where he stands. */
+function checkWin(ctx: Ctx) {
+  const { s } = ctx, north = isNorth(s.hex);
+  if (north && s.effects.some(e => e.type === 'e044' && e.untilDay >= s.day)) finish(ctx, true, 'You return to the Northlands with the gods behind you. The usurpers fall, and the throne is yours.');
+  if (['0101', '1501'].includes(s.hex) && s.possessions.includes('e194')) finish(ctx, true, 'You stand in the north with the Royal Helm on your head, and are hailed as the rightful King of the Northlands.');
+  if (north && s.possessions.includes('staff')) finish(ctx, true, 'You raise the Staff of Command. The whole Northlands obeys, and the throne is yours.');
+  if (north && prince(s).gold >= 500) finish(ctx, true, 'You stand north of the Tragoth with 500 gold. You raise your force and take back your throne.');
+}
+
+/** Checks at every prompt whether the game is won. */
 export function* watch(ctx: Ctx, flow: Flow): Flow {
   let a: Answer = null;
   for (;;) {
     const r = flow.next(a);
     if (r.done) return;
     wearSashes(ctx.s);
-    if (isNorth(ctx.s.hex) && ctx.s.effects.some(e => e.type === 'e044' && e.untilDay >= ctx.s.day)) finish(ctx, true, 'You return to the Northlands with the gods behind you. The usurpers fall, and the throne is yours.');
-    if (['0101', '1501'].includes(ctx.s.hex) && ctx.s.possessions.includes('e194')) finish(ctx, true, 'You stand in the north with the Royal Helm on your head, and are hailed as the rightful King of the Northlands.');
-    if (isNorth(ctx.s.hex) && ctx.s.possessions.includes('staff')) finish(ctx, true, 'You raise the Staff of Command. The whole Northlands obeys, and the throne is yours.');
-    if (isNorth(ctx.s.hex) && prince(ctx.s).gold >= 500) finish(ctx, true, 'You stand north of the Tragoth with 500 gold. You raise your force and take back your throne.');
+    checkWin(ctx);
     a = yield r.value;
   }
 }

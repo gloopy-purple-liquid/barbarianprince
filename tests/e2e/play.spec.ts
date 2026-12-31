@@ -517,6 +517,26 @@ test('a game played on in another tab is followed, not overwritten', async ({ pa
   await expect(page.getByTestId('destination').first()).toBeVisible();
 });
 
+test('a tab too old for the game played on elsewhere stops, instead of putting its own game back', async ({ page, context }) => {
+  await start(page);
+  const other = await context.newPage();
+  await other.goto('/');
+  const newer = await other.evaluate(() => { const s = JSON.parse(localStorage['bp.save']); s.version = 'newer'; s.standing = 'elsewhere'; return localStorage['bp.save'] = JSON.stringify(s); });
+  await expect(page.getByRole('alert')).toContainText('Load this page again');
+  await expect(page.locator('[data-prompt]')).toHaveCount(0);
+  expect(await page.evaluate(() => localStorage['bp.save'])).toBe(newer);
+});
+
+test('a game that ends in one tab counts for the next game in another', async ({ page, context }) => {
+  await start(page);
+  const other = await context.newPage();
+  await other.goto('/');
+  await other.evaluate(() => { localStorage['bp.lastResult'] = JSON.stringify({ won: false, wits: 4 }); });
+  await menu(page);
+  await page.getByRole('button', { name: 'Restart' }).click();
+  await expect(page.getByLabel(/You lost last time/)).toBeVisible();
+});
+
 test('after a change to the rules a saved game goes on, unless it would have gone differently', async ({ page }) => {
   await start(page);
   await toMorning(page);

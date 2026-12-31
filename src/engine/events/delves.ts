@@ -122,15 +122,15 @@ export function* e034(ctx: Ctx): Flow<Outcome> {
   return 'dayOver';
 }
 export function* e036(ctx: Ctx): Flow<Outcome> {
-  const { s } = ctx, party = s.party, spare = s.spareMounts, horse = prince(s).mount;
+  const { s } = ctx, party = s.party, spare = s.spareMounts, horse = prince(s).mount, portals = s.portals;
   say(ctx, 'e036', 'You are parted from the others. A golem of living stone stands before you.');
   prince(s).mount = null; s.spareMounts = []; s.party = [prince(s)];
   let killed = false;
   const o = yield* battle(ctx, { section: 'e036', foes: [make(ctx, 'Golem', 'golem', 6, 8, 0)], *onKilled() { killed = true; } }, 'theyFirst');
   if (killed) yield* runSection(ctx, yield* oneOf(ctx, 'e036', 'What lies beyond the gate?', ['e038', 'e040', 'e043', 'e044', 'e046', 'e027']));
-  // Those met on the way stay; the others rejoin you, unless you had to run.
+  // Those met on the way stay; the others rejoin you, unless you had to run, or left them in the future (e046).
   s.party = [...party, ...followers(s)];
-  if (s.today.escaped) { const met = s.party.slice(party.length); s.party = party; scatter(ctx, 'e036', 'You have lost the rest of your party.'); s.party.push(...met); return o; }
+  if (s.today.escaped || s.portals > portals) { const met = s.party.slice(party.length); s.party = party; scatter(ctx, 'e036', 'You have lost the rest of your party.'); s.party.push(...met); return s.today.escaped ? o : 'dayOver'; }
   prince(s).mount ??= horse;
   s.spareMounts.push(...spare);
   if (party.length > 1) say(ctx, 'e036', 'You rejoin your party.');
@@ -246,10 +246,10 @@ export function* portalAction(ctx: Ctx): Flow {
   say(ctx, 'e046', `You come out ${back} days in the past. It is day ${s.day}.`);
 }
 export function* e047(ctx: Ctx): Flow<Outcome> {
-  const { s } = ctx, p = prince(s);
-  const twin = { ...make(ctx, 'Mirror image', 'mirror', p.skill, p.endurance, 0), gold: p.gold, items: [...s.possessions] };
+  const { s } = ctx, p = prince(s), teeth = s.teeth;
+  const twin = { ...make(ctx, 'Mirror image', 'mirror', p.skill, p.endurance, 0), gold: p.gold, items: s.possessions.filter(i => i !== 'e141') };
   const help = followers(s).length > 0 && (yield* confirm(ctx, 'e047', 'Your own image, twisted and evil, leaps from the mirror. Followers who help may strike you by mistake, on a 5 or 6.', 'Call for help', 'Fight it alone'));
-  return yield* battle(ctx, { section: 'e047', foes: [twin], *onKilled(ctx) { s.witsBase++; say(ctx, 'e047', 'You understand yourself better: your wit & wiles is one higher for good.'); } }, 'theyFirst', {
+  return yield* battle(ctx, { section: 'e047', foes: [twin], *onKilled(ctx) { if (teeth) { s.teeth += teeth; if (!s.possessions.includes('e141')) s.possessions.push('e141'); say(ctx, 'e141', `You take its ${teeth} hydra’s teeth.`); } s.witsBase++; say(ctx, 'e047', 'You understand yourself better: your wit & wiles is one higher for good.'); } }, 'theyFirst', {
     ...(help ? {} : { ours: c => c.id === 'prince' }),
     *misled(ctx, c) { return c.id !== 'prince' && (yield* roll(ctx, 1, `Does ${c.name} strike you by mistake? 5 or 6: yes`, { section: 'e047' })).total >= 5; },
   });
