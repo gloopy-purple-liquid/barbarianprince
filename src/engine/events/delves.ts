@@ -122,9 +122,15 @@ export function* e036(ctx: Ctx): Flow<Outcome> {
   const { s } = ctx, party = s.party, spare = s.spareMounts, horse = prince(s).mount, portals = s.portals;
   say(ctx, 'e036', 'You are parted from the others. A golem of living stone stands before you.');
   prince(s).mount = null; s.spareMounts = []; s.party = [prince(s)];
-  let killed = false;
-  const o = yield* battle(ctx, { section: 'e036', foes: [make(ctx, 'Golem', 'golem', 6, 8, 0)], *onKilled() { killed = true; } }, 'theyFirst');
-  if (killed) yield* runSection(ctx, yield* oneOf(ctx, 'e036', 'What lies beyond the gate?', ['e038', 'e040', 'e043', 'e044', 'e046', 'e027']));
+  let killed = false, o: Outcome;
+  try {
+    o = yield* battle(ctx, { section: 'e036', foes: [make(ctx, 'Golem', 'golem', 6, 8, 0)], *onKilled() { killed = true; } }, 'theyFirst');
+    if (killed) yield* runSection(ctx, yield* oneOf(ctx, 'e036', 'What lies beyond the gate?', ['e038', 'e040', 'e043', 'e044', 'e046', 'e027']));
+  } catch (e) {
+    // Dead, and brought back by the necklace (e192): the others are gone too, but your true love will look for you.
+    if (e instanceof DayEnds) { s.party = party; scatter(ctx, 'e036', 'You have lost the rest of your party.'); }
+    throw e;
+  }
   // Those met on the way stay; the others rejoin you, unless you had to run, or left them in the future (e046).
   s.party = [...party, ...followers(s)];
   if (s.today.escaped || s.portals > portals) { const met = s.party.slice(party.length); s.party = party; scatter(ctx, 'e036', 'You have lost the rest of your party.'); s.party.push(...met); return s.today.escaped ? o : 'dayOver'; }
@@ -241,6 +247,7 @@ export function* portalAction(ctx: Ctx): Flow {
   const back = Math.min(s.day - 1, (yield* roll(ctx, 2, 'How many days back do you go?', { section: 'e046' })).total);
   s.day -= back;
   for (const e of s.effects) e.untilDay -= back;
+  for (const { audience } of Object.values(s.hexMemory)) if (audience?.until !== undefined) audience.until -= back;
   say(ctx, 'e046', `You come out ${back} days in the past. It is day ${s.day}.`);
 }
 export function* e047(ctx: Ctx): Flow<Outcome> {

@@ -98,6 +98,9 @@ export function* day(ctx: Ctx): Flow {
     if (!(e instanceof DayEnds)) throw e;
     // An event may have cut a fight or a visit short.
     s.party = s.party.filter(c => !c.tooth);
+    // It had no evening either, when sunstroke passes (e121).
+    for (const c of s.party) delete c.sunstruck;
+    yield* mountsAfter(ctx, s.today.action ?? 'held');
     ctx.band = undefined;
   }
   checkWin(ctx); // the last thing gained today counts too, also on the last day

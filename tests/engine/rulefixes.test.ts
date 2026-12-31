@@ -108,3 +108,59 @@ test('its teeth are yours even if you scattered your own against it', () => {
   expect(c.s.log.some(l => l.text.startsWith('5 undead warriors rise'))).toBe(true);
   expect([c.s.teeth, c.s.possessions]).toEqual([5, ['e141']]);
 });
+
+// Found by the second review, of a84c3c3.
+test('fleeing from a gas bomb leaves the dead behind, with what they carried (e190, r225)', () => {
+  const c = mkCtx([]);
+  c.s.party.push(mk({ id: 'pal', name: 'Pal', gold: 50, items: ['e186'] }));
+  const r = play(c, fight(c, { section: 'e007', foes: [mk({ name: 'Elf', items: ['e190'] })], start: 'theySurprise' }), q => (q.includes('reaches Cal') ? 5 : 1), () => 'no');
+  expect([r, c.s.party.length, c.s.party[0].gold, c.s.possessions]).toEqual(['escaped', 1, 10, []]);
+});
+
+test('a hidden town remembers a killing, also when the rest run away (e070)', () => {
+  const c = mkCtx([], { hexMemory: { '0704': { hidden: { site: 'town', id: 'e070', open: true } } } });
+  const foes = [1, 2].map(i => mk({ id: 'f' + i, name: 'Foe ' + i, skill: 0, wounds: 3 }));
+  const r = play(c, fight(c, { section: 'e050', foes, start: 'weFirst' }), q => (q.startsWith('Do they run') ? 6 : 1), p => (p.kind === 'match' ? p.suggested : 'yes'));
+  expect([r, c.s.hexMemory['0704'].shunned]).toEqual(['routed', true]);
+});
+
+test('waiting for an audience takes no longer after going back in time (e046)', () => {
+  const c = mkCtx([], { day: 20, hexMemory: { '1212': { audience: { until: 22 } } } });
+  play(c, runSection(c, 'e046'), q => (q.startsWith('How many days back') ? 6 : 1), p => (p.kind === 'match' ? feeble(p) : 'yes'));
+  expect(c.s.day).toBe(20); // nobody here knows the portal
+  c.s.portals = 1;
+  play(c, runSection(c, 'e046'), q => (q.startsWith('How many days back') ? 6 : 1), p => (p.kind === 'match' ? feeble(p) : 'yes'));
+  expect([c.s.day, c.s.hexMemory['1212'].audience]).toEqual([8, { until: 10 }]);
+});
+
+describe('wild horses not trained the next day are lost (e077)', () => {
+  const herd = () => ({ day: 5, spareMounts: [{ id: 'wild', kind: 'horse' as const, starvedDays: 0 }], effects: [{ type: 'e077', untilDay: 5, data: ['wild'] }] });
+  test('also when the arch skips days (e045)', () => {
+    const c = mkCtx([], { ...herd(), hexMemory: { '0704': { arch: true } } });
+    c.s.party.push(mk({ kind: 'magician' }));
+    play(c, day(c), () => 1, p => (p.kind === 'choose' ? (p.options.find(o => o.id === 'arch') ?? p.options.find(o => o.id === 'yes') ?? p.options.at(-1)!).id : p.kind === 'hex' ? '0705' : p.kind === 'amount' ? p.min : null));
+    expect(c.s.log.some(l => l.text.includes('half tamed'))).toBe(true);
+    expect(c.s.spareMounts).toEqual([]);
+  });
+  test('also when you spend the night in jail (e060)', () => {
+    const c = mkCtx([], { ...herd(), hex: '2018' }), gods = [2, 3]; // 5 with two dice: arrested
+    play(c, day(c), q => (q.startsWith('How grave') ? 5 : q.startsWith('How do the gods') ? gods.shift()! : 1), p => (p.kind === 'choose' ? (p.options.find(o => o.id === 'offering') ?? p.options[0]).id : null));
+    expect(c.s.log.some(l => l.text.startsWith('A minor offence'))).toBe(true);
+    expect(c.s.spareMounts).toEqual([]);
+  });
+});
+
+test('your true love looks for you, also after the golem killed you and the necklace brought you back (e036, e192)', () => {
+  const c = mkCtx([], { possessions: ['e192'] });
+  c.s.party.push(mk({ id: 'love', name: 'Love', love: true }));
+  c.s.party[0].wounds = 8;
+  const r = play(c, runSection(c, 'e036'), q => (q.startsWith('Golem') ? 6 : 1), p => (p.kind === 'match' ? p.suggested : 'no'));
+  expect([r instanceof DayEnds, c.s.party.length, c.s.lostLove?.id]).toEqual([true, 1, 'love']);
+});
+
+test('sunstroke is over by the next morning, also after a night in jail (e121, e060)', () => {
+  const c = mkCtx([], { hex: '2018' }), pal = mk({ sunstruck: true }), gods = [2, 3];
+  c.s.party.push(pal);
+  play(c, day(c), q => (q.startsWith('How grave') ? 5 : q.startsWith('How do the gods') ? gods.shift()! : 1), p => (p.kind === 'choose' ? (p.options.find(o => o.id === 'offering') ?? p.options[0]).id : null));
+  expect([c.s.log.some(l => l.text.startsWith('A minor offence')), c.s.party.includes(pal), pal.sunstruck]).toEqual([true, true, undefined]);
+});
