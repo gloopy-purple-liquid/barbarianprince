@@ -94,7 +94,7 @@ function Title() {
         <details class="first"><summary>New to the game? How to play</summary><Help /></details>
         <p class="origin">The original game, with its map and booklets to print, lives on at <a href="https://dwarfstar.brainiac.com/ds_barbarianprince.html" target="_blank" rel="noopener">Dwarfstar Games</a>.</p>
         <details class="records"><summary>What this page records</summary>
-          <p>To find bugs and see how the game is played, this site records when a game starts and how it ends: the day, the gold, and what killed you. If something breaks, it also records the error, the dice and the choices you clicked. It stores no names, no internet addresses, no cookies, and nothing you type. Cloudflare, which hosts the site, counts visits.</p>
+          <p>To find bugs and see how the game is played, this site records when a game starts and how it ends: the day, the gold, and what killed you. If something breaks, it also records the error, the dice and the choices you clicked. It stores no names, no internet addresses, no cookies, and no words you type. Cloudflare, which hosts the site, counts visits.</p>
           <p>If your browser asks sites not to track you, the game records nothing.</p>
         </details>
       </div>

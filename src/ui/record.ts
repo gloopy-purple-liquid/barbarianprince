@@ -9,11 +9,16 @@ const typed = (save: Save) => save.answers.some(a => !!a && typeof a === 'object
 
 export const started = ({ version, seed }: Save): Entry => ({ kind: 'start', version, seed });
 
+/** Whose blow brought the Prince down, without the number: "Guardsman 5" is a Guardsman. Empty if his last wounds came from something else. */
+function killer(log: Game['state']['log']): string {
+  const i = log.findLastIndex(l => /: Cal Arath takes \d+ .*wound|^You suffer \d+ .*wound/.test(l.text));
+  return log[i - 1]?.text.match(/^(.+?)(?: \d+)? strikes at Cal Arath/)?.[1] ?? '';
+}
+
 export function ended(g: Game): Entry {
   const { state: s } = g, save = g.save(), result = s.result!;
-  const strike = /is dead/.test(result.reason) && !typed(save) ? s.log.slice(-12).findLast(l => l.roll && / strikes at Cal Arath/.test(l.text)) : undefined;
   return { kind: 'end', version: save.version, seed: save.seed, day: s.day, won: result.won, gold: s.party[0]?.gold ?? 0, reason: result.reason,
-    where: s.log.findLast(l => /^e(0|1[0-7])/.test(l.section))?.section ?? '', by: strike?.text.match(/^(.+?) strikes at /)?.[1] ?? '' };
+    where: s.log.findLast(l => /^e(0|1[0-7])/.test(l.section))?.section ?? '', by: /is dead/.test(result.reason) && !typed(save) ? killer(s.log) : '' };
 }
 
 /** With the seed and the choices the game can be played again up to the error. */

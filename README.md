@@ -34,9 +34,11 @@ The site is plain files, served by a Cloudflare Worker (`wrangler.jsonc`). Cloud
 | `blob1` | `start`, `end` or `crash` |
 | `blob2` | version of the rules |
 | `blob3` | how the game ended, or the error |
-| `blob4`, `blob5` | the last event, and who struck the last blow |
+| `blob4`, `blob5` | the last event, and what kind of enemy struck the last blow |
 | `blob6`, `blob7` | where in the code it broke, and the choices made |
 | `double1` to `double4` | seed, day, won (1 or 0), gold |
+
+From one address it takes about 20 lines a minute (`LIMIT` in `wrangler.jsonc`).
 
 For example, what ends most games:
 

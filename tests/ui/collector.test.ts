@@ -52,6 +52,27 @@ test('nothing a player typed is sent', () => {
   expect(crashed(new Error('Oops'), typed)).toMatchObject({ seed: 7, version: 'abc' });
 });
 
+test('at most so many records a minute from one address, which is not stored', async () => {
+  const keys: string[] = [], points: Point[] = [];
+  const env = { RECORDS: { writeDataPoint: (p: Point) => { points.push(p); } }, LIMIT: { limit: async ({ key }: { key: string }) => { keys.push(key); return { success: keys.length < 2 }; } } };
+  const send = (origin = 'https://bp.test') => worker.fetch(new Request('https://bp.test/api/record', { method: 'POST', body: '{"kind":"start"}', headers: { origin, 'cf-connecting-ip': '203.0.113.9' } }), env);
+  expect([(await send()).status, (await send()).status]).toEqual([204, 429]);
+  expect((await send('https://elsewhere.test')).status).toBe(403);
+  expect(keys).toEqual(['203.0.113.9', '203.0.113.9']);
+  expect(points).toHaveLength(1);
+  expect(JSON.stringify(points)).not.toContain('203.0');
+});
+
+test('the killer is the last whose blow drew blood, without a number', () => {
+  const by = (...lines: string[]) => ended({ state: { day: 3, party: [], result: { won: false, reason: 'The Barbarian Prince is dead.' },
+    log: lines.map(text => ({ section: 'r220', text, ...(text.includes(' strikes at ') ? { roll: {} } : {}) })) }, save: () => save() } as unknown as Game).by;
+  const hit = ['Guardsman 5 strikes at Cal Arath', '12: Cal Arath takes 2 wounds.'], miss = ['Guardsman 6 strikes at Cal Arath', '9: a miss.'];
+  expect(by(...hit, 'The Barbarian Prince is dead.')).toBe('Guardsman');
+  expect(by('Wolf 1 strikes at Cal Arath', '12: Cal Arath takes 1 poison wound.', ...Array(9).fill(miss).flat())).toBe('Wolf');
+  expect(by(...hit, 'You suffer 1 wound.')).toBe('');
+  expect(by(...miss)).toBe('');
+});
+
 test('the end of a game says how it went', () => {
   const g = Game.start(3, {}, playGame);
   for (let n = 0; n < 3000 && g.prompt.kind !== 'over'; n++) {
