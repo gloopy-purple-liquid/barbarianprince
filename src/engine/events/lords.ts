@@ -2,7 +2,7 @@
 import { allSites, hexInfo, nearest } from '../board.ts';
 import { amount, choose, confirm, finish, oneOf, passDays, roll, say, type Ctx } from '../flow.ts';
 import { loseItem } from '../items.ts';
-import { allMounts, cost, followers, gainGold, isA, join, newHorse, pay, prince, removeFromParty, trueLove } from '../party.ts';
+import { allMounts, cost, followers, gainGold, isA, join, newHorse, partFromLove, pay, prince, removeFromParty, trueLove } from '../party.ts';
 import { memory, siteOf, transport } from '../places.ts';
 import { anyOf, CLERGY, MAGIC } from '../possessions.ts';
 import { battle, encounter, type Encounter } from '../refs.ts';
@@ -248,7 +248,7 @@ export function* e160(ctx: Ctx): Flow<Outcome> {
   for (; total === 5; total = (yield* ask()).total) {
     const { total: days } = yield* roll(ctx, 1, 'How many days pass before you come to your senses?', { section: 'e160' });
     const love = trueLove(s);
-    if (love) { s.lostLove = { ...love, mount: null, gold: 0 }; s.party = s.party.filter(c => c !== love); s.effects.push({ type: 'spurned', untilDay: Infinity, data: s.hex }); say(ctx, 'e160', `${love.name} leaves you in despair.`); }
+    if (love) { partFromLove(s); s.effects.push({ type: 'spurned', untilDay: Infinity, data: s.hex }); say(ctx, 'e160', `${love.name} leaves you in despair.`); }
     say(ctx, 'e160', days === 1 ? 'A day passes at the castle.' : `${days} days pass at the castle.`);
     passDays(ctx, days);
   }

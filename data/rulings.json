@@ -769,5 +769,17 @@
   "ruling": "The hexes on both sides are on the road. You can follow it from 1804 or 1904 to 1905, and from 1905 to the Temple of Zhor in 1805 directly or by way of 1906. The Lost Road can be followed from 1911 to 1910 or 2010, and between those two.",
   "why": "That is how the road is drawn.",
   "decidedBy": "project"
+ },
+ {
+  "id": "necklace-plague",
+  "sections": [
+   "e192",
+   "r227"
+  ],
+  "issue": "The Prince dies while sick from plague dust, and the Resurrection Necklace brings him back. Is he still sick?",
+  "sources": "e192, r227",
+  "ruling": "No. The necklace cures him.",
+  "why": "He rises without his wounds and poison, so the sickness goes too.",
+  "decidedBy": "owner"
  }
 ]

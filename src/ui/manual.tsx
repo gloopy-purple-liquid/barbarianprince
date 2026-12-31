@@ -9,9 +9,9 @@ import { act, now } from './store.ts';
 const items = [...Object.keys(sections).filter(id => id >= 'e180' && id <= 'e194' && id !== 'e188'), ...Object.keys(ITEMS)];
 const codes = Object.keys(tables.treasure).filter(c => /^\d+$/.test(c));
 
-/** A section the game does not play by itself yet: read it, then enter what happened. */
+/** Put something right by hand, in the morning. */
 export function Manual({ p, no }: { p: Extract<Prompt, { kind: 'manual' }>; no: number }) {
-  const { state: s } = now.value!, morning = s.today.action === null;
+  const { state: s } = now.value!;
   const [e, setE] = useState<ManualEdit>({}), [problem, setProblem] = useState<string | null>(null);
   const [newcomer, setNewcomer] = useState({ name: '', kind: 'human', skill: 3, endurance: 4, wage: 0, mounted: false });
   const [foe, setFoe] = useState({ name: 'Enemy', count: 1, skill: 4, endurance: 4, wealth: 0, start: 'weFirst' as FightStart });
@@ -26,8 +26,7 @@ export function Manual({ p, no }: { p: Extract<Prompt, { kind: 'manual' }>; no: 
   const toggle = (list: string[] | undefined, id: string) => (list?.includes(id) ? list.filter(x => x !== id) : [...(list ?? []), id]);
   return (
     <div class="manual">
-      <p>{morning ? 'This puts right what the game got wrong. It takes no time.' : <><strong>Play this one by hand.</strong> Follow the text above, roll the dice if it says so, and enter what happened. Leave everything empty if nothing did.</>}</p>
-      <Dice />
+      <p>This puts right what the game got wrong. It takes no time, unless you run from a fight.</p>
       <div class="fields">
         {num('Gold (+ or −)', e.gold ?? 0, gold => set({ gold }))}
         {num('Food (+ or −)', e.food ?? 0, food => set({ food }))}
@@ -76,8 +75,7 @@ export function Manual({ p, no }: { p: Extract<Prompt, { kind: 'manual' }>; no: 
       <label>Note for your journey<input value={e.note ?? ''} onInput={ev => set({ note: ev.currentTarget.value || undefined })} /></label>
       {problem && <p role="alert">That cannot be right: {problem}.</p>}
       <div class="buttons">
-        <button class="main" onClick={ev => submit({}, ev)}>{morning ? 'Done' : 'Done, go on with the day'}</button>
-        {!morning && <button onClick={ev => submit({ endDay: true }, ev)}>Done, and nothing more today</button>}
+        <button class="main" onClick={ev => submit({}, ev)}>Done</button>
       </div>
     </div>
   );
@@ -87,11 +85,4 @@ export function Manual({ p, no }: { p: Extract<Prompt, { kind: 'manual' }>; no: 
 function Num({ label, start, on, min }: { label: string; start: number; on: (n: number) => void; min?: number }) {
   const [text, setText] = useState(String(start));
   return <label>{label}<input type="number" value={text} min={min} onInput={ev => { setText(ev.currentTarget.value); on(ev.currentTarget.valueAsNumber || 0); }} /></label>;
-}
-
-/** Dice for sections played by hand. They do not touch the game. */
-function Dice() {
-  const [rolled, setRolled] = useState<number[]>([]);
-  const roll = (n: number) => setRolled(Array.from({ length: n }, () => (crypto.getRandomValues(new Uint32Array(1))[0] % 6) + 1));
-  return <p class="loose">Loose dice: {[1, 2, 3].map(n => <button onClick={() => roll(n)}>{n}</button>)} {rolled.length > 0 && <output>{rolled.join(' + ')}{rolled.length > 1 && ` = ${rolled.reduce((a, b) => a + b)}`}</output>}</p>;
 }

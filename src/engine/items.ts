@@ -11,7 +11,15 @@ export function takeOne(list: string[], item: string): boolean {
   if (i >= 0) list.splice(i, 1);
   return i >= 0;
 }
-export const loseItem = (s: GameState, item: string) => takeOne(s.possessions, item);
+export function loseItem(s: GameState, item: string): boolean {
+  if (item === 'e141') s.teeth = 0; // they are in the box
+  return takeOne(s.possessions, item);
+}
+/** Hydra's teeth, all kept in one box (e141). */
+export function gainTeeth(s: GameState, n: number) {
+  s.teeth += n;
+  if (n && !s.possessions.includes('e141')) s.possessions.push('e141');
+}
 /** Take an item from whoever carries it. */
 export const shed = (s: GameState, c: Character, item: string) => takeOne(c.id === 'prince' ? s.possessions : c.items ?? [], item);
 export function gainItem(ctx: Ctx, item: string, section: string) {

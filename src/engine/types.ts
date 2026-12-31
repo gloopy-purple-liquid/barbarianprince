@@ -139,6 +139,9 @@ export interface Today {
   /** Events put off until the evening meal is over (e075). */
   afterMeal: string[];
   mealOver: boolean;
+  /** The people, and the mounts, have had their meal or gone without. */
+  peopleServed: boolean;
+  mountsServed: boolean;
   /** The constabulary came because of the hunt: +2 in e050 (r215c). */
   pursued: boolean;
   /** Free food and lodging tonight (r212). */
@@ -245,7 +248,6 @@ export interface ManualEdit {
   addMounts?: number;
   hex?: HexId;
   day?: number;
-  endDay?: boolean;
   fight?: { name: string; count: number; skill: number; endurance: number; wealth: number; start: FightStart };
   win?: boolean;
   note?: string;

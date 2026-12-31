@@ -122,19 +122,19 @@ describe('by hand', () => {
   const hand = (e: ManualEdit, dice: number[] = [], more: A[] = []) => {
     const c = mkCtx(dice);
     c.s.party.push(mk({ id: 'f', name: 'Fay', wounds: 2 }));
-    const r = run(c, manualSection(c, 'e009'), [e, ...more]);
+    const r = run(c, manualSection(c), [e, ...more]);
     return { s: c.s, value: r.value };
   };
   test('applies exactly what was entered, and says so', () => {
-    const { s, value } = hand({ gold: 5, food: 3, wounds: { f: -1, prince: 2 }, addMounts: 1, possessionsAdd: ['e180'], hex: '0705', day: 3, endDay: true, note: 'hello',
+    const { s, value } = hand({ gold: 5, food: 3, wounds: { f: -1, prince: 2 }, addMounts: 1, possessionsAdd: ['e180'], hex: '0705', day: 3, note: 'hello',
       add: [{ name: 'Bo', kind: 'human', skill: 3, endurance: 4, wage: 1 }] });
-    expect(value).toBe('dayOver');
+    expect(value).toBe('done');
     expect([s.party[0].gold, s.food, s.party[0].wounds, s.party[1].wounds, s.spareMounts.length, s.hex, s.day]).toEqual([15, 3, 2, 1, 1, '0705', 3]);
     expect(s.party[2]).toMatchObject({ name: 'Bo', terms: { type: 'wage', wage: 1 } });
     expect(s.log.filter(l => l.text.startsWith('By hand:')).length).toBe(10);
   });
   test('a fight goes through the combat rules, then returns to the panel', () => {
-    const { value } = hand({ fight: { name: 'Rat', count: 1, skill: 1, endurance: 1, wealth: 0, start: 'weFirst' } }, [3, 3, 3, 3], [p => (p as Extract<Prompt, { kind: 'match' }>).suggested, { endDay: false }]);
+    const { value } = hand({ fight: { name: 'Rat', count: 1, skill: 1, endurance: 1, wealth: 0, start: 'weFirst' } }, [3, 3, 3, 3], [p => (p as Extract<Prompt, { kind: 'match' }>).suggested, {}]);
     expect(value).toBe('done');
   });
   test('impossible entries are refused', () => {

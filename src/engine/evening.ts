@@ -5,13 +5,15 @@ import { amount, choose, confirm, roll, say, type Ctx } from './flow.ts';
 import { gainItem, loseItem } from './items.ts';
 import { allMounts, cost, find, followers, gainGold, haggling, isA, isUp, effectiveSkill, pay, prince, removeFromParty, trueLove, wits, wound, removeMount } from './party.ts';
 import { settled, siteOf } from './places.ts';
-import { medicine } from './possessions.ts';
+import { LEARNED, medicine } from './possessions.ts';
 import { itemName, ITEM_SECTION } from './sections.ts';
 import { tables } from './tables.ts';
 import type { Character, Flow, GameState, Mount, Option } from './types.ts';
 
 /** Food and rooms are for sale tonight. */
 export const inTown = (s: GameState) => settled(s) || s.today.asTown;
+/** Supper is still to be found, and not given to you. */
+export const mealDue = (s: GameState) => !s.today.peopleServed && !s.today.fed && !s.today.guest;
 /** Food units the party eats in a day. */
 export const rations = (s: GameState) => s.party.reduce((n, c) => n + (c.eats ?? 1), 0);
 
@@ -97,12 +99,14 @@ const feed = (c: { starvedDays: number }, days: number) => { c.starvedDays = Mat
 
 function* feedPeople(ctx: Ctx): Flow {
   if (ctx.s.today.guest || ctx.s.today.fed) {
+    ctx.s.today.peopleServed = true;
     for (const c of ctx.s.party) feed(c, 1);
     say(ctx, 'r215', 'You all eat your fill at no cost.');
     return;
   }
   const { s } = ctx, each = dry(s) ? 2 : 1, need = rations(s) * each, town = inTown(s), gold = prince(s).gold;
   const starve = function* (section: string): Flow {
+    s.today.peopleServed = true;
     for (const c of s.party) c.starvedDays++;
     say(ctx, section, 'Nobody eats today.');
     yield* desertion(ctx, 'r216');
@@ -124,6 +128,7 @@ function* feedPeople(ctx: Ctx): Flow {
   options.push({ id: 'none', label: followers(s).length ? `Nobody eats: all weaken, and ${desertText(s)}` : 'Go hungry: you weaken' });
   const a = yield* choose(ctx, 'r215', `The evening meal takes ${need} food.`, options);
   if (a === 'none') return yield* starve('r216');
+  s.today.peopleServed = true;
   if (a === 'buy') buy(ctx, need, 'for a meal');
   else if (a === 'mix') { buy(ctx, short, 'for a meal'); s.food = 0; }
   else if (a === 'share') { buy(ctx, extra, 'for what meals you can afford'); s.food = 0; }
@@ -204,9 +209,8 @@ function* wages(ctx: Ctx): Flow {
 
 // ---- Lodging (r217)
 
-const PRIVATE = ['priest', 'monk', 'magician', 'wizard', 'witch'];
 export function rooms(s: GameState): number {
-  const alone = followers(s).filter(c => isA(c, PRIVATE)).length;
+  const alone = followers(s).filter(c => isA(c, LEARNED)).length;
   return 1 + alone + Math.ceil((followers(s).length - alone) / 2);
 }
 
@@ -282,6 +286,7 @@ export function* evening(ctx: Ctx): Flow {
   s.trail = ['r215'];
   yield* feedPeople(ctx);
   yield* feedMounts(ctx);
+  s.today.mountsServed = true;
   for (const c of followers(s)) if (c.kind === 'porter' && Math.floor(10 / 2 ** c.starvedDays) < 1) yield* removeFromParty(ctx, c.id, 'dead', 'e163');
   yield* medicine(ctx);
   yield* wages(ctx);
