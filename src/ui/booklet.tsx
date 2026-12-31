@@ -11,9 +11,11 @@ import { gamePage, happened, now, open, path, reading, weighing } from './store.
 export function Linked({ text }: { text: string }) {
   const out: ComponentChildren[] = [];
   let at = 0;
-  for (const m of text.matchAll(/\b[er]\d{3}\b/g)) {
+  // Brackets and full stops stay on the line of their number.
+  for (const m of text.matchAll(/(\(?)\b([er]\d{3})\b([).,;:]*)/g)) {
+    const [, before, id, after] = m;
     out.push(text.slice(at, m.index));
-    out.push(sections[m[0]] ? <button class="ref" onClick={() => { open(m[0]); }}>{m[0]}</button> : m[0]);
+    out.push(sections[id] ? <span class="whole">{before}<button class="ref" onClick={() => { open(id); }}>{id}</button>{after}</span> : m[0]);
     at = m.index + m[0].length;
   }
   return <>{out}{text.slice(at)}</>;

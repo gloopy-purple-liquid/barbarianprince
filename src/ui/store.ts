@@ -10,6 +10,8 @@ import { spot, tablePage, type Spot } from './lookup.ts';
 const SAVE = 'bp.save', LAST = 'bp.lastResult', AUTO = 'bp.autoRoll', KEY = 'bp.mapKey', SOUND = 'bp.sound';
 /** Earlier versions that play exactly like this one: only the page or the words beside a choice have changed. */
 const SAME_RULES: string[] = [];
+/** How a game stands, in short. After a change to the rules, a save goes on if playing it again ends up in the same place. */
+const standing = (g: Game) => { const { day, hex, food, party, spareMounts, possessions } = g.state; return JSON.stringify([day, hex, food, spareMounts.length, [...possessions].sort(), party.map(c => [c.name, c.gold, c.wounds, c.endurance, c.skill, !!c.mount]), g.prompt.kind, g.prompt.sectionId]); };
 const read = (key: string) => { try { return localStorage.getItem(key); } catch { return null; } };
 /** Shown when the browser refuses to store anything. */
 export const cannotSave = signal(false);
@@ -94,9 +96,9 @@ export const battle = computed(() => {
   return n && !n.failed && f ? { ...f, done: !!fought.value } : null;
 });
 
-/** The player has seen the skull, and wants to look at the table again. */
+/** The player has seen the skull or the crown, and wants to look at the table again. */
 export const mourned = signal(false);
-export const doomed = computed(() => { const n = now.value; return !!n && !n.failed && !battle.value && !mourned.value && n.state.result?.won === false; });
+export const ended = computed(() => { const n = now.value; return n && !n.failed && !battle.value && !mourned.value && (!n.state.result?.won || !n.review) ? n.state.result : null; });
 
 function settled(g: Game, from: number) {
   mourned.value = false;
@@ -112,7 +114,7 @@ function settled(g: Game, from: number) {
   toShow = [];
   thrown.value = null;
   turn.value++;
-  write(SAVE, JSON.stringify(g.save()));
+  write(SAVE, JSON.stringify({ ...g.save(), standing: standing(g) }));
   if (g.state.result) {
     lastResult.value = { won: g.state.result.won, wits: g.state.witsBase };
     write(LAST, JSON.stringify(lastResult.value));
@@ -251,25 +253,39 @@ export function showKey(on: boolean) { keyOpen.value = on; write(KEY, on ? 'open
 
 export function resume() {
   visited = [];
+  morning = null;
+  toShow = [];
+  path.value = [];
+  target.value = review.value = fought.value = thrown.value = trouble.value = null;
+  rolling.value = false;
   const text = read(SAVE);
   if (!text) return;
   try {
-    const save = JSON.parse(text) as Save;
-    if (SAME_RULES.includes(save.version)) save.version = ENGINE_VERSION;
+    const save = JSON.parse(text) as Save & { standing?: string }, older = save.version !== ENGINE_VERSION && !SAME_RULES.includes(save.version) && !!save.standing;
+    if (older || SAME_RULES.includes(save.version)) save.version = ENGINE_VERSION;
     const g = Game.load({ ...save, answers: Array.isArray(save.answers) ? [] : save.answers }, playGame);
-    for (const a of save.answers) { note(g); g.answer(g.promptNo, a); }
+    try { for (const a of save.answers) { note(g); g.answer(g.promptNo, a); } } catch (e) { throw older ? new SaveVersionError('The rules have changed.', { cause: e }) : e; }
+    if (older && standing(g) !== save.standing) throw new SaveVersionError('The rules have changed.');
     note(g);
     game.value = g;
     happened.value = g.state.log.slice(-3);
     if (!save.answers.length) openStory();
     turn.value++;
   } catch (e) {
+    const playing = !!game.value;
+    game.value = null; // or the next click would save this older game over the one that cannot be opened
     trouble.value = {
-      message: e instanceof SaveVersionError ? 'Your saved game was made with an earlier version of the rules, so it cannot continue here.' : 'Your saved game could not be read.',
+      message: playing ? 'This game was played on in another tab, by another version of this page. Load this page again to go on.' : e instanceof SaveVersionError ? 'Your saved game was made with an earlier version of the rules, so it cannot continue here.' : 'Your saved game could not be read.',
       save: text,
     };
   }
 }
+
+/** The game was played on in another tab: this one follows, or it would overwrite that with an older game. */
+addEventListener('storage', e => {
+  if (e.key === SAVE && e.newValue) resume();
+  if (e.key === LAST) lastResult.value = parse(e.newValue);
+});
 
 export function download(text: string) {
   const a = document.createElement('a');

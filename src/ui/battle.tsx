@@ -6,7 +6,7 @@ import { effectiveSkill, isDead, isUp } from '../engine/party.ts';
 import type { Character, LogEntry, Prompt } from '../engine/types.ts';
 import { aim } from './aim.ts';
 import { figureOf, stature } from './figures.ts';
-import { condition } from './party.tsx';
+import { condition, Pips } from './party.tsx';
 import { PromptPanel } from './prompt.tsx';
 import { act, battle, battleShut, happened, now } from './store.ts';
 
@@ -21,8 +21,8 @@ function room(cs: Character[], width: number) {
 type Match = Extract<Prompt, { kind: 'match' }>;
 
 /** Who faces whom, as chosen at this prompt, and which of yours is choosing. */
-const aims = signal<{ no: number; who: string; m: Record<string, string> } | null>(null);
-const aimsAt = (p: Match, no: number) => (aims.value?.no === no ? aims.value : { no, who: p.ours[0].id, m: p.suggested });
+const aims = signal<{ p: Match; who: string; m: Record<string, string> } | null>(null);
+const aimsAt = (p: Match) => (aims.value?.p === p ? aims.value : { p, who: p.ours[0].id, m: p.suggested });
 
 /** A glow around a figure, but not around the shadow it throws, which is half transparent. */
 const Glows = () => <svg width="0" height="0" style={{ position: 'absolute' }} aria-hidden="true">{[['hover', '#fff'], ['risk', '#ff4a3a'], ['next', '#b77bf5']].map(([id, colour]) => (
@@ -46,7 +46,7 @@ function Figure({ c, ours, size, mark, blow, onPick, picked, say }: { c: Charact
   const inside = <>
     <img key={blow ? no : 'still'} class={blow ? (blow.hit ? 'struck' : 'strikes') : ''} src={figureOf(c, ours)} alt="" draggable={false} />
     {blow?.hit && <span key={'b' + no} class={blow.wounds ? 'blow' : 'blow miss'}>{blow.wounds ? `−${blow.wounds}` : 'Miss'}</span>}
-    <span class="who"><b>{c.name}</b>{dead ? <span>dead</span> : <><span class="pips" aria-hidden="true">{Array.from({ length: c.endurance }, (_, i) => <i class={i < c.wounds ? 'lost' : ''} />)}</span><span>Combat {effectiveSkill(c)}{state && `, ${state}`}</span></>}</span>
+    <span class="who"><b>{c.name}</b>{dead ? <span>dead</span> : <><Pips c={c} /><span>Combat {effectiveSkill(c)}{state && `, ${state}`}</span></>}</span>
   </>;
   const cls = `figure-at ${ours ? 'ours' : 'theirs'} ${mark}${dead ? ' fallen' : !isUp(c) ? ' down' : ''}`, style = { '--size': `calc(${size} * ${stature(c)})` }, about = `${c.name}, combat ${effectiveSkill(c)}, ${dead ? 'dead' : `${c.wounds} of ${c.endurance} wounds`}`;
   return onPick ? <button class={cls} style={style} aria-pressed={!!picked} aria-label={`${say} ${about}`} data-id={c.id} onClick={onPick}>{inside}</button> : <div class={cls} style={style} role="img" aria-label={about} data-id={c.id}>{inside}</div>;
@@ -54,8 +54,8 @@ function Figure({ c, ours, size, mark, blow, onPick, picked, say }: { c: Charact
 
 /** The fight on the table: your figures against theirs. Click an enemy to strike at them. */
 export function Battle() {
-  const { state, prompt: p, promptNo: no } = now.value!, { ours, foes, done } = battle.value!;
-  const match = p.kind === 'match' && !done ? p : null, at = match && aimsAt(match, no);
+  const { state, prompt: p } = now.value!, { ours, foes, done } = battle.value!;
+  const match = p.kind === 'match' && !done ? p : null, at = match && aimsAt(match);
   const next = !done && p.kind === 'roll' && / strikes at /.test(p.purpose) ? p.purpose.split(' strikes at ') : null, blow = lastBlow(happened.value);
   const [hx, hy] = hexCenter(state.hex), x = within(hx, 640, 2340), y = within(hy, 330, 3000), mine = room(ours, 42), others = room(foes, 53);
   const box = useRef<HTMLDialogElement>(null);
@@ -82,7 +82,7 @@ export function Battle() {
 }
 
 export function BattleChoice({ p, no }: { p: Match; no: number }) {
-  const { who, m } = aimsAt(p, no), wrong = invalidMatch(p, m), name = (id: string) => [...p.ours, ...p.theirs].find(c => c.id === id)!.name, foes = p.theirs.length > 1;
+  const { who, m } = aimsAt(p), wrong = invalidMatch(p, m), name = (id: string) => [...p.ours, ...p.theirs].find(c => c.id === id)!.name, foes = p.theirs.length > 1;
   return <>
     <p class="ask">{p.ours.length > 1 ? `${name(who)} will strike at ${name(m[who])}. Click one of yours, and then ${foes ? 'an enemy' : 'the enemy'}, to change it.` : foes ? `You will strike at ${name(m[who])}. Click an enemy to choose another.` : `You face ${name(m[who])}.`}</p>
     <div class="buttons">
