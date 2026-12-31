@@ -1,15 +1,16 @@
 import { fight } from './combat.ts';
-import { finish, say, turnTo, type Ctx } from './flow.ts';
+import { finish, say, type Ctx } from './flow.ts';
 import { find, join, newHorse, newId, prince, removeFromParty, wound } from './party.ts';
-import { itemName, sections } from './sections.ts';
+import { loseItem } from './items.ts';
+import { itemName } from './sections.ts';
 import { newCharacter } from './state.ts';
 import { escape, moveTo } from './travel.ts';
 import type { Flow, ManualEdit, Outcome } from './types.ts';
 
-/** Resolve a section by hand: the player reads it and records what happened. */
-export function* manualSection(ctx: Ctx, id: string): Flow<Outcome> {
-  turnTo(ctx, id);
-  say(ctx, id, `${sections[id]?.title ?? id}: resolved by hand.`);
+/** Fix something by hand in the morning. 'dayOver' when you ran from a fight. */
+export function* manualSection(ctx: Ctx): Flow<Outcome> {
+  const id = 'r203';
+  say(ctx, id, 'Something is put right by hand.');
   for (;;) {
     const e = (yield { kind: 'manual', sectionId: id }) as ManualEdit;
     yield* apply(ctx, id, e);
@@ -17,9 +18,9 @@ export function* manualSection(ctx: Ctx, id: string): Flow<Outcome> {
       const { name, count, skill, endurance, wealth, start } = e.fight;
       const foes = Array.from({ length: count }, (_, i) => newCharacter(newId(ctx.s, 'foe'), count > 1 ? `${name} ${i + 1}` : name, 'human', skill, endurance, { wealth }));
       if ((yield* fight(ctx, { section: id, foes, start })) === 'escaped') return yield* escape(ctx);
-      continue; // the section usually says what follows a fight
+      continue;
     }
-    return e.endDay ? 'dayOver' : 'done';
+    return 'done';
   }
 }
 
@@ -31,7 +32,7 @@ function* apply(ctx: Ctx, id: string, e: ManualEdit): Flow {
   if (e.food) { s.food += e.food; note(`${signed(e.food)} food.`); }
   if (e.addMounts) { for (let i = 0; i < e.addMounts; i++) s.spareMounts.push(newHorse(s)); note(`${e.addMounts} new mount${e.addMounts > 1 ? 's' : ''}.`); }
   for (const p of e.possessionsAdd ?? []) { s.possessions.push(p); note(`gained ${itemName(p)}.`); }
-  for (const p of e.possessionsRemove ?? []) { s.possessions.splice(s.possessions.indexOf(p), 1); note(`lost ${itemName(p)}.`); }
+  for (const p of e.possessionsRemove ?? []) { loseItem(s, p); note(`lost ${itemName(p)}.`); }
   for (const c of e.add ?? []) {
     const joined = newCharacter(newId(s, 'c'), c.name, c.kind || 'human', c.skill, c.endurance, { mount: c.mounted ? newHorse(s) : null, guide: c.kind === 'guide' });
     note(`${c.name} is offered a place.`);
@@ -47,5 +48,5 @@ function* apply(ctx: Ctx, id: string, e: ManualEdit): Flow {
     if (n > 0) yield* wound(ctx, who, n, id);
     else { c.wounds += n; c.poison = Math.min(c.poison, c.wounds); }
   }
-  if (e.win) finish(ctx, true, `You have won: ${sections[id]?.title ?? id}.`);
+  if (e.win) finish(ctx, true, 'You have won, as entered by hand.');
 }

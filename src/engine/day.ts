@@ -121,7 +121,10 @@ function* daytime(ctx: Ctx): Flow {
   let a: string;
   for (;;) {
     a = yield* choose(ctx, 'r203', `Day ${s.day}. What will you do today?`, [...legalActions(s), ...(morningUses(s).length ? [{ id: 'items', label: 'Use or hide what you carry' }] : []), { id: 'hand', label: 'Fix something by hand' }]);
-    if (a === 'hand') yield* manualSection(ctx, 'r203');
+    if (a === 'hand') {
+      // Running from a fight takes the rest of the day (r218).
+      if ((yield* manualSection(ctx)) === 'dayOver') { s.raft = null; break; }
+    }
     else if (a === 'items') yield* usePossession(ctx, openBox);
     else {
       s.today.action = a;
@@ -140,6 +143,8 @@ function* daytime(ctx: Ctx): Flow {
     }
     s.trail = ['r203'];
   }
+  // However you came to be here for the night, by air, by raft or blown by the wind (e054).
+  if (s.hexMemory[s.hex]?.keep) yield* runSection(ctx, 'e061');
   yield* mountsAfter(ctx, a);
   if (isNorth(s.hex)) { s.trail = []; yield* runSection(ctx, 'e002'); }
   yield* night(ctx);

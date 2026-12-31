@@ -1,7 +1,7 @@
 // Days when you are not your own master: jail, slavery and madness (e024, e035, e060 to e063).
 import { choose, DayEnds, roll, say, type Ctx } from '../flow.ts';
 import { resist } from '../items.ts';
-import { allMounts, find, followers, pay, prince, princeDies, removeFromParty, scatter, strip, trueLove, wits, wound } from '../party.ts';
+import { allMounts, find, followers, partFromLove, pay, prince, princeDies, removeFromParty, scatter, strip, trueLove, wits, wound } from '../party.ts';
 import { drift, escape } from '../travel.ts';
 import type { Captive, Flow, Outcome } from '../types.ts';
 
@@ -48,7 +48,7 @@ export function* fined(ctx: Ctx): Flow {
     if (a === 'mount') {
       const c = [...s.party].reverse().find(c => c.mount);
       if (s.spareMounts.length) s.spareMounts.pop(); else c!.mount = null;
-    } else if (trueLove(s)?.id === a) { s.lostLove = { ...trueLove(s)!, mount: null, gold: 0 }; s.party = s.party.filter(c => c.id !== a); }
+    } else if (trueLove(s)?.id === a) partFromLove(s);
     else yield* removeFromParty(ctx, a, 'lost', 'e060');
   }
 }
@@ -69,7 +69,7 @@ export function* heldDay(ctx: Ctx): Flow<Held> {
       if (!find(s, f.id)) continue;
       const need = c.how === 'e061' ? 2 : 1;
       if ((yield* roll(ctx, 1, `Does ${f.name} escape with you? ${need === 2 ? '1 or 2' : '1'}: yes`, { section: c.how })).total <= need) continue;
-      if (f === trueLove(s)) { s.lostLove = { ...f }; s.party = s.party.filter(x => x !== f); say(ctx, 'r228', `${f.name} will look for you.`); }
+      if (f === trueLove(s)) { partFromLove(s); say(ctx, 'r228', `${f.name} will look for you.`); }
       else yield* removeFromParty(ctx, f.id, 'lost', c.how);
     }
     return yield* flee(ctx);

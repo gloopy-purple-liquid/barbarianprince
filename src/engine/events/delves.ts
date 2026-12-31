@@ -1,7 +1,7 @@
 // Tombs, altars, ruins and treasure (e026 to e047, e131 to e142, e147, e188, e195, r227).
 import { allHexes, allSites, nearest, neighbor } from '../board.ts';
 import { choose, confirm, DayEnds, oneOf, passDays, roll, say, type Ctx } from '../flow.ts';
-import { gainItem, resist } from '../items.ts';
+import { gainItem, gainTeeth, resist } from '../items.ts';
 import { find, followers, gainGold, isA, isDead, isUp, newHorse, prince, princeDies, removeFromParty, scatter, settleLoads, strip, wits, wound } from '../party.ts';
 import { memory } from '../places.ts';
 import { anyItem, anyOf, CLERGY, LEARNED, MAGIC } from '../possessions.ts';
@@ -256,8 +256,7 @@ export function* e047(ctx: Ctx): Flow<Outcome> {
   const help = followers(s).length > 0 && (yield* confirm(ctx, 'e047', 'Your own image, twisted and evil, leaps from the mirror. Followers who help may strike you by mistake, on a 5 or 6.', 'Call for help', 'Fight it alone'));
   function* onKilled(ctx: Ctx): Flow {
     if (teeth) {
-      s.teeth += teeth;
-      if (!s.possessions.includes('e141')) s.possessions.push('e141');
+      gainTeeth(s, teeth);
       say(ctx, 'e141', `You take its ${teeth} hydra’s teeth.`);
     }
     s.witsBase++;
@@ -350,8 +349,7 @@ export function* openBox(ctx: Ctx): Flow {
 }
 export function* e141(ctx: Ctx): Flow<Outcome> {
   const { s } = ctx, { total } = yield* roll(ctx, 2, 'How many hydra’s teeth?', { section: 'e141' });
-  s.teeth += total;
-  if (!s.possessions.includes('e141')) s.possessions.push('e141');
+  gainTeeth(s, total);
   say(ctx, 'e141', `You have ${s.teeth} hydra’s teeth. You can scatter them at any time in a fight.`);
   return 'dayOver';
 }

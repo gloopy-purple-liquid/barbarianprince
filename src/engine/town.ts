@@ -5,7 +5,7 @@ import { runSection } from './events/index.ts';
 import { amount, choose, confirm, roll, say, type Ctx } from './flow.ts';
 import { digUp } from './events/delves.ts';
 import { offered } from './events/lords.ts';
-import { loseItem } from './items.ts';
+import { gainTeeth, loseItem } from './items.ts';
 import { cost, followers, gainGold, join, newHorse, pay, prince, find, removeFromParty, trueLove, wits } from './party.ts';
 import { itemName } from './sections.ts';
 import { escape, memory, travelEvent } from './travel.ts';
@@ -196,7 +196,7 @@ export function* cacheAction(ctx: Ctx): Flow {
   if (total === 6) { say(ctx, 'r214', 'Somebody has been here before you. There is nothing left.'); return; }
   const gold = found.reduce((n, c) => n + c.gold, 0), items = found.flatMap(c => c.items);
   prince(s).gold += gold;
-  s.possessions.push(...items.filter(i => i !== 'e141' || !s.possessions.includes(i))); // one box holds all the teeth
-  s.teeth += found.reduce((n, c) => n + (c.teeth ?? 0), 0);
+  s.possessions.push(...items.filter(i => i !== 'e141'));
+  gainTeeth(s, found.reduce((n, c) => n + (c.teeth ?? 0), 0));
   say(ctx, 'r214', `You recover ${[...(gold ? [`${gold} gold`] : []), ...items.map(itemName)].join(', ')}.`);
 }

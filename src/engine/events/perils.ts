@@ -1,7 +1,7 @@
 // Dangers of the road, the marsh, the desert and the river (e085 to e097, e119 to e127, r230).
 import { atLeast, choose, confirm, oneOf, roll, say, type Ctx } from '../flow.ts';
 import { loseMounts } from '../evening.ts';
-import { loseItem } from '../items.ts';
+import { gainTeeth, loseItem } from '../items.ts';
 import { allMounted, allMounts, capacity, find, followers, isUp, join, mountedIds, pay, prince, princeDies, removeFromParty, scatter, strip, wound } from '../party.ts';
 import { boardRaft, goAshore, pickSide } from '../raft.ts';
 import { next, riverSides, type Side } from '../river.ts';
@@ -152,8 +152,8 @@ export function* e119(ctx: Ctx): Flow<Outcome> {
   const gold = saved === 'gold' ? Math.min(100, p.gold) : 0, teeth = s.teeth;
   strip(s);
   p.gold = gold;
-  if (saved !== 'gold' && saved !== 'none') s.possessions = [saved];
-  if (saved === 'e141') s.teeth = teeth;
+  if (saved === 'e141') gainTeeth(s, teeth);
+  else if (saved !== 'gold' && saved !== 'none') s.possessions = [saved];
   yield* wound(ctx, 'prince', (yield* roll(ctx, 1, 'How many wounds do you suffer?', { section: 'e119' })).total, 'e119');
   return 'dayOver';
 }
@@ -216,7 +216,7 @@ export function* e124(ctx: Ctx): Flow<Outcome> {
 }
 export function* e125(ctx: Ctx): Flow<Outcome> {
   const { s } = ctx;
-  prince(s).gold = 0; s.food = 0; s.teeth = 0;
+  prince(s).gold = 0; s.food = 0;
   for (const i of [...s.possessions]) loseItem(s, i);
   for (const c of followers(s)) { c.gold = 0; c.items = []; }
   s.raft = null;

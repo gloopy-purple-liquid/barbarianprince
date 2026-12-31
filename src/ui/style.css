@@ -127,7 +127,7 @@ aside { border-left: 4px solid var(--purple); padding-left: .8em; margin: .8em 0
 .evening dl { display: flex; flex-wrap: wrap; gap: .1em 1.2em; margin: .2em 0; } .evening dl div { display: flex; gap: .4em; } dt { font-weight: bold; } dd { margin: 0; }
 .manual details { margin: .5em 0; } .manual summary { cursor: pointer; color: var(--purple); }
 .fields { display: flex; flex-wrap: wrap; gap: .5em .9em; margin: .5em 0; align-items: end; } .fields label:not(.check), .manual > label { display: grid; font-size: .88rem; }
-.manual > label { margin-bottom: .7em; } .manual .buttons { position: sticky; bottom: -1em; background: var(--card); padding: .5em 0; } .loose button { padding: .05em .6em; margin-right: .2em; }
+.manual > label { margin-bottom: .7em; } .manual .buttons { position: sticky; bottom: -1em; background: var(--card); padding: .5em 0; }
 [role=alert] { color: var(--alarm); }
 .trouble[role=alert] { color: var(--ink); }
 

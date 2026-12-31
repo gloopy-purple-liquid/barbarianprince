@@ -1,6 +1,7 @@
 import { confirm, roll, say, type Ctx } from './flow.ts';
 import { carries, loseItem, shed } from './items.ts';
 import { afterWounds, effectiveSkill, find, followers, hurt, isA, isDead, isSerious, isUp, newId, prince, removeFromParty, wound } from './party.ts';
+import { LEARNED } from './possessions.ts';
 import { newCharacter } from './state.ts';
 import { tables } from './tables.ts';
 import { loot } from './treasure.ts';
@@ -94,12 +95,14 @@ function* rounds(ctx: Ctx, o: FightOptions, able: (c: Character) => boolean, gea
   const { s } = ctx, alive = () => o.foes.filter(f => !isDead(f)), here = () => s.party.filter(able);
   const ourStart = here();
   let weFirst = o.start === 'weSurprise' || o.start === 'weFirst', bombed = false;
+  const met = o.foes.length;
   if (o.start === 'theySurprise') {
     const b = yield* theirBomb(ctx, o);
     if (b === 'fled') { leaveTheDead(ctx, ourStart); return 'escaped'; }
     bombed = b === 'thrown';
   }
   if (o.start === 'weSurprise') bombed = yield* ourBomb(ctx, o);
+  const gassed = o.foes.length < met; // some of them fled from it (e190)
 
   for (let round = !bombed && (o.start === 'weSurprise' || o.start === 'theySurprise') ? 0 : 1; ; round++) {
     const free = round === 0; // only the side with surprise strikes
@@ -155,14 +158,13 @@ function* rounds(ctx: Ctx, o: FightOptions, able: (c: Character) => boolean, gea
   if (o.foes.some(isDead)) say(ctx, o.section, 'You have won the fight.');
   s.fight = null;
   if (!o.noLoot) yield* loot(ctx, o.foes, o.section);
-  return o.foes.some(isDead) ? 'won' : 'routed'; // all of them may have fled from the gas (e190)
+  return o.foes.some(isDead) && !gassed ? 'won' : 'routed';
 }
 
 // ---- Special possessions in combat
 
 /** What is in use in this fight. */
 interface Gear { shield: boolean; drugged: Set<string> }
-const MAGICAL = ['priest', 'monk', 'magician', 'wizard', 'witch'];
 
 const facing = (foes: Character[]) => `You face ${foes.length === 1 ? foes[0].name : `${foes.length} enemies`}.`;
 /** Choices made as the fight begins: the Shield of Light (e193). */
@@ -181,7 +183,6 @@ function* scatterTeeth(ctx: Ctx, o: FightOptions): Flow {
     for (let i = 1; i <= s.teeth; i++)
       s.party.push(newCharacter(newId(s, 'tooth'), `Tooth warrior ${i}`, 'undead', 5, 4, { tooth: true }));
     say(ctx, 'e141', `${s.teeth} undead warriors rise from the ground.`);
-    s.teeth = 0;
     loseItem(s, 'e141');
   }
 }
@@ -245,7 +246,7 @@ function* strikes(ctx: Ctx, strikers: Character[], targets: Character[], pick: (
       ...(t.id === 'prince' && gear.shield ? [{ label: 'Shield of Light', value: -1 }] : []),
     ];
     const { total } = yield* roll(ctx, 2, `${c.name} strikes at ${t.name}`, { section: 'r220', mods: strikeMods(c, t, extra) });
-    let n = woundsFor(total), poison = sword || (!ours && o.venom) || (ours && isA(c, MAGICAL) && o.ghostly) ? n : 0;
+    let n = woundsFor(total), poison = sword || (!ours && o.venom) || (ours && isA(c, LEARNED) && o.ghostly) ? n : 0;
     if (drug && n) { gear.drugged.add(c.id); poison += n; n += n; }
     if (ours && o.ghostly) n = poison;
     say(ctx, 'r220', n ? `${total}: ${t.name} takes ${n} ${poison === n ? 'poison ' : ''}wound${n === 1 ? '' : 's'}.` : woundsFor(total) ? `${total}: a hit, but ordinary weapons cannot hurt ${t.name}.` : `${total}: a miss.`);
