@@ -1,9 +1,9 @@
 // Events about meeting people: e002 to e008, e018, e022, e050 to e052 and e128.
 import { hexInfo, nearestSettlement, neighbor } from '../board.ts';
 import { eventHex } from '../places.ts';
-import { amount, choose, confirm, roll, say, type Ctx } from '../flow.ts';
+import { FIRST, choose, confirm, roll, say, type Ctx } from '../flow.ts';
 import { sellTrophies } from '../evening.ts';
-import { allMounted, anyMount, canRide, cost, followers, mayDesert, newHorse, pay, prince, removeFromParty, wits } from '../party.ts';
+import { buySome, allMounted, anyMount, canRide, cost, followers, mayDesert, newHorse, pay, prince, removeFromParty, wits } from '../party.ts';
 import { battle, encounter, fly, onto, ride, runRef, type Encounter } from '../refs.ts';
 import { buyMounts } from '../town.ts';
 import { escape, follow, memory } from '../travel.ts';
@@ -47,7 +47,7 @@ export function* e006(ctx: Ctx): Flow<Outcome> {
   return yield* encounter(ctx, enc, {
     shortcuts: canRide(s) ? [ride] : [],
     *afterChoice() {
-      const { total } = yield* roll(ctx, 1, 'Is he alone? 1 to 3: yes', { section: 'e006' });
+      const { total } = yield* roll(ctx, 1, 'Is he alone? 1 to 3: yes', { section: 'e006', reads: FIRST });
       if (total === 6) return yield* runSection(ctx, 'e058');
       if (total === 4) foes.push(friend(1));
       if (total === 5) foes.push(...makeMany((yield* roll(ctx, 1, 'How many friends?', { section: 'e006' })).total, friend));
@@ -73,7 +73,7 @@ export function* e007(ctx: Ctx): Flow<Outcome> {
   return yield* encounter(ctx, { section: 'e007', foes, witsMod: mod('-1 against an elf', -1) }, {
     shortcuts: !forest && canRide(s) ? [ride] : [],
     *afterChoice() {
-      const { total } = yield* roll(ctx, 1, 'What else is there to know about him?', { section: 'e007' });
+      const { total } = yield* roll(ctx, 1, 'What else is there to know about him?', { section: 'e007', reads: FIRST });
       switch (total) {
         case 2: return yield* runSection(ctx, 'e071');
         case 3: elf.calling = 'magician'; elf.items = ['e190']; say(ctx, 'e007', 'He is a magician with a nerve gas bomb.'); break;
@@ -99,7 +99,7 @@ export function* e008(ctx: Ctx): Flow<Outcome> {
     foes.length = 0;
     say(ctx, 'e008', 'The halfling escapes into the brush.');
   } } }, 'weFirst');
-  const { total } = yield* roll(ctx, 1, 'What comes of the talk?', { section: 'e008' });
+  const { total } = yield* roll(ctx, 1, 'What comes of the talk?', { section: 'e008', reads: FIRST });
   if (total === 1) say(ctx, 'e008', 'A banal conversation wastes your time.');
   else if (total === 2) {
     let village: HexId | null = null;
@@ -125,7 +125,7 @@ function* markOfCain(ctx: Ctx): Flow {
 }
 
 export function* e022(ctx: Ctx): Flow<Outcome> {
-  const { total } = yield* roll(ctx, 1, 'What kind of monks?', { section: 'e022' });
+  const { total } = yield* roll(ctx, 1, 'What kind of monks?', { section: 'e022', reads: FIRST });
   return yield* runSection(ctx, total <= 2 ? 'e019' : total <= 4 ? 'e020' : 'e021');
 }
 
@@ -161,7 +161,7 @@ export function* e052(ctx: Ctx): Flow<Outcome> {
   if ((yield* roll(ctx, 1, `Do they discover you? More than ${w}: yes`, { section: 'e052' })).total > w) yield* battle(ctx, { section: 'e052', foes }, 'weFirst');
   else {
     say(ctx, 'e052', `You follow them unseen: ${n} goblins (combat skill 3, endurance 3, wealth 1) and a hobgoblin (6, 5, 5).`);
-    yield* onto(ctx, (yield* roll(ctx, 1, 'Where do they lead you?', { section: 'e052' })).total === 1 ? 'e054' : 'e053', { section: 'e052', foes });
+    yield* onto(ctx, (yield* roll(ctx, 1, 'Where do they lead you?', { section: 'e052', reads: FIRST })).total === 1 ? 'e054' : 'e053', { section: 'e052', foes });
   }
   return 'dayOver';
 }
@@ -171,14 +171,12 @@ export function* e128(ctx: Ctx): Flow<Outcome> {
   if (!(yield* choose(ctx, 'e128', 'You meet a friendly merchant.', [{ id: 'stop', label: 'Stop to chat and barter' }, { id: 'pass', label: 'Pass by' }])).startsWith('stop')) return 'done';
   const visit = function* (text: string, id: string): Flow<Outcome> { return (yield* confirm(ctx, 'e128', text, 'Go and look', 'Move on')) ? yield* runSection(ctx, id) : 'done'; };
   const buyItem = function* (what: string, id: string, full: number): Flow<Outcome> {
-    const price = cost(s, full);
-    const n = yield* amount(ctx, 'e128', `Buy how many ${what}, at ${price} gold each? You have ${p.gold} gold.`, 0, Math.floor(p.gold / price));
-    pay(ctx, n * price, 'e128', `for ${n} ${what}`);
+    const n = yield* buySome(ctx, 'e128', what, full);
     for (let i = 0; i < n; i++) s.possessions.push(id);
     return 'done';
   };
   yield* sellTrophies(ctx);
-  const { total } = yield* roll(ctx, 2, 'What does the merchant have?', { section: 'e128' });
+  const { total } = yield* roll(ctx, 2, 'What does the merchant have?', { section: 'e128', reads: FIRST });
   switch (total) {
     case 2: {
       const n = cost(s, 50);
@@ -187,7 +185,7 @@ export function* e128(ctx: Ctx): Flow<Outcome> {
       return 'done';
     }
     case 3: return yield* visit('He mentions cave tombs in this hex.', 'e028');
-    case 4: return yield* buyItem('cure-poison vials', 'e181', 10);
+    case 4: return yield* buyItem('cure-poison vial', 'e181', 10);
     case 5: return yield* visit('He mentions a farm nearby.', 'e009');
     case 6: yield* sellFood(ctx, 'e128', 2, 8); return 'done';
     case 7: {
@@ -196,7 +194,7 @@ export function* e128(ctx: Ctx): Flow<Outcome> {
       else say(ctx, 'e128', 'You see through his offers.');
       return 'done';
     }
-    case 8: return yield* buyItem('healing potions', 'e180', 5);
+    case 8: return yield* buyItem('healing potion', 'e180', 5);
     case 9: yield* buyMounts(ctx, 'e128', 6, 2); return 'done';
     case 10: return yield* runSection(ctx, 'e163');
     case 11: return yield* runSection(ctx, 'e147');

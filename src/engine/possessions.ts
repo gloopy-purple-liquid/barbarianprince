@@ -1,5 +1,5 @@
 // Using what you carry: in the morning, and at the evening meal (r214, e040, e140, e180 to e195).
-import { amount, choose, roll, say, type Ctx } from './flow.ts';
+import { FIRST, amount, choose, roll, say, type Ctx } from './flow.ts';
 import { gainItem, loseItem, takeOne, wearSashes } from './items.ts';
 import { bury, find, followers, isA, isUp, newHorse, prince } from './party.ts';
 import { itemName } from './sections.ts';
@@ -71,7 +71,7 @@ export function* medicine(ctx: Ctx): Flow {
 
 /** e195: roll for a possession. */
 export function* anyItem(ctx: Ctx): Flow<string> {
-  const { total } = yield* roll(ctx, 2, 'Which special possession is it?', { section: 'e195' });
+  const { total } = yield* roll(ctx, 2, 'Which special possession is it?', { section: 'e195', reads: FIRST });
   const item = ['e191', 'e186', 'e182', 'e184', 'e181', 'e180', 'e185', 'e193', 'e183', 'e189', 'e192'][total - 2];
   gainItem(ctx, item, 'e195');
   return item;

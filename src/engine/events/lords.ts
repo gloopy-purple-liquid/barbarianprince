@@ -1,8 +1,8 @@
 // Lords, audiences and secrets (r211, e130, e143 to e163).
 import { allSites, hexInfo, nearest } from '../board.ts';
-import { amount, choose, confirm, finish, oneOf, passDays, roll, say, type Ctx } from '../flow.ts';
+import { FIRST, choose, confirm, finish, oneOf, passDays, roll, say, type Ctx } from '../flow.ts';
 import { loseItem } from '../items.ts';
-import { allMounts, cost, followers, gainGold, isA, join, newHorse, partFromLove, pay, prince, removeFromParty, trueLove } from '../party.ts';
+import { buySome, allMounts, cost, followers, gainGold, isA, join, newHorse, partFromLove, pay, prince, removeFromParty, trueLove } from '../party.ts';
 import { memory, siteOf } from '../places.ts';
 import { anyOf, CLERGY, MAGIC } from '../possessions.ts';
 import { battle, encounter, type Encounter } from '../refs.ts';
@@ -80,11 +80,13 @@ export function* audienceAction(ctx: Ctx): Flow {
   try { yield* seek(ctx); } finally { ctx.standing = undefined; }
 }
 
+/** The tables of r211, in the order of the page. */
+const PRINTED = ['town', 'temple', HULDRA, DROGAT, AERAVIR];
 /** The roll itself. Some results let you roll again, for the same attempt and so with the same modifiers, and with something added. */
 function* seek(ctx: Ctx, extra: Mod[] = []): Flow<Outcome> {
   const { s } = ctx, key = tableHere(s), results = TABLES[key];
   s.trail = ['r211'];
-  const { total } = yield* roll(ctx, 2, 'Are you received?', { section: 'r211', mods: [...ctx.standing ?? [], ...extra] });
+  const { total } = yield* roll(ctx, 2, 'Are you received?', { section: 'r211', mods: [...ctx.standing ?? [], ...extra], reads: { table: PRINTED.indexOf(key) } });
   if (s.hex === HULDRA && total >= 10 && followers(s).some(c => c.heir)
     && (yield* confirm(ctx, 'e144', 'You stand before the Baron, with the true heir beside you.', 'Reveal the heir', 'Say nothing')))
     finish(ctx, true, 'You reveal the true heir of Huldra and depose the Baron. The new Baron marches north with you, and the throne is yours.');
@@ -142,7 +144,7 @@ export function* e153(ctx: Ctx): Flow<Outcome> {
   return 'dayOver';
 }
 export function* e154(ctx: Ctx): Flow<Outcome> {
-  const { s } = ctx, { total } = yield* roll(ctx, 1, 'What does the daughter think of you?', { section: 'e154' });
+  const { s } = ctx, { total } = yield* roll(ctx, 1, 'What does the daughter think of you?', { section: 'e154', reads: FIRST });
   if (total <= 2) { refuse(ctx, 'e154'); return yield* arrest(ctx); }
   if (total === 3) { say(ctx, 'e154', 'You dally with her, and get nowhere today.'); return 'dayOver'; }
   if (total === 4) return yield* seek(ctx);
@@ -190,7 +192,7 @@ export function offered(s: GameState) {
 export function* e155(ctx: Ctx): Flow<Outcome> {
   const { s } = ctx, h = court(ctx), m = memory(s, h);
   for (;;) {
-    const { total } = yield* roll(ctx, 1, 'What does the High Priest say?', { section: 'e155' });
+    const { total } = yield* roll(ctx, 1, 'What does the High Priest say?', { section: 'e155', reads: FIRST });
     if (total === 1) return yield* arrest(ctx);
     if (total === 2) { m.audience = { until: s.day + 7 }; say(ctx, 'e155', 'He is unmoved. Do not come back for a week.'); return 'dayOver'; }
     if (total === 3) {
@@ -219,7 +221,7 @@ function letterTo(ctx: Ctx, h: HexId) {
   say(ctx, 'e157', `You have a letter of recommendation to the lord of ${called(h)}: +2 when you next seek an audience there.`);
 }
 export function* e156(ctx: Ctx): Flow<Outcome> {
-  const { s } = ctx, h = court(ctx), m = memory(s, h), { total } = yield* roll(ctx, 1, 'What does the mayor say?', { section: 'e156' });
+  const { s } = ctx, h = court(ctx), m = memory(s, h), { total } = yield* roll(ctx, 1, 'What does the mayor say?', { section: 'e156', reads: FIRST });
   switch (total) {
     case 1: return yield* arrest(ctx);
     case 2: say(ctx, 'e156', 'He will not or cannot help.'); return 'dayOver';
@@ -237,7 +239,7 @@ export function* e156(ctx: Ctx): Flow<Outcome> {
 }
 
 export function* e160(ctx: Ctx): Flow<Outcome> {
-  const { s } = ctx, m = memory(s, AERAVIR), ask = () => roll(ctx, 1, 'What does Lady Aeravir say?', { section: 'e160' });
+  const { s } = ctx, m = memory(s, AERAVIR), ask = () => roll(ctx, 1, 'What does Lady Aeravir say?', { section: 'e160', reads: FIRST });
   let { total } = yield* ask();
   const blackmail = s.secrets.includes('e145') && (yield* confirm(ctx, 'e145',
     `She answers with a ${total}. You could use what you know about her, and roll once more for a better answer. You would have to flee, and could never return.`,
@@ -281,7 +283,7 @@ export function* e161(ctx: Ctx): Flow<Outcome> {
   const { s } = ctx, m = memory(s, DROGAT);
   const gift = s.possessions.includes('trollskin') && (yield* confirm(ctx, 'e161', 'Give the Count your Trollskin, for +1 on the roll?', 'Give it', 'Keep it'));
   if (gift) loseItem(s, 'trollskin');
-  const ask = () => roll(ctx, 1, 'What does the Count say?', { section: 'e161', mods: [mod('Trollskin', gift ? 1 : 0)] });
+  const ask = () => roll(ctx, 1, 'What does the Count say?', { section: 'e161', reads: FIRST, mods: [mod('Trollskin', gift ? 1 : 0)] });
   let { total } = yield* ask();
   if (s.possessions.includes('foulbane')) {
     loseItem(s, 'foulbane');
@@ -329,7 +331,7 @@ export function* e130(ctx: Ctx): Flow<Outcome> {
     try { return yield* flow; } finally { ctx.place = ctx.march = undefined; }
   };
   const audience = function* (): Flow<Outcome> {
-    const id = who.hex === DROGAT ? 'e161' : who.hex === AERAVIR ? 'e160' : who.hex === HULDRA ? yield* oneOf(ctx, 'e130', 'What does the Baron say?', ['', '', 'e150', 'e150', 'e151', 'e152']) : hexInfo(who.hex).site === 'temple' ? 'e155' : 'e156';
+    const id = who.hex === DROGAT ? 'e161' : who.hex === AERAVIR ? 'e160' : who.hex === HULDRA ? yield* oneOf(ctx, 'e130', 'What does the Baron say?', ['', '', 'e150', 'e150', 'e151', 'e152'], null) : hexInfo(who.hex).site === 'temple' ? 'e155' : 'e156';
     if (!id) { say(ctx, 'e130', 'Nothing comes of it.'); return 'done'; }
     return yield* held(runSection(ctx, id));
   };
@@ -408,16 +410,14 @@ export function* elvesAction(ctx: Ctx): Flow {
 // ---- e163
 
 export function* e163(ctx: Ctx): Flow<Outcome> {
-  const { s } = ctx, p = prince(s), afford = (each: number) => Math.floor(p.gold / cost(s, each));
+  const { s } = ctx, p = prince(s);
   let bought = 0;
   const { total: porter } = yield* roll(ctx, 1, 'What does a porter cost?', { section: 'e163' });
-  const n = yield* amount(ctx, 'e163', `Buy how many porter slaves, at ${cost(s, porter)} gold each? You have ${p.gold} gold.`, 0, Math.min(50, afford(porter)));
-  pay(ctx, n * cost(s, porter), 'e163', `for ${n} porter${n === 1 ? '' : 's'}`);
+  const n = yield* buySome(ctx, 'e163', 'porter slave', porter, 50);
   join(ctx, makeMany(n, i => make(ctx, `Porter slave ${i}`, 'porter', 1, 2, 0)), { type: 'slave' }, 'e163');
   bought += n;
   const { total: girl } = yield* roll(ctx, 2, 'What does a slave girl cost?', { section: 'e163', mods: [mod('booklet', 2)] });
-  const g = yield* amount(ctx, 'e163', `Buy how many slave girls, at ${cost(s, girl)} gold each? Each can later be given away like a Gift of Charm. You have ${p.gold} gold.`, 0, Math.min(10, afford(girl)));
-  pay(ctx, g * cost(s, girl), 'e163', `for ${g} slave girl${g === 1 ? '' : 's'}`);
+  const g = yield* buySome(ctx, 'e163', 'slave girl', girl, 10, 'Each can later be given away like a Gift of Charm. ');
   bought += g;
   for (let i = 1; i <= g; i++) {
     const [c] = join(ctx, [{ ...make(ctx, `Slave girl ${i}`, 'human', 1, 3, 0), charm: true }], { type: 'slave' }, 'e163');

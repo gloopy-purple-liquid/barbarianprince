@@ -11,8 +11,8 @@ export const started = ({ version, seed }: Save): Entry => ({ kind: 'start', ver
 
 /** Whose blow brought the Prince down, without the number: "Guardsman 5" is a Guardsman. Empty if his last wounds came from something else. */
 function killer(log: Game['state']['log']): string {
-  const i = log.findLastIndex(l => /: Cal Arath takes \d+ .*wound|^You suffer \d+ .*wound/.test(l.text));
-  return log[i - 1]?.text.match(/^(.+?)(?: \d+)? strikes at Cal Arath/)?.[1] ?? '';
+  const last = log.findLast(l => (l.roll?.strike?.at === 'prince' && l.roll.strike.wounds > 0) || /^You suffer \d+ .*wound/.test(l.text));
+  return last?.roll?.strike!.name.replace(/ \d+$/, '') ?? '';
 }
 
 export function ended(g: Game): Entry {

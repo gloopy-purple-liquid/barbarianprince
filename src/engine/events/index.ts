@@ -39,15 +39,15 @@ export const handlers: Record<string, (ctx: Ctx) => Flow<Outcome>> = {
 };
 /** r281: another event for the terrain you are in. */
 function* travelLine(ctx: Ctx): Flow<Outcome> {
-  const { total } = yield* roll(ctx, 1, `Which event? (${hexInfo(eventHex(ctx.s)).terrain})`, { section: 'r207' });
-  return yield* runSection(ctx, tables.travel[hexInfo(eventHex(ctx.s)).terrain].refs[total - 1]);
+  const { terrain } = hexInfo(eventHex(ctx.s)), { total } = yield* roll(ctx, 1, `Which event? (${terrain})`, { section: 'r207', reads: { row: terrain } });
+  return yield* runSection(ctx, tables.travel[terrain].refs[total - 1]);
 }
 
 export function* runSection(ctx: Ctx, id: string): Flow<Outcome> {
   turnTo(ctx, id);
   const six = tables.refs[id];
   if (six) {
-    const { total } = yield* roll(ctx, 1, `Which event? (${id})`, { section: 'r231' });
+    const { total } = yield* roll(ctx, 1, `Which event? (${id})`, { section: 'r231', reads: { row: id } });
     return yield* runSection(ctx, six[total - 1]);
   }
   if (!handlers[id]) throw new Error(`no event ${id}`);

@@ -1,11 +1,11 @@
-import { confirm, roll, say, type Ctx } from './flow.ts';
+import { FIRST, confirm, roll, say, type Ctx } from './flow.ts';
 import { carries, loseItem, shed } from './items.ts';
 import { afterWounds, effectiveSkill, find, followers, hurt, isA, isDead, isSerious, isUp, newId, prince, removeFromParty, wound } from './party.ts';
 import { LEARNED } from './possessions.ts';
 import { newCharacter } from './state.ts';
 import { tables } from './tables.ts';
 import { loot } from './treasure.ts';
-import type { Character, FightStart, Flow, Mod } from './types.ts';
+import type { Character, FightStart, Flow, Mod, Strike } from './types.ts';
 
 function strikeMods(striker: Character, target: Character, extra: Mod[] = []): Mod[] {
   return [
@@ -204,7 +204,7 @@ function* ourBomb(ctx: Ctx, o: FightOptions): Flow<boolean> {
   if (!s.possessions.includes(BOMB) || !(yield* confirm(ctx, BOMB, `You have surprised ${o.foes.length === 1 ? o.foes[0].name : `${o.foes.length} enemies`}. Throw the nerve gas bomb instead of striking?`, 'Throw the bomb', 'Strike'))) return false;
   loseItem(s, BOMB);
   for (const f of [...o.foes]) {
-    const { total } = yield* roll(ctx, 1, `The gas reaches ${f.name}. 1 to 4: killed, 5: flees, 6: unharmed`, { section: BOMB });
+    const { total } = yield* roll(ctx, 1, `The gas reaches ${f.name}. 1 to 4: killed, 5: flees, 6: unharmed`, { section: BOMB, reads: FIRST });
     if (total <= 4) { f.wounds = f.endurance; say(ctx, BOMB, `${f.name} dies.`); }
     else if (total === 5) { o.foes.splice(o.foes.indexOf(f), 1); say(ctx, BOMB, `${f.name} flees.`); }
   }
@@ -221,7 +221,7 @@ function* theirBomb(ctx: Ctx, o: FightOptions): Flow<'thrown' | 'fled' | null> {
   let fled = false;
   for (const c of [...s.party].reverse()) {
     if (!s.party.includes(c)) continue;
-    const { total } = yield* roll(ctx, 1, `The gas reaches ${c.name}. 1 to 4: killed, 5: flees, 6: unharmed`, { section: BOMB });
+    const { total } = yield* roll(ctx, 1, `The gas reaches ${c.name}. 1 to 4: killed, 5: flees, 6: unharmed`, { section: BOMB, reads: FIRST });
     if (total <= 4) yield* wound(ctx, c.id, c.endurance, BOMB);
     else if (total === 5 && c.id === 'prince') fled = true;
     else if (total === 5) yield* removeFromParty(ctx, c.id, 'deserted', BOMB);
@@ -236,7 +236,7 @@ function* strikes(ctx: Ctx, strikers: Character[], targets: Character[], pick: (
   for (const c of strikers) {
     if (!isUp(c) || isDead(c)) continue;
     if (!ours && o.beforeStrike && (yield* o.beforeStrike(ctx, c))) continue;
-    let t = targets.find(t => t.id === pick(c));
+    let t = targets.find(t => t.id === pick(c) && (!ours || o.foes.includes(t))); // an enemy may have left since the round began (e023)
     if (ours && o.misled && t && (yield* o.misled(ctx, c))) t = prince(s);
     if (!t || (isDead(t) && t.id !== 'prince')) continue;
     const sword = ours ? carries(s, c, 'e186') : !!c.items?.includes('e186'), drug = ours && carries(s, c, 'e185');
@@ -246,10 +246,12 @@ function* strikes(ctx: Ctx, strikers: Character[], targets: Character[], pick: (
       ...(!ours && surprise && o.surpriseMod ? [o.surpriseMod] : []),
       ...(t.id === 'prince' && gear.shield ? [{ label: 'Shield of Light', value: -1 }] : []),
     ];
-    const { total } = yield* roll(ctx, 2, `${c.name} strikes at ${t.name}`, { section: 'r220', mods: strikeMods(c, t, extra) });
+    const strike: Strike = { by: c.id, name: c.name, at: t.id, wounds: 0 };
+    const { total } = yield* roll(ctx, 2, `${c.name} strikes at ${t.name}`, { section: 'r220', mods: strikeMods(c, t, extra), reads: { table: 1 }, strike });
     let n = woundsFor(total), poison = sword || (!ours && o.venom) || (ours && isA(c, LEARNED) && o.ghostly) ? n : 0;
     if (drug && n) { gear.drugged.add(c.id); poison += n; n += n; }
     if (ours && o.ghostly) n = poison;
+    strike.wounds = n;
     say(ctx, 'r220', n ? `${total}: ${t.name} takes ${n} ${poison === n ? 'poison ' : ''}wound${n === 1 ? '' : 's'}.` : woundsFor(total) ? `${total}: a hit, but ordinary weapons cannot hurt ${t.name}.` : `${total}: a miss.`);
     hits.push({ by: c, at: t, n, poison: Math.min(poison, n) });
   }
