@@ -36,6 +36,16 @@ test('north of the Tragoth is exactly 21 hexes', () => {
     '0901', '1001', '1101', '1201', '1301', '1501', '1601', '1701', '1801', '1901', '2001']);
 });
 
+test('the North Pass road goes on through the corners it is drawn through', () => {
+  for (const [a, b] of [['1803', '1804'], ['1804', '1905'], ['1905', '1805']]) expect(roadBetween(a, b), `${a}-${b}`).toBe(true);
+  expect(roadBetween('1804', '1805')).toBe(false);
+});
+
+test('the Lost Road touches 1910, and a bridge leads from Aeravir Castle over the river', () => {
+  for (const [a, b] of [['1911', '1910'], ['1910', '2010'], ['1911', '2010'], ['1923', '1823']]) expect(roadBetween(a, b), `${a}-${b}`).toBe(true);
+  expect(riverBetween('1923', '1823')).toBe(true);
+});
+
 test('board data is complete', () => {
   expect(allHexes).toHaveLength(460);
   for (const [a, b] of [...board.rivers, ...board.roads]) expect(dirBetween(a, b), `${a}-${b}`).not.toBeNull();

@@ -236,6 +236,7 @@ function* theirBomb(ctx: Ctx, o: FightOptions): Flow<'thrown' | 'fled' | null> {
 /** One side strikes; the wounds count only after everyone on it has struck. */
 function* strikes(ctx: Ctx, strikers: Character[], targets: Character[], pick: (c: Character) => string, o: FightOptions, gear: Gear, ours: boolean, surprise = false): Flow {
   const { s } = ctx, hits: { by: Character; at: Character; n: number; poison: number }[] = [];
+  if (s.fight) s.fight.hits = hits;
   for (const c of strikers) {
     if (!isUp(c) || isDead(c)) continue;
     if (!ours && o.beforeStrike && (yield* o.beforeStrike(ctx, c))) continue;
@@ -256,7 +257,7 @@ function* strikes(ctx: Ctx, strikers: Character[], targets: Character[], pick: (
     say(ctx, 'r220', n ? `${total}: ${t.name} takes ${n} ${poison === n ? 'poison ' : ''}wound${n === 1 ? '' : 's'}.` : woundsFor(total) ? `${total}: a hit, but ordinary weapons cannot hurt ${t.name}.` : `${total}: a miss.`);
     hits.push({ by: c, at: t, n, poison: Math.min(poison, n) });
   }
-  for (const h of hits) {
+  for (let h = hits.shift(); h; h = hits.shift()) {
     if (h.n > 0 && !isDead(h.at)) {
       if (s.party.includes(h.at)) yield* hurt(ctx, h.at, h.n, h.poison);
       else { h.at.wounds += h.n; h.at.poison += h.poison; }

@@ -9,7 +9,7 @@ import { spot, tablePage, type Spot } from './lookup.ts';
 
 const SAVE = 'bp.save', LAST = 'bp.lastResult', AUTO = 'bp.autoRoll', KEY = 'bp.mapKey', SOUND = 'bp.sound';
 /** Earlier versions that play exactly like this one: only the page or the words beside a choice have changed. */
-const SAME_RULES: string[] = ['5c295a74c779'];
+const SAME_RULES: string[] = ['5c295a74c779', 'c4479a72432e'];
 /** How a game stands, in short. After a change to the rules, a save goes on if playing it again ends up in the same place. */
 function standing(g: Game) {
   const { day, hex, food, party, spareMounts, possessions } = g.state, people = party.map(c => [c.name, c.gold, c.wounds, c.endurance, c.skill, !!c.mount]);

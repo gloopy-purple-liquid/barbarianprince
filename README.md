@@ -2,6 +2,8 @@
 
 A free browser version of **Barbarian Prince**, the 1981 solo board game by Arnold Hendrick. It uses the original map and the booklet's own wording. The computer turns the pages, looks up the tables and does the arithmetic.
 
+**Play it: [barbarianprince.purple-liquid.com](https://barbarianprince.purple-liquid.com/)**
+
 **Status:** playable from start to finish. Every event in the booklet runs by itself; see [the checklist](docs/section-checklist.md) and [the playtest page](docs/playtest-stage-1.md).
 
 ## Running it
@@ -19,11 +21,11 @@ npm run dev
 | `npm run e2e` | Browser tests (first run `npx playwright install chromium-headless-shell`) |
 | `npm run autoplay -- 5000` | Plays 5,000 random games and checks the state after every choice |
 | `npm run stress -- 50` | Drops 50 varied parties into every event and plays on |
-| `npm run build` | Builds the site into `dist/`. Set `SITE_URL` to the address it will have, so that shared links show a picture |
+| `npm run build` | Builds the site into `dist/`. Set `SITE_URL` if it will have another address, so that shared links show a picture |
 
 ## Hosting
 
-The site is plain files. On Cloudflare Pages the build command is `npm run build` and the output folder is `dist`. `public/_headers` sets the security headers and caching there.
+The site is plain files, served by a Cloudflare Worker (`wrangler.jsonc`). Cloudflare runs `npm run build` and publishes `dist` after every change to `main`. `public/_headers` sets the security headers and caching there.
 
 ## Where the rules come from
 

@@ -33,6 +33,7 @@ input[type=number] { width: 6em; }
 .spine { position: absolute; top: 0; right: 100%; width: 60px; height: 100%; transform-origin: right; transform: rotateY(-90deg); background: linear-gradient(90deg, #b9b1b6, #d8d2d5); }
 .figure { position: absolute; right: -2.8rem; bottom: -.6rem; width: 11rem; height: 11rem; }
 @media (max-width: 760px) { .title { grid-template-columns: minmax(0, 1fr); padding: 1.2rem; } .shelf { justify-self: center; padding-bottom: 0; } .box { width: min(230px, 56vw); } .figure { width: 8rem; height: 8rem; } }
+.origin { margin: 1.2em 0 0; padding-top: .8em; border-top: 1px solid var(--line); font-size: .9rem; } .origin a { color: var(--purple); }
 .title .first { margin-top: 1.5em; } .title .first summary { cursor: pointer; color: var(--purple); } .title .first article { margin-top: 1em; } .help li { margin-bottom: .35em; }
 .intro { background: var(--page); padding: 2rem 2.2rem; border-radius: 2px; box-shadow: var(--lift), inset 0 0 60px #b98d4a2b; rotate: .4deg; } .intro .main { font-size: 1.1rem; padding: .5em 1.4em; }
 .new-game { display: flex; flex-direction: column; align-items: flex-start; gap: .6em; }

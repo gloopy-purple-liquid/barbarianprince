@@ -1,0 +1,9 @@
+{
+  // The site on Cloudflare: a Worker that serves the files in dist. Its address is set in the dashboard.
+  "$schema": "https://unpkg.com/wrangler/config-schema.json",
+  "name": "barbarianprince",
+  "compatibility_date": "2026-12-01",
+  "assets": { "directory": "./dist" },
+  // Test versions of other branches: nothing to set, but Cloudflare wants to see it.
+  "previews": {}
+}

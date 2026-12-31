@@ -92,6 +92,7 @@ function Title() {
         {game.value && !game.value.state.result && <div class="continue"><button class="main" onClick={() => { atTitle.value = false; }}>Continue your game</button><p class="mods">A new game ends it.</p></div>}
         {!trouble.value && <NewGame />}
         <details class="first"><summary>New to the game? How to play</summary><Help /></details>
+        <p class="origin">The original game, with its map and booklets to print, lives on at <a href="https://dwarfstar.brainiac.com/ds_barbarianprince.html" target="_blank" rel="noopener">Dwarfstar Games</a>.</p>
       </div>
     </main>
   );
