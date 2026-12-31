@@ -727,6 +727,18 @@
   "decidedBy": "project"
  },
  {
+  "id": "audience-arrest",
+  "sections": [
+   "e042",
+   "e130"
+  ],
+  "issue": "You are arrested during an audience with someone who lives elsewhere, through the alcove or on the road. Where are you jailed?",
+  "sources": "e042, e130, e155, e156, e161",
+  "ruling": "Where they live. From the road it takes a day to get there. The alcove does not bring you back.",
+  "why": "e130 says so for an arrest on the road, and the alcove had taken you there.",
+  "decidedBy": "owner"
+ },
+ {
   "id": "lost-event-place",
   "sections": [
    "r205"

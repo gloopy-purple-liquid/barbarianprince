@@ -183,6 +183,7 @@ export function* e043(ctx: Ctx): Flow<Outcome> {
   const burn = function* (): Flow { yield* wound(ctx, 'prince', (yield* roll(ctx, 1, 'How many wounds do you suffer?', { section: 'e043' })).total, 'e043', spell === 'poison'); };
   yield* burn();
   if (spell === 'poison') return take();
+  if (!isUp(prince(s))) { say(ctx, 'e043', 'You collapse before you reach the altar.'); return 'dayOver'; }
   if (!(yield* confirm(ctx, 'e043', `The fire burns all around you. You have ${prince(s).wounds} of ${prince(s).endurance} wounds.`, 'Brave the fire', 'Turn back'))) return 'dayOver';
   yield* burn();
   return take();

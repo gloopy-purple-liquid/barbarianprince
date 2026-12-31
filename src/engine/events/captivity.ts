@@ -1,11 +1,24 @@
 // Days when you are not your own master: jail, slavery and madness (e024, e035, e060 to e063).
-import { choose, DayEnds, roll, say, type Ctx } from '../flow.ts';
+import { hexInfo } from '../board.ts';
+import { choose, DayEnds, passDays, roll, say, type Ctx } from '../flow.ts';
 import { resist } from '../items.ts';
 import { allMounts, find, followers, partFromLove, pay, prince, princeDies, removeFromParty, scatter, strip, trueLove, wits, wound } from '../party.ts';
+import { transport } from '../places.ts';
 import { drift, escape } from '../travel.ts';
 import type { Captive, Flow, Outcome } from '../types.ts';
 
+/** Arrested by a lord who is not here, you are jailed where they live (e042, e130). */
+function toJail(ctx: Ctx, section: string) {
+  const { s, place, march } = ctx;
+  if (!place) return;
+  ctx.place = ctx.march = undefined;
+  const { name, site } = hexInfo(place);
+  say(ctx, section, `You are jailed at ${name ?? site} (${place}).`);
+  transport(s, place);
+  if (march) passDays(ctx, march);
+}
 function* lockUp(ctx: Ctx, how: Captive['how'], text: string): Flow<never> {
+  toJail(ctx, how);
   strip(ctx.s);
   ctx.s.captive = { how, days: 0 };
   say(ctx, how, text);
@@ -28,6 +41,7 @@ export function* arrest(ctx: Ctx, dieMod = 0): Flow<Outcome> {
   if (total <= 1) return yield* e061(ctx);
   if (total === 2) return yield* e062(ctx);
   if (total <= 4) return yield* e063(ctx);
+  toJail(ctx, 'e060');
   say(ctx, 'e060', 'A minor offence. You are held overnight, and fined in the morning.');
   s.effects.push({ type: 'dawn', untilDay: s.day + 1, data: { id: 'e060' } });
   throw new DayEnds();

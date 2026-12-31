@@ -3,6 +3,7 @@ import { hexInfo } from '../board.ts';
 import { amount, atLeast, choose, confirm, roll, say, type Ctx } from '../flow.ts';
 import { loseMounts } from '../evening.ts';
 import { allMounts, cost, find, followers, gainGold, mayDesert, newHorse, pay, prince, wound } from '../party.ts';
+import { travelEvent } from '../travel.ts';
 import type { Flow, GameState } from '../types.ts';
 import { fined } from './captivity.ts';
 import { runSection } from './index.ts';
@@ -42,7 +43,7 @@ export function* dawn(ctx: Ctx): Flow {
       case 'e114': {
         s.today.scouted = true;
         say(ctx, 'e114', 'The eagles leave you, and tell you the way.');
-        if ((yield* choose(ctx, 'e114', 'You wake on a high crag.', [{ id: 'fly', label: 'Fly on from here' }, { id: 'land', label: 'Come down into this hex' }])) === 'land') yield* runSection(ctx, 'r281');
+        if ((yield* choose(ctx, 'e114', 'You wake on a high crag.', [{ id: 'fly', label: 'Fly on from here' }, { id: 'land', label: 'Come down into this hex' }])) === 'land') yield* travelEvent(ctx, hexInfo(s.hex).terrain);
         break;
       }
       case 'e151': {

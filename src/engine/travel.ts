@@ -94,6 +94,7 @@ function* enter(ctx: Ctx, to: HexId): Flow<boolean> {
     const o = yield* travelEvent(ctx, 'river');
     s.today.crossing = null;
     if (stopped(o) || s.hex !== from) return false;
+    if (stranded(s)) { say(ctx, 'r206', 'Nobody can carry you over the river. You stay where you are.'); return false; }
     s.acrossRiver = riverBetween(from, to) ? farBank(from, to) : null;
     say(ctx, 'r204', 'You cross the river.');
   }
@@ -147,19 +148,28 @@ function* arrive(ctx: Ctx, to: HexId, o: Outcome | null): Flow<Outcome | null> {
   return yield* runSection(ctx, ['e059', 'e059', 'e064', 'e064', 'e056', 'e028'][total - 1]);
 }
 
+/** Not everyone, or not everything, can be carried through the air. */
+const tooHeavy = (s: GameState) => goods(s) > (flyingCapacity(s) ?? -1);
+
 /** The Travel action (r204), on foot or mounted. 'stayed' when the player thinks better of it before setting out. */
 export function* travelAction(ctx: Ctx): Flow<'stayed' | void> {
   const { s } = ctx;
+  let grounded = false; // the rain cost it the mounts it meant to fly on
   if (!stranded(s) && flyingCapacity(s) !== null) {
-    const heavy = goods(s) > flyingCapacity(s)!, horses = allMounts(s).some(m => m.kind === 'horse');
+    const heavy = tooHeavy(s), horses = allMounts(s).some(m => m.kind === 'horse');
     const how = yield* choose(ctx, 'r204', 'How will you travel?', [
       { id: 'fly', label: 'Fly, up to three hexes', ...(horses ? { disabled: 'Your horses cannot fly.' } : heavy ? { disabled: 'You carry too much to fly.' } : {}) },
       { id: 'ground', label: 'Ride, up to two hexes' }, { id: 'stay', label: 'Do not travel after all' }]);
     if (how === 'stay') return 'stayed';
-    if (how === 'fly') return yield* fly(ctx);
+    if (how === 'fly') {
+      yield* rideInRain(ctx, true);
+      if (!stranded(s) && !tooHeavy(s)) return yield* fly(ctx);
+      say(ctx, 'e079', 'You can no longer fly.');
+      grounded = true;
+    }
   }
-  if (!stranded(s) && !(yield* settleLoads(ctx, true))) return 'stayed';
-  const walking = yield* rideInRain(ctx), speed = () => (walking ? 1 : partySpeed(s));
+  if (!grounded && !stranded(s) && !(yield* settleLoads(ctx, true))) return 'stayed';
+  const walking = !grounded && (yield* rideInRain(ctx)), speed = () => (walking ? 1 : partySpeed(s));
   for (let moved = 0; ; moved++) {
     // Loads matter only while travelling (r206), so not once the day's moves are over.
     if (moved && speed() <= moved) return;
@@ -202,7 +212,7 @@ export function* fly(ctx: Ctx): Flow {
   t.flying = t.flew = true;
   let quiet = false; // no event in the last hex, so there will be one on landing
   for (let moved = 0; moved < t.range; moved++) {
-    if (moved && (flyingCapacity(s) === null || goods(s) > flyingCapacity(s)!)) { say(ctx, 'r204', 'You can no longer carry everyone through the air.'); break; }
+    if (moved && tooHeavy(s)) { say(ctx, 'r204', 'You can no longer carry everyone through the air.'); break; }
     t.moreMoves = moved + 1 < t.range;
     s.trail = ['r204'];
     const { lost, event } = tables.travel.airborne;
