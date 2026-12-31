@@ -41,15 +41,15 @@ export function lastBlow(log: LogEntry[]): { by: string; at: string; wounds: num
   return { by, at, wounds: +(log.slice(i + 1).find(l => / takes \d+ .*wounds?\./.test(l.text))?.text.match(/ takes (\d+) /)?.[1] ?? 0) };
 }
 
-function Figure({ c, ours, size, mark, blow, onPick, picked, say }: { c: Character; ours: boolean; size: string; mark: string; blow: { hit: boolean; wounds: number } | null; onPick?: () => void; picked?: boolean; say?: string }) {
+function Figure({ c, hurt, ours, size, mark, blow, onPick, picked, say }: { c: Character; hurt: number; ours: boolean; size: string; mark: string; blow: { hit: boolean; wounds: number } | null; onPick?: () => void; picked?: boolean; say?: string }) {
   const dead = isDead(c), state = condition(c), no = now.value!.promptNo;
   const inside = <>
     <img key={blow ? no : 'still'} class={blow ? (blow.hit ? 'struck' : 'strikes') : ''} src={figureOf(c, ours)} alt="" draggable={false} />
     {blow?.hit && <span key={'b' + no} class={blow.wounds ? 'blow' : 'blow miss'}>{blow.wounds ? `−${blow.wounds}` : 'Miss'}</span>}
-    <span class="who"><b>{c.name}</b>{dead ? <span>dead</span> : <><Pips c={c} /><span>Combat {effectiveSkill(c)}{state && `, ${state}`}</span></>}</span>
+    <span class="who"><b>{c.name}</b>{dead ? <span>dead</span> : <><Pips c={{ endurance: c.endurance, wounds: hurt }} /><span>Combat {effectiveSkill(c)}{state && `, ${state}`}</span></>}</span>
   </>;
   const cls = `figure-at ${ours ? 'ours' : 'theirs'} ${mark}${dead ? ' fallen' : !isUp(c) ? ' down' : ''}`;
-  const style = { '--size': `calc(${size} * ${stature(c)})` }, about = `${c.name}, combat ${effectiveSkill(c)}, ${dead ? 'dead' : `${c.wounds} of ${c.endurance} wounds`}`;
+  const style = { '--size': `calc(${size} * ${stature(c)})` }, about = `${c.name}, combat ${effectiveSkill(c)}, ${dead ? 'dead' : `${hurt} of ${c.endurance} wounds`}`;
   return onPick ? <button class={cls} style={style} aria-pressed={!!picked} aria-label={`${say} ${about}`} data-id={c.id} onClick={onPick}>{inside}</button> : <div class={cls} style={style} role="img" aria-label={about} data-id={c.id}>{inside}</div>;
 }
 
@@ -61,13 +61,15 @@ export function Battle() {
   const [hx, hy] = hexCenter(state.hex), x = within(hx, 640, 2340), y = within(hy, 330, 3000), mine = room(ours, 42), others = room(foes, 53);
   const box = useRef<HTMLDialogElement>(null);
   useLayoutEffect(() => box.current!.showModal(), []);
+  /** A blow shows at once, though by the rules it counts only when everyone on that side has struck (r220). */
+  const hurt = (c: Character) => Math.min(c.endurance, c.wounds + (done ? [] : battle.value!.hits ?? []).reduce((n, h) => n + (h.at === c ? h.n : 0), 0));
   const side = (cs: Character[], ofMine: boolean) => <div class={`rank ${ofMine ? 'ours' : 'theirs'}`} data-testid={ofMine ? 'our-side' : 'their-side'}>{cs.map(c => {
     const here = match && !isDead(c) && (ofMine ? match.ours : match.theirs).some(o => o.id === c.id), chosen = !!at && here && (ofMine ? at.who === c.id && match!.ours.length > 1 : at.m[at.who] === c.id);
     const mark = next ? (c.name === next[0] ? 'up-next' : c.name === next[1] ? 'at-risk' : '') : chosen ? (ofMine ? 'up-next' : 'at-risk') : '';
     const pick = !here || (ofMine && match!.ours.length < 2) ? undefined : () => { aims.value = ofMine ? { ...at!, who: c.id } : { ...at!, m: aim(match!, at!.m, at!.who, c.id) }; };
     const size = ofMine ? `min(${mine}, 1.6 * ${others})` : `min(${others}, 1.6 * ${mine})`;
     const struck = !blow || match ? null : c.name === blow.at ? { hit: true, wounds: blow.wounds } : c.name === blow.by ? { hit: false, wounds: 0 } : null;
-    return <Figure key={c.id} c={c} ours={ofMine} size={size} mark={mark} picked={!!chosen} onPick={pick} say={ofMine ? 'Choose for' : 'Strike at'} blow={struck} />;
+    return <Figure key={c.id} c={c} hurt={hurt(c)} ours={ofMine} size={size} mark={mark} picked={!!chosen} onPick={pick} say={ofMine ? 'Choose for' : 'Strike at'} blow={struck} />;
   })}</div>;
   return (
     <dialog class="battle-over" ref={box} aria-label="The fight" onCancel={e => { e.preventDefault(); battleShut.value = true; }}>

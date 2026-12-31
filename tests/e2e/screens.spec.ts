@@ -100,6 +100,20 @@ test('Flee rolls for it, and the last roll stays on the table until you go on', 
   await expect(page.locator('[data-prompt]')).toBeVisible();
 });
 
+test('the dots of whoever is hit go out with the blow, before the others have struck', async ({ page }) => {
+  // The last thing logged is a hit on the Prince, and another enemy is about to strike: the rules have not marked the wounds yet.
+  const hit = /^\d+: Cal Arath takes (\d+) wounds?\.$/;
+  const { save, state } = find((p, s) => p.kind === 'roll' && /strikes at Cal Arath/.test(p.purpose) && hit.test(s.log.at(-1)!.text) && s.log.filter(l => l.roll && / strikes at Cal Arath/.test(l.text)).length === 1, ['travel', 'fight', 'prince']);
+  const prince = state.party[0], n = +state.log.at(-1)!.text.match(hit)![1];
+  await open(page, save);
+  await expect(page.getByTestId('our-side').locator('[data-id="prince"] .pips .lost')).toHaveCount(Math.min(prince.endurance, prince.wounds + n));
+});
+
+test('the title page links to the home of the original game', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.locator('.intro').getByRole('link', { name: /Dwarfstar/ })).toHaveAttribute('href', 'https://dwarfstar.brainiac.com/ds_barbarianprince.html');
+});
+
 test('a target chosen in one game is forgotten in the next', async ({ page }) => {
   const one = twoFoes(), foes = (p: Prompt) => (p as Extract<Prompt, { kind: 'match' }>).theirs;
   let other: Save | null = null; // another fight at the same step, against others
