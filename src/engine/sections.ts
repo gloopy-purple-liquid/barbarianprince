@@ -1,8 +1,8 @@
 import events from '../../data/sections/events.json' with { type: 'json' };
 import rules from '../../data/sections/rules.json' with { type: 'json' };
-import type { Section } from '../../tools/import-text.ts';
 
-export type { Section };
+export type Block = { p: string } | { table: { head: string[]; rows: string[][] } };
+export interface Section { id: string; title: string; body: Block[]; source: 'retyped' | 'photo'; erratum?: string }
 /** Possessions that have no section of their own. */
 export const ITEMS: Record<string, string> = { staff: 'Staff of Command', dragonsEye: 'Dragon’s Eye', rocsBeak: 'Roc’s Beak', griffonsClaw: 'Griffon’s Claw',
   trollskin: 'Trollskin', pegasusTalisman: 'Pegasus talisman', chaga: 'Chaga drug', foulbane: 'Foulbane',

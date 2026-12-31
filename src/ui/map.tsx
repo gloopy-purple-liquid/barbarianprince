@@ -109,7 +109,9 @@ export function MapView() {
   });
 
   const { w: bw, h: bh } = box.current ? size() : { w: 780, h: 700 };
-  const shown = hover ?? target.value, signs = marks(state).sort((a, b) => hexCenter(a.hex)[1] - hexCenter(b.hex)[1]), notesAt = (h: HexId) => signs.find(m => m.hex === h)?.notes.map(n => `; ${n}`).join('') ?? '', info = shown && legal.find(l => l.id === shown);
+  const shown = hover ?? target.value, info = shown && legal.find(l => l.id === shown);
+  const signs = marks(state).sort((a, b) => hexCenter(a.hex)[1] - hexCenter(b.hex)[1]);
+  const notesAt = (h: HexId) => signs.find(m => m.hex === h)?.notes.map(n => `; ${n}`).join('') ?? '';
   const [tx, ty] = hexCenter(state.hex), raft = state.raft && [0, 1].map(k => (hexCenter(state.raft![0])[k] + hexCenter(state.raft![1])[k]) / 2);
   /** The first click picks a hex, the second sets out. */
   const pick = (id: HexId, e: Event) => {

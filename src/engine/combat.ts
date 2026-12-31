@@ -1,6 +1,7 @@
 import { confirm, roll, say, type Ctx } from './flow.ts';
 import { carries, loseItem, shed } from './items.ts';
 import { afterWounds, effectiveSkill, find, followers, hurt, isA, isDead, isSerious, isUp, newId, prince, removeFromParty, wound } from './party.ts';
+import { newCharacter } from './state.ts';
 import { tables } from './tables.ts';
 import { loot } from './treasure.ts';
 import type { Character, FightStart, Flow, Mod } from './types.ts';
@@ -169,18 +170,22 @@ function* rounds(ctx: Ctx, o: FightOptions, able: (c: Character) => boolean, gea
 interface Gear { shield: boolean; drugged: Set<string> }
 const MAGICAL = ['priest', 'monk', 'magician', 'wizard', 'witch'];
 
+const facing = (foes: Character[]) => `You face ${foes.length === 1 ? foes[0].name : `${foes.length} enemies`}.`;
 /** Choices made as the fight begins: the Shield of Light (e193). */
 function* prepare(ctx: Ctx, o: FightOptions): Flow<Gear> {
   const { s } = ctx, p = prince(s), able = !o.ours || o.ours(p);
-  const shield = able && isUp(p) && s.possessions.includes('e193') && (yield* confirm(ctx, 'e193', `You face ${o.foes.length === 1 ? o.foes[0].name : `${o.foes.length} enemies`}. The Shield of Light takes 1 from the combat skill of whoever strikes at you, but may break.`, 'Use the shield', 'Keep it safe'));
+  const shield = able && isUp(p) && s.possessions.includes('e193') && (yield* confirm(ctx, 'e193',
+    `${facing(o.foes)} The Shield of Light takes 1 from the combat skill of whoever strikes at you, but may break.`, 'Use the shield', 'Keep it safe'));
   return { shield, drugged: new Set() };
 }
 /** Hydra's teeth work once, at any moment of a fight (e141), so they are offered before every round. */
 function* scatterTeeth(ctx: Ctx, o: FightOptions): Flow {
   const { s } = ctx, foes = o.foes.filter(f => !isDead(f));
-  if (s.teeth && isUp(prince(s)) && !o.ours && (yield* confirm(ctx, 'e141', `You face ${foes.length === 1 ? foes[0].name : `${foes.length} enemies`}. Scatter the hydra’s teeth? ${s.teeth} undead warriors would fight for you, this once.`, 'Scatter the teeth', 'Keep them'))) {
+  if (!s.teeth || !isUp(prince(s)) || o.ours) return;
+  const question = `${facing(foes)} Scatter the hydra’s teeth? ${s.teeth} undead warriors would fight for you, this once.`;
+  if (yield* confirm(ctx, 'e141', question, 'Scatter the teeth', 'Keep them')) {
     for (let i = 1; i <= s.teeth; i++)
-      s.party.push({ id: newId(s, 'tooth'), name: `Tooth warrior ${i}`, kind: 'undead', skill: 5, endurance: 4, wounds: 0, poison: 0, wealth: 0, gold: 0, mount: null, starvedDays: 0, terms: { type: 'free' }, guide: false, tooth: true });
+      s.party.push(newCharacter(newId(s, 'tooth'), `Tooth warrior ${i}`, 'undead', 5, 4, { tooth: true }));
     say(ctx, 'e141', `${s.teeth} undead warriors rise from the ground.`);
     s.teeth = 0;
     loseItem(s, 'e141');
@@ -191,8 +196,10 @@ function* putAway(ctx: Ctx, gear: Gear): Flow {
   s.party = s.party.filter(c => !c.tooth);
   const p = prince(s);
   if (gear.shield && s.possessions.includes('e193') && (yield* roll(ctx, 1, 'Is the Shield of Light ruined? 6: yes', { section: 'e193' })).total === 6) { loseItem(s, 'e193'); say(ctx, 'e193', 'The shield is battered beyond use.'); }
-  for (const c of [p, ...followers(s)])
-    if (gear.drugged.has(c.id) && (yield* roll(ctx, 1, `Has the poison on ${c.id === 'prince' ? 'your' : c.name + '’s'} weapon worn off? 6: yes`, { section: 'e185' })).total === 6) { shed(s, c, 'e185'); say(ctx, 'e185', 'The poison has worn off.'); }
+  for (const c of [p, ...followers(s)].filter(c => gear.drugged.has(c.id))) {
+    const { total } = yield* roll(ctx, 1, `Has the poison on ${c.id === 'prince' ? 'your' : c.name + '’s'} weapon worn off? 6: yes`, { section: 'e185' });
+    if (total === 6) { shed(s, c, 'e185'); say(ctx, 'e185', 'The poison has worn off.'); }
+  }
 }
 
 /** Hurl a nerve gas bomb instead of the first strike when you surprise them (e190). */

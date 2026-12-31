@@ -3,17 +3,14 @@ import { hexInfo, nearestSettlement, neighbor } from '../board.ts';
 import { eventHex } from '../places.ts';
 import { amount, choose, confirm, roll, say, type Ctx } from '../flow.ts';
 import { sellTrophies } from '../evening.ts';
-import { allMounted, allWinged, anyMount, cost, followers, newHorse, pay, prince, removeFromParty, wits } from '../party.ts';
-import { battle, encounter, onto, runRef, type Encounter } from '../refs.ts';
+import { allMounted, anyMount, cost, followers, newHorse, pay, prince, removeFromParty, wits } from '../party.ts';
+import { battle, encounter, fly, onto, ride, runRef, type Encounter } from '../refs.ts';
 import { buyMounts } from '../town.ts';
 import { escape, follow, memory } from '../travel.ts';
-import { DIRS, type Character, type Flow, type GameState, type HexId, type Outcome } from '../types.ts';
+import { DIRS, type Character, type Flow, type HexId, type Outcome } from '../types.ts';
 import { sellFood } from './aftermath.ts';
 import { make, makeMany, mod } from './build.ts';
 import { runSection } from './index.ts';
-
-const ride = { id: 'ride', label: 'Ride away', ref: 'r312' };
-const fly = (s: GameState) => (allWinged(s) ? [{ id: 'fly', label: 'Fly away', ref: 'r313' }] : []);
 
 export function* e002(ctx: Ctx): Flow<Outcome> {
   const { s } = ctx, border = s.hex === '0101' || s.hex === '1501';

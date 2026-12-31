@@ -3,7 +3,7 @@ import { hexInfo } from './board.ts';
 import { runSection } from './events/index.ts';
 import { amount, choose, confirm, roll, say, type Ctx } from './flow.ts';
 import { gainItem, loseItem } from './items.ts';
-import { allMounts, cost, find, followers, haggling, isA, isUp, effectiveSkill, pay, prince, removeFromParty, trueLove, wits, wound } from './party.ts';
+import { allMounts, cost, find, followers, haggling, isA, isUp, effectiveSkill, pay, prince, removeFromParty, trueLove, wits, wound, removeMount } from './party.ts';
 import { settled, siteOf } from './places.ts';
 import { medicine } from './possessions.ts';
 import { itemName, ITEM_SECTION } from './sections.ts';
@@ -23,7 +23,10 @@ const desertText = (s: GameState) => `each follower deserts on ${desertsAt(s)} o
 /** r216a and r217: hungry or badly housed followers may leave. */
 function* desertion(ctx: Ctx, section: string): Flow {
   const { s } = ctx, singer = followers(s).find(c => c.song);
-  if (!s.today.loyal && singer && followers(s).length > 1 && (yield* confirm(ctx, 'e049', `Your followers are angry. ${singer.name} can sing to them, this once, and nobody will leave today.`, 'Ask for a song', 'Save the song'))) { singer.song = false; s.today.loyal = true; }
+  if (!s.today.loyal && singer && followers(s).length > 1) {
+    const question = `Your followers are angry. ${singer.name} can sing to them, this once, and nobody will leave today.`;
+    if (yield* confirm(ctx, 'e049', question, 'Ask for a song', 'Save the song')) { singer.song = false; s.today.loyal = true; }
+  }
   if (s.today.loyal) { say(ctx, 'e049', 'The songs keep everyone together.'); return; }
   for (const c of followers(s)) {
     if (!find(s, c.id)) continue; // left with a comrade
@@ -113,7 +116,10 @@ function* feedPeople(ctx: Ctx): Flow {
   } else if (town && s.food > 0 && price(s, short) <= gold) options.push({ id: 'mix', label: `Eat your ${s.food} food and buy the rest (${price(s, short)} gold)` });
   const fed = options.some(o => !o.disabled);
   const extra = !fed && town ? affordable(s, short) : 0;
-  if (!fed && s.food + extra > 0) options.push({ id: 'share', label: `Share out what you have (${[s.food ? `${s.food} food` : '', extra ? `${price(s, extra)} gold of meals` : ''].filter(Boolean).join(' and ')}): nobody weakens${followers(s).length ? `, but ${desertText(s)}` : ''}` });
+  if (!fed && s.food + extra > 0) {
+    const what = [s.food ? `${s.food} food` : '', extra ? `${price(s, extra)} gold of meals` : ''].filter(Boolean).join(' and ');
+    options.push({ id: 'share', label: `Share out what you have (${what}): nobody weakens${followers(s).length ? `, but ${desertText(s)}` : ''}` });
+  }
   if (!options.some(o => !o.disabled)) return yield* starve('r216');
   options.push({ id: 'none', label: followers(s).length ? `Nobody eats: all weaken, and ${desertText(s)}` : 'Go hungry: you weaken' });
   const a = yield* choose(ctx, 'r215', `The evening meal takes ${need} food.`, options);
@@ -168,8 +174,7 @@ export function loseMounts(ctx: Ctx, gone: (m: Mount) => boolean, section: strin
   const { s } = ctx;
   for (const m of allMounts(s).filter(gone)) {
     say(ctx, section, `A ${m.kind} ${how}.`);
-    for (const c of s.party) if (c.mount === m) c.mount = null;
-    s.spareMounts = s.spareMounts.filter(x => x !== m);
+    removeMount(s, m);
   }
 }
 

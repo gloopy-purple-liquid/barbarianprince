@@ -1,5 +1,5 @@
 // Tombs, altars, ruins and treasure (e026 to e047, e131 to e142, e147, e188, e195, r227).
-import { allHexes, distance, hexInfo, neighbor } from '../board.ts';
+import { allHexes, allSites, nearest, neighbor } from '../board.ts';
 import { choose, confirm, DayEnds, oneOf, passDays, roll, say, type Ctx } from '../flow.ts';
 import { gainItem, resist } from '../items.ts';
 import { find, followers, gainGold, isA, isDead, isUp, newHorse, prince, princeDies, removeFromParty, scatter, settleLoads, strip, wits, wound } from '../party.ts';
@@ -8,7 +8,7 @@ import { anyItem, anyOf, CLERGY, LEARNED, MAGIC } from '../possessions.ts';
 import { battle, runRef } from '../refs.ts';
 import { searchRuins } from '../town.ts';
 import { escape, landing, moveTo } from '../travel.ts';
-import { rollWealth } from '../treasure.ts';
+import { rollWealth, treasure, type Pegasus } from '../treasure.ts';
 import { DIRS, type Flow, type Outcome } from '../types.ts';
 
 import { make, makeMany, mod } from './build.ts';
@@ -16,9 +16,6 @@ import { runSection } from './index.ts';
 import { before } from './lords.ts';
 import { clue, outwits } from './meetings.ts';
 
-function* treasure(ctx: Ctx, code: number, section: string, pegasus: 'mount' | 'lineA' | 'talisman' = 'mount'): Flow {
-  yield* gainGold(ctx, yield* rollWealth(ctx, code, section, undefined, pegasus), section);
-}
 /** Six outcomes, some of them nothing. */
 function* turnOver(ctx: Ctx, section: string, question: string, six: string[]): Flow<Outcome> {
   const id = yield* oneOf(ctx, section, question, six);
@@ -33,7 +30,7 @@ function* opener(ctx: Ctx, section: string): Flow<string> {
   return yield* choose(ctx, section, 'Who opens it? Whoever does takes the risk, and keeps what is inside.', able.map(c => ({ id: c.id, label: c.id === 'prince' ? 'You do' : c.name })));
 }
 /** The contents, for whoever opened it. If the trap killed them, it falls to you (r225). */
-function* contents(ctx: Ctx, by: string, section: string, code: number, pegasus: 'mount' | 'lineA' | 'talisman' = 'mount'): Flow {
+function* contents(ctx: Ctx, by: string, section: string, code: number, pegasus?: Pegasus): Flow {
   const { s } = ctx, c = find(s, by);
   if (!c || c.id === 'prince') return yield* treasure(ctx, code, section, pegasus);
   const things = s.possessions.length, mounts = s.spareMounts.length, gold = yield* rollWealth(ctx, code, section, undefined, pegasus);
@@ -160,11 +157,10 @@ export function* e041(ctx: Ctx): Flow<Outcome> { return yield* turnOver(ctx, 'e0
 export function* e042(ctx: Ctx): Flow<Outcome> {
   const { s } = ctx;
   if (!anyOf(s, MAGIC)) { say(ctx, 'e042', 'Nobody in your party can read the runes.'); return 'dayOver'; }
-  const nearest = (site: string) => allHexes.filter(h => hexInfo(h).site === site).reduce((a, b) => (distance(s.hex, b) < distance(s.hex, a) ? b : a));
   const to = yield* choose(ctx, 'e042', 'The alcove can send you before someone for an audience, once.', [
     { id: 'e155', label: 'A High Priest' }, { id: 'e156', label: 'The mayor of a town' }, { id: 'e160', label: 'Lady Aeravir of Aeravir Castle' }, { id: 'e161', label: 'Count Drogat of Drogat Castle' }, { id: 'none', label: 'Nobody' }]);
   if (to === 'none') return 'dayOver';
-  yield* before(ctx, { e155: nearest('temple'), e156: nearest('town'), e160: '1923', e161: '0323' }[to]!, to);
+  yield* before(ctx, { e155: nearest(s.hex, allSites('temple')), e156: nearest(s.hex, allSites('town')), e160: '1923', e161: '0323' }[to]!, to);
   return 'dayOver';
 }
 export function* e043(ctx: Ctx): Flow<Outcome> {
@@ -213,7 +209,9 @@ export function* e044(ctx: Ctx): Flow<Outcome> {
 }
 export function* e045(ctx: Ctx): Flow<Outcome> {
   memory(ctx.s).arch = true;
-  say(ctx, 'e045', anyOf(ctx.s, MAGIC) ? 'The runes tell of travel to any place. From tomorrow you can choose the arch as your day’s action here.' : 'Nobody in your party can read the runes. With a magician, wizard or witch you could use the arch.');
+  say(ctx, 'e045', anyOf(ctx.s, MAGIC)
+    ? 'The runes tell of travel to any place. From tomorrow you can choose the arch as your day’s action here.'
+    : 'Nobody in your party can read the runes. With a magician, wizard or witch you could use the arch.');
   return 'dayOver';
 }
 export function* archAction(ctx: Ctx): Flow<'stayed' | void> {
@@ -249,7 +247,16 @@ export function* e047(ctx: Ctx): Flow<Outcome> {
   const { s } = ctx, p = prince(s), teeth = s.teeth;
   const twin = { ...make(ctx, 'Mirror image', 'mirror', p.skill, p.endurance, 0), gold: p.gold, items: s.possessions.filter(i => i !== 'e141') };
   const help = followers(s).length > 0 && (yield* confirm(ctx, 'e047', 'Your own image, twisted and evil, leaps from the mirror. Followers who help may strike you by mistake, on a 5 or 6.', 'Call for help', 'Fight it alone'));
-  return yield* battle(ctx, { section: 'e047', foes: [twin], *onKilled(ctx) { if (teeth) { s.teeth += teeth; if (!s.possessions.includes('e141')) s.possessions.push('e141'); say(ctx, 'e141', `You take its ${teeth} hydra’s teeth.`); } s.witsBase++; say(ctx, 'e047', 'You understand yourself better: your wit & wiles is one higher for good.'); } }, 'theyFirst', {
+  function* onKilled(ctx: Ctx): Flow {
+    if (teeth) {
+      s.teeth += teeth;
+      if (!s.possessions.includes('e141')) s.possessions.push('e141');
+      say(ctx, 'e141', `You take its ${teeth} hydra’s teeth.`);
+    }
+    s.witsBase++;
+    say(ctx, 'e047', 'You understand yourself better: your wit & wiles is one higher for good.');
+  }
+  return yield* battle(ctx, { section: 'e047', foes: [twin], onKilled }, 'theyFirst', {
     ...(help ? {} : { ours: c => c.id === 'prince' }),
     *misled(ctx, c) { return c.id !== 'prince' && (yield* roll(ctx, 1, `Does ${c.name} strike you by mistake? 5 or 6: yes`, { section: 'e047' })).total >= 5; },
   });

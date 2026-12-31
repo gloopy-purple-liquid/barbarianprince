@@ -1,15 +1,17 @@
 import type { Character, GameState, Today } from './types.ts';
 
-export const newDay = (startHex: string): Today => ({ startHex, action: null, fought: false, escaped: false, hiding: false, afterMeal: [], mealOver: false, pursued: false, guest: false, bill: 0, byRoad: false, moreMoves: false,
-  fed: false, asTown: false, noHunt: false, eagles: false, loyal: false, noCache: false, stranded: false, scouted: false, sure: false, lost: null, crossing: null, storm: false, flew: false, escorted: false, beforeMeal: [], supper: false, flying: false, range: 3, elsewhere: false,
+export const newDay = (startHex: string): Today => ({
+  startHex, action: null, fought: false, escaped: false, hiding: false, afterMeal: [], mealOver: false, pursued: false, guest: false,
+  bill: 0, byRoad: false, moreMoves: false, fed: false, asTown: false, noHunt: false, eagles: false, loyal: false, noCache: false,
+  stranded: false, scouted: false, sure: false, lost: null, crossing: null, storm: false, flew: false, escorted: false, beforeMeal: [],
+  supper: false, flying: false, range: 3, elsewhere: false,
 });
 
-export function newPrince(): Character {
-  return {
-    id: 'prince', name: 'Cal Arath', kind: 'prince', skill: 8, endurance: 9, wounds: 0, poison: 0, wealth: 2, gold: 0,
-    mount: null, starvedDays: 0, terms: { type: 'prince' }, guide: false,
-  };
-}
+/** Someone hale and unattached, except for what `rest` says. */
+export const newCharacter = (id: string, name: string, kind: string, skill: number, endurance: number, rest: Partial<Character> = {}): Character => ({
+  id, name, kind, skill, endurance, wounds: 0, poison: 0, wealth: 0, gold: 0, mount: null, starvedDays: 0, terms: { type: 'free' }, guide: false, ...rest,
+});
+export const newPrince = () => newCharacter('prince', 'Cal Arath', 'prince', 8, 9, { wealth: 2, terms: { type: 'prince' } });
 
 export function newState(): GameState {
   return {

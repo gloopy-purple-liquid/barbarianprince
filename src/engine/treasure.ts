@@ -6,7 +6,7 @@ import type { Character, Flow } from './types.ts';
 import { itemName, sections } from './sections.ts';
 
 /** What a pegasus in the treasure really is: in a chest it cannot be a living mount (e039, e040). */
-type Pegasus = 'mount' | 'lineA' | 'talisman';
+export type Pegasus = 'mount' | 'lineA' | 'talisman';
 
 /** Why you are rolling on the Treasure Table, by the section that sends you there. */
 const REASON: Record<string, string> = {
@@ -24,6 +24,11 @@ export function* rollWealth(ctx: Ctx, code: number, section: string, whose = REA
   const [gold, letter] = line[total - 1].split('+');
   if (letter) yield* rollItem(ctx, letter, section, `${gold} gold, and a special possession with it`, pegasus);
   return +gold;
+}
+
+/** The same, with the gold going to the party too. */
+export function* treasure(ctx: Ctx, code: number, section: string, pegasus?: Pegasus): Flow {
+  yield* gainGold(ctx, yield* rollWealth(ctx, code, section, undefined, pegasus), section);
 }
 
 export function* rollItem(ctx: Ctx, letter: string, section: string, what: string, pegasus: Pegasus = 'mount'): Flow {

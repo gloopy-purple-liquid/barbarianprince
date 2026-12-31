@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs';
-import type { Section } from './import-text.ts';
+import type { Section } from '../src/engine/sections.ts';
 import type { Tables } from '../src/engine/tables.ts';
 
 export interface Ruling { id: string; sections: string[]; issue: string; sources: string; ruling: string; why: string; decidedBy: string }

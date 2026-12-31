@@ -85,9 +85,9 @@ Win and loss are checked whenever the state changes, not only in the evening, be
 
 ## The board
 
-- Source: `map-draft/board.json`, transcribed from the one-piece scan on 2026-12-29. Terrain and roads have had one reading by eye. Rivers were cross-checked by colour detection and continuity.
+- Source: `data/board.json`, transcribed from the one-piece scan on 2026-12-29. Terrain and roads have had one reading by eye. Rivers were cross-checked by colour detection and continuity.
 - Before stage 1 uses it, terrain and roads get a second independent reading, done without looking at the first. Differences go to the owner.
-- Hex outlines are computed from the grid formula in `map-draft/lat.py` and drawn as an invisible layer over the scan. Hover shows the hex number, terrain and site name.
+- Hex outlines are computed from the grid formula in `src/engine/board.ts` and drawn as an invisible layer over the scan. Hover shows the hex number, terrain and site name.
 - River edges also carry a flow direction for rafting (r213): Tragoth east to west, Nesser north to south, Dienstal Branch into the Nesser, Largos northeast off the board.
 
 ## Interface

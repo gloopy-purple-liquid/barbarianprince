@@ -2,10 +2,10 @@
 import { hexInfo, neighbor } from '../board.ts';
 import { amount, atLeast, choose, confirm, oneOf, roll, say, type Ctx } from '../flow.ts';
 import { gainItem, loseItem, resist } from '../items.ts';
-import { allMounted, allWinged, anyMount, cost, followers, gainGold, isA, isUp, join, newHorse, pay, prince, princeDies, removeFromParty, scatter, settleLoads, stranded, strip, trueLove, wits, wound } from '../party.ts';
+import { allMounted, anyMount, cost, followers, gainGold, isA, isUp, join, newHorse, pay, prince, princeDies, removeFromParty, scatter, settleLoads, stranded, strip, trueLove, wits, wound } from '../party.ts';
 import { eventHex, memory, settled, transport } from '../places.ts';
 import { anyItem, anyOf, CLERGY, LEARNED, MAGIC } from '../possessions.ts';
-import { battle, encounter, onto, remaining, runRef, victim, type Encounter, type EncounterOptions } from '../refs.ts';
+import { battle, encounter, fly, onto, remaining, ride, runRef, victim, type Encounter, type EncounterOptions } from '../refs.ts';
 import { buyMounts } from '../town.ts';
 import { escape, follow, hide } from '../travel.ts';
 import { rollItem, rollWealth } from '../treasure.ts';
@@ -15,8 +15,6 @@ import { make, makeMany, mod } from './build.ts';
 import { runSection } from './index.ts';
 import { find as found } from './places.ts';
 
-const ride = { id: 'ride', label: 'Ride away', ref: 'r312' };
-const fly = (ctx: Ctx) => (allWinged(ctx.s) ? [{ id: 'fly', label: 'Fly away', ref: 'r313' }] : []);
 /** One die against wit & wiles. True when it is higher, or as high if `equal`. */
 export function* outwits(ctx: Ctx, section: string, question: string, equal = false, mods: { label: string; value: number }[] = []): Flow<boolean> {
   const w = wits(ctx.s);
@@ -163,7 +161,7 @@ export function* e020(ctx: Ctx): Flow<Outcome> {
 export function* e021(ctx: Ctx): Flow<Outcome> {
   const { total } = yield* roll(ctx, 2, 'How many warrior monks? (half the dice, rounded up)', { section: 'e021' }), n = Math.ceil(total / 2);
   const mounted = yield* atLeast(ctx, 'e021', 4, 'Are they mounted?');
-  return yield* encounter(ctx, { section: 'e021', foes: makeMany(n, i => make(ctx, `Warrior monk ${i}`, 'monk', 6, 6, 10, mounted)) }, { shortcuts: [...(anyMount(ctx.s) && !mounted ? [ride] : []), ...fly(ctx)] });
+  return yield* encounter(ctx, { section: 'e021', foes: makeMany(n, i => make(ctx, `Warrior monk ${i}`, 'monk', 6, 6, 10, mounted)) }, { shortcuts: [...(anyMount(ctx.s) && !mounted ? [ride] : []), ...fly(ctx.s)] });
 }
 
 // ---- The wizard (e023, e025)
@@ -214,7 +212,8 @@ export function* e048(ctx: Ctx): Flow<Outcome> {
 export function* e049(ctx: Ctx): Flow<Outcome> {
   const { s } = ctx, man = make(ctx, 'Minstrel', 'human', 2, 3, 0);
   if (s.today.mealOver) {
-    if (yield* confirm(ctx, 'e049', 'The songs are over, and the minstrel lingers by the fire.', 'Talk with him (r341)', 'Say goodnight')) yield* runRef(ctx, 'r341', { section: 'e049', foes: [man], *onJoined(_c, joined) { for (const j of joined) j.song = true; } });
+    if (yield* confirm(ctx, 'e049', 'The songs are over, and the minstrel lingers by the fire.', 'Talk with him (r341)', 'Say goodnight'))
+      yield* runRef(ctx, 'r341', { section: 'e049', foes: [man], *onJoined(_c, joined) { for (const j of joined) j.song = true; } });
     return 'done';
   }
   const a = yield* choose(ctx, 'e049', 'You meet a travelling minstrel. If you feed him tonight, he will sing, and nobody will desert.', [
@@ -253,8 +252,14 @@ export function* e053(ctx: Ctx): Flow<Outcome> {
       }
       if (gained && (total === 9 || total === 5)) continue;
       if (gained) return yield* site(total);
-      const where = { 2: 'at a small altar', 3: 'at unknown ruins', 4: 'at the entrance to cave tombs', 9: 'hidden by the trees', 10: 'at a small building', 11: 'near a place where you sense magic', 12: 'near a place of hidden magic' }[total] ?? 'in open ground';
-      const a = yield* choose(ctx, 'e053', `They camp ${where}. There are ${camp.foes.length} of them.`, [{ id: 'fight', label: start === 'weSurprise' ? 'Surprise them and fight' : 'Attack them' }, { id: 'leave', label: start === 'weSurprise' ? 'Slip away to another hex' : 'Hide until tomorrow' }]);
+      const where = {
+        2: 'at a small altar', 3: 'at unknown ruins', 4: 'at the entrance to cave tombs',
+        9: 'hidden by the trees', 10: 'at a small building', 11: 'near a place where you sense magic', 12: 'near a place of hidden magic',
+      }[total] ?? 'in open ground';
+      const a = yield* choose(ctx, 'e053', `They camp ${where}. There are ${camp.foes.length} of them.`, [
+        { id: 'fight', label: start === 'weSurprise' ? 'Surprise them and fight' : 'Attack them' },
+        { id: 'leave', label: start === 'weSurprise' ? 'Slip away to another hex' : 'Hide until tomorrow' },
+      ]);
       if (a === 'leave') return start === 'weSurprise' ? yield* escape(ctx) : yield* hide(ctx);
       let won = false;
       const enc: Encounter = { ...camp, *onKilled(ctx) { won = true; if (camp.onKilled) yield* camp.onKilled(ctx); } };
@@ -456,7 +461,7 @@ export function* e080(ctx: Ctx): Flow<Outcome> {
 }
 export function* e081(ctx: Ctx): Flow<Outcome> {
   const { total: n } = yield* roll(ctx, 1, 'How many soldiers?', { section: 'e081' });
-  return yield* encounter(ctx, { section: 'e081', foes: makeMany(n, i => make(ctx, i === 1 ? 'Patrol leader' : `Soldier ${i - 1}`, 'human', 6, 5, i === 1 ? 10 : 4, true)) }, { shortcuts: fly(ctx) });
+  return yield* encounter(ctx, { section: 'e081', foes: makeMany(n, i => make(ctx, i === 1 ? 'Patrol leader' : `Soldier ${i - 1}`, 'human', 6, 5, i === 1 ? 10 : 4, true)) }, { shortcuts: fly(ctx.s) });
 }
 export function* e082(ctx: Ctx): Flow<Outcome> {
   const { s } = ctx, first = followers(s).filter(c => isA(c, LEARNED));

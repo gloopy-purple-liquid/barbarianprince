@@ -65,7 +65,8 @@ export function* e110(ctx: Ctx): Flow<Outcome> {
     return 'done';
   }
   const { total: far } = yield* roll(ctx, 2, 'How many hexes will it carry you?', { section: 'e110' });
-  const to = (yield { kind: 'hex', sectionId: 'e110', text: `The spirit will carry you up to ${far} hexes.`, anywhere: true, canStop: true, hexes: allHexes.filter(h => h !== s.hex && distance(s.hex, h) <= far && !s.hexMemory[h]?.barred).map(id => ({ id, lost: null, event: 0 })) }) as string;
+  const hexes = allHexes.filter(h => h !== s.hex && distance(s.hex, h) <= far && !s.hexMemory[h]?.barred).map(id => ({ id, lost: null, event: 0 }));
+  const to = (yield { kind: 'hex', sectionId: 'e110', text: `The spirit will carry you up to ${far} hexes.`, anywhere: true, canStop: true, hexes }) as string;
   if (to === 'stop') return 'done';
   yield* moveTo(ctx, to, 'e110');
   memory(s).visited = true;

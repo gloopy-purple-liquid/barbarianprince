@@ -41,7 +41,8 @@ export function Manual({ p, no }: { p: Extract<Prompt, { kind: 'manual' }>; no: 
       <details><summary>Someone joins you</summary>
         <div class="fields">
           <label>Name<input value={newcomer.name} onInput={ev => setNewcomer({ ...newcomer, name: ev.currentTarget.value })} /></label>
-          <label>Kind<select value={newcomer.kind} onChange={ev => setNewcomer({ ...newcomer, kind: ev.currentTarget.value })}>{['human', 'guide', 'priest', 'monk', 'magician', 'wizard', 'witch', 'elf', 'dwarf', 'halfling', 'other'].map(k => <option>{k}</option>)}</select></label>
+          <label>Kind<select value={newcomer.kind} onChange={ev => setNewcomer({ ...newcomer, kind: ev.currentTarget.value })}>
+            {['human', 'guide', 'priest', 'monk', 'magician', 'wizard', 'witch', 'elf', 'dwarf', 'halfling', 'other'].map(k => <option>{k}</option>)}</select></label>
           {num('Combat skill', newcomer.skill, skill => setNewcomer({ ...newcomer, skill }), 0)}
           {num('Endurance', newcomer.endurance, endurance => setNewcomer({ ...newcomer, endurance }), 1)}
           {num('Gold a day', newcomer.wage, wage => setNewcomer({ ...newcomer, wage }), 0)}
@@ -50,8 +51,10 @@ export function Manual({ p, no }: { p: Extract<Prompt, { kind: 'manual' }>; no: 
       </details>
       <details><summary>Possessions, place and time</summary>
         <div class="fields">
-          <label>Gain<select value="" onChange={ev => { if (ev.currentTarget.value) set({ possessionsAdd: [...(e.possessionsAdd ?? []), ev.currentTarget.value] }); ev.currentTarget.value = ''; }}><option value="">Choose</option>{items.map(i => <option value={i}>{itemName(i)}</option>)}</select></label>
-          <label>Lose or use up<select value="" onChange={ev => { if (ev.currentTarget.value) set({ possessionsRemove: toggle(e.possessionsRemove, ev.currentTarget.value) }); ev.currentTarget.value = ''; }}><option value="">Choose</option>{[...new Set(s.possessions)].map(i => <option value={i}>{itemName(i)}</option>)}</select></label>
+          <label>Gain<select value="" onChange={ev => { if (ev.currentTarget.value) set({ possessionsAdd: [...(e.possessionsAdd ?? []), ev.currentTarget.value] }); ev.currentTarget.value = ''; }}>
+            <option value="">Choose</option>{items.map(i => <option value={i}>{itemName(i)}</option>)}</select></label>
+          <label>Lose or use up<select value="" onChange={ev => { if (ev.currentTarget.value) set({ possessionsRemove: toggle(e.possessionsRemove, ev.currentTarget.value) }); ev.currentTarget.value = ''; }}>
+            <option value="">Choose</option>{[...new Set(s.possessions)].map(i => <option value={i}>{itemName(i)}</option>)}</select></label>
           <label>Move to hex<select value={e.hex ?? ''} onChange={ev => set({ hex: ev.currentTarget.value || undefined })}><option value="">Stay in {s.hex}</option>{allHexes.map(h => <option>{h}</option>)}</select></label>
           {num('Day on the time track', e.day ?? s.day, day => set({ day }), s.day)}
         </div>

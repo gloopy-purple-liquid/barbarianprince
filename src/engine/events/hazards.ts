@@ -1,15 +1,11 @@
 // Wolves, bad going and rain: e075, e078 and e079.
 import { settled } from '../places.ts';
 import { choose, roll, say, type Ctx } from '../flow.ts';
-import { allMounted, allMounts, find, followers, prince, wound } from '../party.ts';
+import { allMounted, allMounts, find, followers, prince, removeMount, wound } from '../party.ts';
 import { runRef } from '../refs.ts';
 import type { Character, Flow, GameState, Mount, Outcome } from '../types.ts';
 import { make, makeMany } from './build.ts';
 
-function drop(s: GameState, m: Mount) {
-  for (const c of s.party) if (c.mount === m) c.mount = null;
-  s.spareMounts = s.spareMounts.filter(x => x !== m);
-}
 /** The mounts you would miss least first: spares, then those of followers, then the prince's. */
 const leastMissed = (s: GameState): Mount[] => [...s.spareMounts, ...followers(s).flatMap(c => (c.mount ? [c.mount] : [])), ...(prince(s).mount ? [prince(s).mount!] : [])];
 const endEffect = (s: GameState, ...types: string[]) => { s.effects = s.effects.filter(e => !types.includes(e.type)); };
@@ -31,7 +27,7 @@ export function* e075(ctx: Ctx): Flow<Outcome> {
       *afterRound(ctx, foes) {
         const [m] = leastMissed(s);
         if (!foes.length || !m) return;
-        drop(s, m);
+        removeMount(s, m);
         say(ctx, 'e075', `The wolves kill a ${m.kind}.`);
       },
     },
@@ -57,7 +53,7 @@ export const badGoing = (s: GameState) => allMounted(s) && s.effects.some(e => e
 export function* lameHorses(ctx: Ctx): Flow {
   const { s } = ctx, { total } = yield* roll(ctx, 1, 'How many horses go lame?', { section: 'e078', mods: [{ label: 'booklet', value: -3 }] });
   const lame = leastMissed(s).filter(m => m.kind === 'horse').slice(0, Math.max(0, total));
-  lame.forEach(m => drop(s, m));
+  lame.forEach(m => removeMount(s, m));
   say(ctx, 'e078', lame.length ? `You lose ${lame.length} horse${lame.length === 1 ? '' : 's'}.` : 'Your horses come through unharmed.');
   // A new "bad going" met during this very move stays in force.
   s.effects = s.effects.filter(e => e.type !== 'badGoing' || e.untilDay > s.day);
@@ -106,7 +102,7 @@ export function* rideInRain(ctx: Ctx): Flow<boolean> {
     walk = (yield* choose(ctx, 'e079', 'It is still raining.', [
       { id: 'ride', label: 'Ride: each mount dies on a 5 or 6' }, { id: 'walk', label: 'Lead your mounts at walking speed' }])) === 'walk';
     if (!walk) for (const m of allMounts(s)) if ((yield* roll(ctx, 1, `Does a ${m.kind} catch pneumonia? 5 or 6: yes`, { section: 'e079' })).total >= 5) {
-      drop(s, m);
+      removeMount(s, m);
       say(ctx, 'e079', `A ${m.kind} falls sick and dies.`);
     }
   }
