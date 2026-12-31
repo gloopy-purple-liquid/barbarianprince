@@ -11,7 +11,7 @@ import { spot } from './lookup.ts';
 import { outlook } from './outlook.ts';
 import { Dice } from './dice.tsx';
 import { sections } from '../engine/sections.ts';
-import { act, battle, doomed, battleShut, goOn, happened, leadsOn, leaveField, mourned, now, rolling, takeBack, target, throwDice, thrown, turning, weighing } from './store.ts';
+import { act, battle, battleShut, ended, goOn, happened, leadsOn, leaveField, mourned, now, rolling, takeBack, target, throwDice, thrown, turning, weighing } from './store.ts';
 import { NewGame } from './app.tsx';
 
 type Of<K extends Prompt['kind']> = Extract<Prompt, { kind: K }>;
@@ -104,19 +104,22 @@ function Travel({ p, no, from }: { p: Of<'hex'>; no: number; from: string }) {
     })}{p.canStop && <button onClick={e => act(no, 'stop', e)}>Stop here for today</button>}</div></>;
 }
 
-/** All is lost: a skull comes up over the whole screen. */
-export function Doom() {
-  const r = now.value!.state.result!, box = useRef<HTMLDialogElement>(null);
+/** The end, over the whole screen: a skull when all is lost, the crown when the kingdom is won back. */
+export function Finale() {
+  const { state } = now.value!, r = state.result!, box = useRef<HTMLDialogElement>(null), left = 70 - state.day;
   useLayoutEffect(() => box.current!.showModal(), []);
   return (
-    <dialog class="doom" ref={box} aria-labelledby="doom" onCancel={e => { e.preventDefault(); mourned.value = true; }}>
-      <img src="minis/skull.webp" alt="A skull" />
-      <div class="epitaph"><h2 id="doom">You have lost</h2><p>{r.reason}</p><NewGame /><button class="quiet" onClick={() => { mourned.value = true; }}>Look at the table</button></div>
+    <dialog class={r.won ? 'doom glory' : 'doom'} ref={box} aria-labelledby="doom" onCancel={e => { e.preventDefault(); mourned.value = true; }}>
+      {r.won && <span class="rays" aria-hidden="true" />}
+      <img src={r.won ? 'minis/crown.webp' : 'minis/skull.webp'} alt={r.won ? 'The crown of the Northlands, on a heap of gold' : 'A skull'} />
+      <div class="epitaph"><h2 id="doom">{r.won ? 'You have won' : 'You have lost'}</h2><p>{r.reason}</p>
+        {r.won && <p>It took you {state.day} day{state.day === 1 ? '' : 's'}{left > 0 ? `, with ${left} to spare` : ''}.</p>}
+        <NewGame /><button class="quiet" onClick={() => { mourned.value = true; }}>Look at the table</button></div>
     </dialog>
   );
 }
 function End() {
-  if (doomed.value) return null;
+  if (ended.value) return null;
   const { state } = now.value!, r = state.result!;
   return <div class="end"><h2>{r.won ? 'You have won' : 'You have lost'}</h2><p>{r.reason}</p><p>Your quest ended in {calendar(state.day).toLowerCase()}, after {state.day} day{state.day === 1 ? '' : 's'}. The whole story is under Journey.</p><NewGame /></div>;
 }

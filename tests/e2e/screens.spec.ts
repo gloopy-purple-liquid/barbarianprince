@@ -99,6 +99,26 @@ test('Flee rolls for it, and the last roll stays on the table until you go on', 
   await expect(page.locator('[data-prompt]')).toBeVisible();
 });
 
+test('a target chosen in one game is forgotten in the next', async ({ page }) => {
+  const one = twoFoes(), foes = (p: Prompt) => (p as Extract<Prompt, { kind: 'match' }>).theirs;
+  let other: Save | null = null; // another fight at the same step, against others
+  for (let seed = 1; seed < 20000 && !other; seed++) {
+    const g = Game.start(seed, {}, playGame);
+    for (let n = 0, r = seed; n < one.save.answers.length && g.prompt.kind !== 'over'; n++) {
+      const p = g.prompt, free = p.kind === 'choose' ? p.options.filter(o => !o.disabled) : [];
+      r = (r * 1103515245 + 12345) % 2147483648;
+      g.answer(g.promptNo, p.kind === 'choose' ? free[(r >> 8) % free.length].id : p.kind === 'hex' ? p.hexes[(r >> 8) % p.hexes.length].id : p.kind === 'amount' ? p.min : p.kind === 'match' ? p.suggested : p.kind === 'manual' ? {} : null);
+    }
+    if (g.prompt.kind === 'match' && g.save().answers.length === one.save.answers.length && !foes(g.prompt).some(f => foes(one.prompt).some(o => o.id === f.id))) other = g.save();
+  }
+  expect(other).not.toBeNull();
+  await open(page, one.save);
+  await page.locator(`[data-id="${foes(one.prompt)[1].id}"]`).click();
+  await page.evaluate(s => { const own = JSON.parse(localStorage['bp.save']); localStorage['bp.save'] = JSON.stringify({ ...s, version: own.version }); dispatchEvent(new StorageEvent('storage', { key: 'bp.save', newValue: localStorage['bp.save'] })); }, other as unknown as Record<string, unknown>);
+  await expect(page.getByRole('alert')).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Fight', exact: true })).toBeEnabled();
+});
+
 for (const size of [{ width: 1440, height: 900 }, { width: 390, height: 800 }]) test(`every figure in a crowd can be reached at ${size.width} wide`, async ({ page }) => {
   await page.setViewportSize(size);
   const { save, state } = find((p, s) => p.kind === 'match' && s.fight!.foes.length >= 6, ['travel', 'fight', 'prince']);
@@ -152,6 +172,41 @@ test('the end tells why, how long, and offers another game', async ({ page }) =>
   await expect(page.locator('.end')).toContainText(`after ${state.day} day`);
   await page.locator('.end').getByRole('button', { name: 'New game' }).click();
   await expect(page.getByRole('button', { name: 'Go on' })).toBeVisible();
+});
+
+/** A won game: 500 gold is put in the purse by hand, and then the Prince is north of the river. */
+function winner(): { save: Save; state: Readonly<GameState> } {
+  const { save } = find((p, s) => p.kind === 'manual' && s.party[0].gold >= 0, ['hand']), g = Game.load(save, playGame);
+  g.answer(g.promptNo, { gold: 500 });
+  for (let n = 0; n < 300 && g.prompt.kind !== 'over'; n++) {
+    const p = g.prompt;
+    g.answer(g.promptNo, p.kind === 'choose' ? (['travel', 'evade'].find(id => p.options.some(o => o.id === id && !o.disabled)) ?? p.options.find(o => !o.disabled)!.id)
+      : p.kind === 'hex' ? [...p.hexes].sort((a, b) => a.id.slice(2).localeCompare(b.id.slice(2)))[0].id : p.kind === 'amount' ? p.min : p.kind === 'match' ? p.suggested : p.kind === 'manual' ? {} : null);
+  }
+  if (!g.state.result?.won) throw new Error('not won');
+  return { save: g.save(), state: g.state };
+}
+
+test('whoever wins sees the crown, and can go back to the table', async ({ page }) => {
+  const { save, state } = winner();
+  await open(page, save);
+  const glory = page.getByRole('dialog', { name: 'You have won' });
+  await expect(glory.getByRole('img', { name: /crown/ })).toBeVisible();
+  await expect(glory).toContainText(state.result!.reason);
+  await expect(glory).toContainText(`It took you ${state.day} day`);
+  await expect(glory.getByRole('button', { name: 'New game' })).toBeInViewport();
+  await glory.getByRole('button', { name: 'Look at the table' }).click();
+  await expect(page.locator('.end')).toContainText('You have won');
+});
+
+test('the party page shows a figure for everyone', async ({ page }) => {
+  const { save, state } = find((p, s) => p.sectionId === 'r203' && p.kind === 'choose' && s.party.length > 2, ['travel', 'talk', 'eat', 'yes']);
+  await open(page, save);
+  await page.getByRole('tab', { name: 'Party' }).click();
+  const all = page.getByRole('tabpanel').locator('.company li');
+  await expect(all).toHaveCount(state.party.length);
+  for (const [i, c] of state.party.entries()) await expect(all.nth(i)).toContainText(c.name);
+  await expect.poll(() => all.locator('img').evaluateAll(a => a.every(i => (i as HTMLImageElement).naturalWidth > 0))).toBe(true);
 });
 
 test('the last blow is seen before the skull, and a new game sends it away', async ({ page }) => {
@@ -311,7 +366,7 @@ for (const auto of ['off', 'on']) test(`the first time you get lost, the rules a
   while (at(n).prompt.kind !== 'hex') n--;
   const hex = (save.answers[n] as string);
   await open(page, { ...save, answers: save.answers.slice(0, n) });
-  if (auto === 'on') await page.getByLabel('Roll routine checks').check();
+  if (auto === 'on') { await page.getByRole('button', { name: 'Menu' }).click(); await page.getByLabel('Roll routine checks').check(); await page.keyboard.press('Escape'); }
   await page.waitForTimeout(350);
   await page.locator(`[data-testid=destination][data-hex="${hex}"]`).click();
   const title = page.locator('article h2'), panel = page.locator('[data-prompt]');

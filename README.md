@@ -19,11 +19,16 @@ npm run dev
 | `npm run e2e` | Browser tests (first run `npx playwright install chromium-headless-shell`) |
 | `npm run autoplay -- 5000` | Plays 5,000 random games and checks the state after every choice |
 | `npm run stress -- 50` | Drops 50 varied parties into every event and plays on |
-| `npm run build` | Builds the site into `dist/` |
+| `npm run build` | Builds the site into `dist/`. Set `SITE_URL` to the address it will have, so that shared links show a picture |
+
+## Hosting
+
+The site is plain files. On Cloudflare Pages the build command is `npm run build` and the output folder is `dist`. `public/_headers` sets the security headers and caching there.
 
 ## Where the rules come from
 
 - `tools/minis/` holds the miniatures and the dice, sculpted as formulas after the box cover and the metal figure that came with the game. `npm run minis` renders them to `public/minis/`.
+- `tools/table.mjs` draws the wooden table, and `tools/share.mjs` makes the picture for shared links and the browser icon.
 - The skull shown when you lose is rendered by `tools/minis/skull.mjs` from "Skull - Realistic" in Blender Studio's Human Base Meshes (Dan Ulrich, Paul Kotelevets, Tonatiuh de San Julián, Julien Kaspar), which is public domain (CC0).
 - `sources/` holds the original files. `data/sections/` is generated from them by `npm run import-text`.
 - `data/text-fixes.json` lists every typing error corrected in the retyped booklets.

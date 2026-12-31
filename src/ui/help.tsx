@@ -25,6 +25,7 @@ export function Help() {
         <li>Before you roll, the table shows your row or column. Afterwards it shows your result.</li>
         <li>Key, above the map, explains the pictures. Find me brings you back to the Prince.</li>
         <li>Party shows who is with you and what you carry. Journey lists everything that has happened.</li>
+        <li>Menu turns the sound on or off, starts a new game, and lets you report a problem.</li>
         <li>The game saves itself in this browser.</li>
       </ul>
     </article>
