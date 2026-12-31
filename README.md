@@ -25,7 +25,7 @@ npm run dev
 
 ## Hosting
 
-The site is plain files. On Cloudflare Pages the build command is `npm run build` and the output folder is `dist`. `public/_headers` sets the security headers and caching there.
+The site is plain files, served by a Cloudflare Worker (`wrangler.jsonc`). Cloudflare runs `npm run build` and publishes `dist` after every change to `main`. `public/_headers` sets the security headers and caching there.
 
 `functions/api/record.ts` stores one line for each game started, game ended and error on the page, in Cloudflare's Analytics Engine. It needs a binding: in the Pages project, Settings > Bindings > Add > Analytics engine, with the variable name `RECORDS` and the dataset `barbarian_prince`, and then a new deployment. Without it nothing is stored. The columns are:
 
