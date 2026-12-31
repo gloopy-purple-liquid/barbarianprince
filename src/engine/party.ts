@@ -130,8 +130,10 @@ export function bury(ctx: Ctx, gold: number, items: string[]) {
   if (!what) return;
   prince(s).gold -= gold;
   for (const i of items) loseItem(s, i);
+  const teeth = items.includes('e141') ? s.teeth : 0;
+  s.teeth -= teeth;
   if (s.today.noCache) { say(ctx, 'e086', `Left behind in the snow: ${what}.`); return; }
-  (memory(s).caches ??= []).push({ gold, items });
+  (memory(s).caches ??= []).push({ gold, items, ...(teeth ? { teeth } : {}) });
   say(ctx, 'r214', `Hidden in a cache in hex ${s.hex}: ${what}.`);
 }
 

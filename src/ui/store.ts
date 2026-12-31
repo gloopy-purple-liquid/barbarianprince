@@ -8,8 +8,6 @@ import { pageTables } from './pages.ts';
 import { spot, tablePage, type Spot } from './lookup.ts';
 
 const SAVE = 'bp.save', LAST = 'bp.lastResult', AUTO = 'bp.autoRoll', KEY = 'bp.mapKey', SOUND = 'bp.sound';
-/** Earlier versions that play exactly like this one: only the page or the words beside a choice have changed. */
-const SAME_RULES: string[] = ['5c295a74c779', 'c4479a72432e'];
 /** How a game stands, in short. After a change to the rules, a save goes on if playing it again ends up in the same place. */
 function standing(g: Game) {
   const { day, hex, food, party, spareMounts, possessions } = g.state, people = party.map(c => [c.name, c.gold, c.wounds, c.endurance, c.skill, !!c.mount]);
@@ -264,8 +262,8 @@ export function resume() {
   const text = read(SAVE);
   if (!text) return;
   try {
-    const save = JSON.parse(text) as Save & { standing?: string }, older = save.version !== ENGINE_VERSION && !SAME_RULES.includes(save.version) && !!save.standing;
-    if (older || SAME_RULES.includes(save.version)) save.version = ENGINE_VERSION;
+    const save = JSON.parse(text) as Save & { standing?: string }, older = save.version !== ENGINE_VERSION && !!save.standing;
+    if (older) save.version = ENGINE_VERSION;
     const g = Game.load({ ...save, answers: Array.isArray(save.answers) ? [] : save.answers }, playGame);
     try { for (const a of save.answers) { note(g); g.answer(g.promptNo, a); } } catch (e) { throw older ? new SaveVersionError('The rules have changed.', { cause: e }) : e; }
     if (older && standing(g) !== save.standing) throw new SaveVersionError('The rules have changed.');

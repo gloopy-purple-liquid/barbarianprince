@@ -16,8 +16,7 @@ export function Manual({ p, no }: { p: Extract<Prompt, { kind: 'manual' }>; no: 
   const [newcomer, setNewcomer] = useState({ name: '', kind: 'human', skill: 3, endurance: 4, wage: 0, mounted: false });
   const [foe, setFoe] = useState({ name: 'Enemy', count: 1, skill: 4, endurance: 4, wealth: 0, start: 'weFirst' as FightStart });
   const set = (x: Partial<ManualEdit>) => setE({ ...e, ...x });
-  const num = (label: string, value: number, on: (n: number) => void, min?: number) => (
-    <label>{label}<input type="number" value={value} min={min} onInput={ev => on(ev.currentTarget.valueAsNumber || 0)} /></label>);
+  const num = (label: string, value: number, on: (n: number) => void, min?: number) => <Num key={label} label={label} start={value} on={on} min={min} />;
   const submit = (extra: Partial<ManualEdit>, ev: Event) => {
     const done: ManualEdit = { ...e, ...extra, ...(newcomer.name.trim() ? { add: [{ ...newcomer, name: newcomer.name.trim(), wage: newcomer.wage || undefined }] } : {}) };
     const bad = invalid(p, done, s);
@@ -82,6 +81,12 @@ export function Manual({ p, no }: { p: Extract<Prompt, { kind: 'manual' }>; no: 
       </div>
     </div>
   );
+}
+
+/** Keeps what was typed as it is: a minus sign alone is not a number yet. */
+function Num({ label, start, on, min }: { label: string; start: number; on: (n: number) => void; min?: number }) {
+  const [text, setText] = useState(String(start));
+  return <label>{label}<input type="number" value={text} min={min} onInput={ev => { setText(ev.currentTarget.value); on(ev.currentTarget.valueAsNumber || 0); }} /></label>;
 }
 
 /** Dice for sections played by hand. They do not touch the game. */

@@ -98,6 +98,9 @@ export function* day(ctx: Ctx): Flow {
     if (!(e instanceof DayEnds)) throw e;
     // An event may have cut a fight or a visit short.
     s.party = s.party.filter(c => !c.tooth);
+    // It had no evening either, when sunstroke passes (e121).
+    for (const c of s.party) delete c.sunstruck;
+    yield* mountsAfter(ctx, s.today.action ?? 'held');
     ctx.band = undefined;
   }
   checkWin(ctx); // the last thing gained today counts too, also on the last day
@@ -124,10 +127,14 @@ function* daytime(ctx: Ctx): Flow {
       s.today.action = a;
       const escort = s.effects.find(e => e.type === 'escort' && e.data === s.hex);
       if (escort && a === 'travel') s.today.escorted = s.today.scouted = true;
+      // Doing anything else is getting off the raft (r213). One hired today is for tomorrow (e122).
+      const raft = s.raft;
+      if (a !== 'raft') s.raft = null;
       if ((yield* act(ctx, a)) !== 'stayed') {
         if (escort && a === 'travel') s.effects = s.effects.filter(e => e !== escort);
         break;
       }
+      s.raft = raft;
       s.today.action = null;
       s.today.escorted = false;
     }

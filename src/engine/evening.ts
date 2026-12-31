@@ -3,7 +3,7 @@ import { hexInfo } from './board.ts';
 import { runSection } from './events/index.ts';
 import { amount, choose, confirm, roll, say, type Ctx } from './flow.ts';
 import { gainItem, loseItem } from './items.ts';
-import { allMounts, cost, find, followers, haggling, isA, isUp, effectiveSkill, pay, prince, removeFromParty, trueLove, wits, wound, removeMount } from './party.ts';
+import { allMounts, cost, find, followers, gainGold, haggling, isA, isUp, effectiveSkill, pay, prince, removeFromParty, trueLove, wits, wound, removeMount } from './party.ts';
 import { settled, siteOf } from './places.ts';
 import { medicine } from './possessions.ts';
 import { itemName, ITEM_SECTION } from './sections.ts';
@@ -249,8 +249,8 @@ export function* sellTrophies(ctx: Ctx): Flow {
   for (const [item, gold] of Object.entries(TROPHIES))
     while (s.possessions.includes(item) && (yield* confirm(ctx, ITEM_SECTION[item], `Someone here would pay ${gold} gold for the ${itemName(item)}.`, 'Sell it', 'Keep it'))) {
       loseItem(s, item);
-      prince(s).gold += gold;
       say(ctx, ITEM_SECTION[item], `You sell the ${itemName(item)} for ${gold} gold.`);
+      yield* gainGold(ctx, gold, ITEM_SECTION[item]);
     }
 }
 function* market(ctx: Ctx): Flow {

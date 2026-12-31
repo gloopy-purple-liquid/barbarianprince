@@ -2,7 +2,7 @@
 import { hexInfo } from '../board.ts';
 import { amount, atLeast, choose, confirm, roll, say, type Ctx } from '../flow.ts';
 import { loseMounts } from '../evening.ts';
-import { allMounts, cost, find, followers, newHorse, pay, prince, removeFromParty, trueLove, wound } from '../party.ts';
+import { allMounts, cost, find, followers, gainGold, newHorse, pay, prince, removeFromParty, trueLove, wound } from '../party.ts';
 import type { Flow, GameState } from '../types.ts';
 import { fined } from './captivity.ts';
 import { runSection } from './index.ts';
@@ -50,9 +50,9 @@ export function* dawn(ctx: Ctx): Flow {
       }
       case 'e151': {
         const { total } = yield* roll(ctx, 1, 'How many hundred gold are you given?', { section: 'e151' });
-        prince(s).gold += total * 100;
-        say(ctx, 'e151', `You are given ${total * 100} gold, and an escort for the day you leave.`);
+        say(ctx, 'e151', 'You are given gold, and an escort for the day you leave.');
         s.effects.push({ type: 'escort', untilDay: Infinity, data: d.hex });
+        yield* gainGold(ctx, total * 100, 'e151');
       }
     }
   }
@@ -62,7 +62,7 @@ export function* dawn(ctx: Ctx): Flow {
 export function* mountsAfter(ctx: Ctx, action: string): Flow {
   const { s } = ctx;
   for (const [id, how] of [['e077', 'runs off, half tamed'], ['e095', 'dies of exhaustion']]) {
-    const e = s.effects.find(e => e.type === id && e.untilDay === s.day);
+    const e = s.effects.find(e => e.type === id && e.untilDay <= s.day); // the arch may have skipped the day itself (e045)
     if (!e) continue;
     s.effects = s.effects.filter(x => x !== e);
     const ids = e.data as string[];

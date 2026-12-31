@@ -5,7 +5,7 @@ import { tower } from './events/places.ts';
 import { loseMounts } from './evening.ts';
 import { badGoing, lameHorses, rideInRain } from './events/hazards.ts';
 import { atLeast, choose, roll, say, turnTo, type Ctx } from './flow.ts';
-import { allMounts, allWinged, flyingCapacity, followers, goods, isA, join, newId, partySpeed, removeFromParty, scatter, settleLoads, stranded, wound } from './party.ts';
+import { allMounts, allWinged, find, flyingCapacity, followers, goods, isA, join, newId, partySpeed, removeFromParty, scatter, settleLoads, stranded, wound } from './party.ts';
 import { hiddenAt, memory, settled } from './places.ts';
 import { riverSides } from './river.ts';
 import { newCharacter } from './state.ts';
@@ -28,8 +28,12 @@ export function* moveTo(ctx: Ctx, to: HexId, section: string): Flow {
       if (yield* atLeast(ctx, 'e011', 6, 'Does the farmer’s youngest son come with you?'))
         join(ctx, [newCharacter(newId(s, 'c'), 'Farmer’s son', 'human', 3, 4, { guide: true, guideNear: from, guideWithin: 2 })], { type: 'free' }, 'e011');
     }
-    const home = s.effects.find(e => e.type === 'elope' && e.data === from);
-    if (home) { s.effects = s.effects.filter(e => e !== home); yield* elope(ctx); }
+    for (const e of s.effects.filter(e => e.type === 'elope')) {
+      const { home, id } = e.data as { home: HexId; id: string };
+      if (home !== from) continue;
+      s.effects = s.effects.filter(x => x !== e);
+      if (find(s, id)) yield* elope(ctx); // she may have been lost before you left
+    }
     s.cameFrom = from;
     s.blocked = null;
   }

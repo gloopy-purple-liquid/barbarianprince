@@ -6,7 +6,7 @@ import { tables } from './tables.ts';
 import { loot } from './treasure.ts';
 import type { Character, FightStart, Flow, Mod } from './types.ts';
 
-export function strikeMods(striker: Character, target: Character, extra: Mod[] = []): Mod[] {
+function strikeMods(striker: Character, target: Character, extra: Mod[] = []): Mod[] {
   return [
     { label: `${striker.name}'s combat skill`, value: effectiveSkill(striker) },
     { label: `${target.name}'s combat skill`, value: -effectiveSkill(target) },
@@ -16,13 +16,7 @@ export function strikeMods(striker: Character, target: Character, extra: Mod[] =
     ...extra,
   ];
 }
-export const woundsFor = (total: number) => tables.combat[total] ?? 0;
-
-export function strikeResult(striker: Character, target: Character, dice: number[]) {
-  const mods = strikeMods(striker, target);
-  const total = [...dice, ...mods.map(m => m.value)].reduce((a, b) => a + b, 0);
-  return { total, wounds: woundsFor(total), mods };
-}
+const woundsFor = (total: number) => tables.combat[total] ?? 0;
 
 export interface FightOptions {
   section: string;
@@ -77,7 +71,8 @@ export function* fight(ctx: Ctx, o: FightOptions): Flow<FightResult> {
     say(ctx, 'e151', 'Your escort rides them down.');
     for (const f of o.foes) f.wounds = f.endurance;
     if (!o.noLoot) yield* loot(ctx, o.foes, o.section);
-    return won(ctx, o);
+    rememberKilling(ctx, o);
+    return 'won';
   }
   say(ctx, o.section, { weSurprise: 'You surprise them.', weFirst: 'You strike first.', theyFirst: 'They strike first.', theySurprise: 'They surprise you.' }[o.start]);
   s.fight = { ours: s.party.filter(able), foes: o.foes };
@@ -85,15 +80,14 @@ export function* fight(ctx: Ctx, o: FightOptions): Flow<FightResult> {
   try {
     gear = yield* prepare(ctx, o);
     result = yield* rounds(ctx, o, able, gear);
-  } finally { s.fight = null; } // also when the day ends in the middle of it
+  } finally { s.fight = null; rememberKilling(ctx, o); } // also when the day ends in the middle of it
   yield* putAway(ctx, gear);
-  return result === 'won' ? won(ctx, o) : result;
+  return result;
 }
 /** Killing in a hidden town or temple is not forgotten (e066, e070). */
-function won(ctx: Ctx, o: FightOptions): FightResult {
+function rememberKilling(ctx: Ctx, o: FightOptions) {
   const hidden = ctx.s.hexMemory[ctx.s.hex]?.hidden;
   if (hidden && o.foes.some(isDead)) ctx.s.hexMemory[ctx.s.hex].shunned = true;
-  return 'won';
 }
 
 function* rounds(ctx: Ctx, o: FightOptions, able: (c: Character) => boolean, gear: Gear): Flow<FightResult> {
@@ -102,7 +96,7 @@ function* rounds(ctx: Ctx, o: FightOptions, able: (c: Character) => boolean, gea
   let weFirst = o.start === 'weSurprise' || o.start === 'weFirst', bombed = false;
   if (o.start === 'theySurprise') {
     const b = yield* theirBomb(ctx, o);
-    if (b === 'fled') return 'escaped';
+    if (b === 'fled') { leaveTheDead(ctx, ourStart); return 'escaped'; }
     bombed = b === 'thrown';
   }
   if (o.start === 'weSurprise') bombed = yield* ourBomb(ctx, o);

@@ -95,7 +95,8 @@ export interface HexMemory {
   secret?: 'mines' | 'halflings';
   hidden?: Hidden;
   clues?: Clue[];
-  caches?: { gold: number; items: string[] }[];
+  /** `teeth`: how many hydra's teeth are in the box, if it is here (e141). */
+  caches?: { gold: number; items: string[]; teeth?: number }[];
   /** The farmer's youngest son may come along when you leave (e011). */
   farmSon?: boolean;
   /** The Goblin King's keep: coming back means capture (e054). */
