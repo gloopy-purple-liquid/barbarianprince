@@ -3,7 +3,7 @@ import { allHexes, allSites, nearest, neighbor } from '../board.ts';
 import { FIRST, choose, confirm, DayEnds, oneOf, passDays, roll, say, type Ctx } from '../flow.ts';
 import { gainItem, gainTeeth, resist } from '../items.ts';
 import { find, followers, gainGold, isA, isDead, isUp, newHorse, prince, princeDies, removeFromParty, scatter, settleLoads, strip, wits, wound } from '../party.ts';
-import { eventHex, memory } from '../places.ts';
+import { eventHex, memory, nearestTemple } from '../places.ts';
 import { anyItem, anyOf, CLERGY, LEARNED, MAGIC } from '../possessions.ts';
 import { battle, runRef } from '../refs.ts';
 import { searchRuins } from '../town.ts';
@@ -166,7 +166,7 @@ export function* e042(ctx: Ctx): Flow<Outcome> {
   const to = yield* choose(ctx, 'e042', 'The alcove can send you before someone for an audience, once.', [
     { id: 'e155', label: 'A High Priest' }, { id: 'e156', label: 'The mayor of a town' }, { id: 'e160', label: 'Lady Aeravir of Aeravir Castle' }, { id: 'e161', label: 'Count Drogat of Drogat Castle' }, { id: 'none', label: 'Nobody' }]);
   if (to === 'none') return 'dayOver';
-  yield* before(ctx, { e155: nearest(s.hex, allSites('temple')), e156: nearest(s.hex, allSites('town')), e160: '1923', e161: '0323' }[to]!, to);
+  yield* before(ctx, { e155: nearestTemple(s), e156: nearest(s.hex, allSites('town')), e160: '1923', e161: '0323' }[to]!, to);
   return 'dayOver';
 }
 export function* e043(ctx: Ctx): Flow<Outcome> {

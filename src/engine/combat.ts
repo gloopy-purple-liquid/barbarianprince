@@ -112,7 +112,7 @@ function* rounds(ctx: Ctx, o: FightOptions, able: (c: Character) => boolean, gea
     if (!ours.length || (!up.length && !theirs.some(isUp))) return 'over'; // nobody is left standing
     if (o.over?.()) return 'over';
     if (s.fight) s.fight.ours = [...new Set([...s.fight.ours, ...ours])]; // those who came in later
-    const canEscape = !free && !o.noEscape && up.length > 0 && !s.today.stranded;
+    const canEscape = !free && !o.noEscape && up.some(c => !c.tooth) && !s.today.stranded;
     const a = yield { kind: 'match', sectionId: 'r220', ours: [...ours], theirs, suggested: suggest(ours, theirs), canEscape };
     const fleeing = a === 'escape', targets = a as Record<string, string>;
     // When fleeing nobody is matched up again: they strike whoever is in front of them.
@@ -122,7 +122,7 @@ function* rounds(ctx: Ctx, o: FightOptions, able: (c: Character) => boolean, gea
     for (const side of free ? [weFirst] : [weFirst, !weFirst]) {
       if (side) {
         if (fleeing) {
-          if (!here().some(isUp)) continue; // struck down before they could run (r221b)
+          if (!here().some(c => isUp(c) && !c.tooth)) continue; // struck down before they could run (r221b)
           if ((yield* roll(ctx, 1, 'Escape the battle? 4 or more: yes', { section: 'r220' })).total >= 4) {
             leaveTheDead(ctx, ourStart);
             say(ctx, o.section, 'You escape the battle.');

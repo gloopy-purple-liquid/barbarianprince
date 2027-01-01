@@ -40,8 +40,9 @@ export function distance(a: HexId, b: HexId): number {
 export const allSites = (site: Site) => allHexes.filter(h => hexInfo(h).site === site);
 /** Ties go to the first, which is the lowest hex number in the lists here. */
 export const nearest = (from: HexId, hexes: HexId[]) => hexes.reduce((a, b) => (distance(from, b) < distance(from, a) ? b : a));
-const settlements = allHexes.filter(isSettlement);
-export function nearestSettlement(h: HexId) {
+const printed = allHexes.filter(isSettlement);
+/** The nearest of these, or of those on the map. */
+export function nearestSettlement(h: HexId, settlements = printed) {
   const id = nearest(h, settlements);
   return { id, distance: distance(h, id) };
 }

@@ -3,7 +3,7 @@ import { hexInfo } from './board.ts';
 import { runSection } from './events/index.ts';
 import { FIRST, amount, choose, confirm, roll, say, type Ctx } from './flow.ts';
 import { gainItem, loseItem } from './items.ts';
-import { buySome, allMounts, cost, find, followers, gainGold, haggling, isA, isUp, effectiveSkill, mayDesert, pay, prince, removeFromParty, wits, wound, removeMount } from './party.ts';
+import { buySome, allMounts, cost, feed, find, followers, gainGold, haggling, isA, isUp, effectiveSkill, mayDesert, pay, prince, removeFromParty, wits, wound, removeMount } from './party.ts';
 import { settled, siteOf } from './places.ts';
 import { LEARNED, medicine } from './possessions.ts';
 import { itemName, ITEM_SECTION } from './sections.ts';
@@ -95,12 +95,11 @@ function affordable(s: GameState, n: number): number {
   while (n > 0 && price(s, n) > prince(s).gold) n--;
   return n;
 }
-const feed = (c: { starvedDays: number }, days: number) => { c.starvedDays = Math.max(0, c.starvedDays - days); };
 
 function* feedPeople(ctx: Ctx): Flow {
   if (ctx.s.today.guest || ctx.s.today.fed) {
     ctx.s.today.peopleServed = true;
-    for (const c of ctx.s.party) feed(c, 1);
+    for (const c of ctx.s.party) feed(c);
     say(ctx, 'r215', 'You all eat your fill at no cost.');
     return;
   }

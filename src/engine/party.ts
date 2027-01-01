@@ -17,6 +17,14 @@ export function removeMount(s: GameState, m: Mount) {
   s.spareMounts = s.spareMounts.filter(x => x !== m);
 }
 
+/** Every mount is lost but the one the prince rides: his own, or else the best of the spare ones (e016, e035). */
+export function keepOwnMount(s: GameState) {
+  const best = [...s.spareMounts].sort((a, b) => mountCarries(b) - mountCarries(a) || +(b.kind === 'pegasus') - +(a.kind === 'pegasus'));
+  s.spareMounts = prince(s).mount ? [] : best.slice(0, 1);
+}
+/** A meal takes away one day of hunger, a double one two (r216). */
+export const feed = (c: { starvedDays: number }, days = 1) => { c.starvedDays = Math.max(0, c.starvedDays - days); };
+
 export const isDead = (c: Character) => c.wounds >= c.endurance;
 export const isUnconscious = (c: Character) => !isDead(c) && c.wounds >= c.endurance - 1;
 export const isSerious = (c: Character) => c.wounds * 2 >= c.endurance;
@@ -242,12 +250,15 @@ export function* afterWounds(ctx: Ctx, section: string, princeWasUp: boolean): F
   const { s } = ctx, p = prince(s);
   if (isDead(p)) princeDies(ctx, 'The Barbarian Prince is dead.');
   for (const c of followers(s)) if (isDead(c)) yield* removeFromParty(ctx, c.id, 'dead', section);
-  if (princeWasUp && !isUp(p) && followers(s).some(isUp)) {
+  // Warriors raised from hydra's teeth only fight: they neither carry you nor rob you (e141).
+  if (princeWasUp && !isUp(p) && followers(s).some(c => isUp(c) && !c.tooth)) {
     say(ctx, 'r221', 'You fall unconscious.');
     const r = yield* roll(ctx, 1, 'Do your followers carry you? 4 or more: yes', { section: 'r221' });
     if (r.total <= 3) {
+      const teeth = s.party.filter(c => c.tooth);
       scatter(ctx, 'r221', 'They leave you for dead and take everything you own.');
       strip(s);
+      s.party.push(...teeth);
     }
   }
 }

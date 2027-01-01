@@ -1,6 +1,6 @@
 // Events about meeting people: e002 to e008, e018, e022, e050 to e052 and e128.
 import { hexInfo, nearestSettlement, neighbor } from '../board.ts';
-import { eventHex } from '../places.ts';
+import { eventHex, settlements } from '../places.ts';
 import { FIRST, choose, confirm, roll, say, type Ctx } from '../flow.ts';
 import { sellTrophies } from '../evening.ts';
 import { buySome, allMounted, anyMount, canRide, cost, followers, mayDesert, newHorse, pay, prince, removeFromParty, wits } from '../party.ts';
@@ -131,7 +131,7 @@ export function* e022(ctx: Ctx): Flow<Outcome> {
 }
 
 export function* e050(ctx: Ctx): Flow<Outcome> {
-  const { s } = ctx, near = nearestSettlement(eventHex(s)), known = s.hexMemory[near.id] ?? {};
+  const { s } = ctx, near = nearestSettlement(eventHex(s), settlements(s)), known = s.hexMemory[near.id] ?? {};
   if (near.distance > 3) return 'done';
   if (near.id === '0101' || near.id === '1501') return yield* runSection(ctx, 'e002');
   const mounted = (yield* roll(ctx, 1, 'Are the constables mounted? 5 or more: yes', { section: 'e050' })).total >= 5;
