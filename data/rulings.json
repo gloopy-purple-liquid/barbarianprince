@@ -869,5 +869,51 @@
   "ruling": "There, not in the hex you failed to leave.",
   "why": "They hold you in their own place.",
   "decidedBy": "project"
+ },
+ {
+  "id": "escort-leaves",
+  "sections": [
+   "e151"
+  ],
+  "issue": "Does the lord’s escort come along however you leave, and how long does it wait for you?",
+  "sources": "e151, r213, e045, e046, e072",
+  "ruling": "It comes along by land, by raft, through the arch and with the elves, and is gone once you have left the hex. It cannot go through the Gateway to Darkness.",
+  "why": "The booklet gives it to you for the day you leave the hex. The gateway lets in only one creature at a time.",
+  "decidedBy": "owner"
+ },
+ {
+  "id": "lair-night",
+  "sections": [
+   "e115",
+   "e117"
+  ],
+  "issue": "The eagles’ lair is in a hex with a town or the Goblin keep. Do you spend the night there?",
+  "sources": "e115, e117, e054, r217",
+  "ruling": "No. You pay for no rooms or stables, and the goblins do not find you.",
+  "why": "Landing at the lair takes the place of landing in the hex.",
+  "decidedBy": "owner"
+ },
+ {
+  "id": "bomb-kills",
+  "sections": [
+   "e190"
+  ],
+  "issue": "Do those killed by your nerve gas bomb count as killed by you?",
+  "sources": "e190, e161",
+  "ruling": "Yes.",
+  "why": "You hurl the bomb yourself.",
+  "decidedBy": "owner"
+ },
+ {
+  "id": "tooth-falls",
+  "sections": [
+   "e141",
+   "r331"
+  ],
+  "issue": "Do companions who leave when anyone in your party is killed also leave when an undead warrior falls?",
+  "sources": "e141, r331",
+  "ruling": "No.",
+  "why": "The warriors exist for one combat only, and disappear after it anyway.",
+  "decidedBy": "owner"
  }
 ]

@@ -242,6 +242,8 @@ export function* e046(ctx: Ctx): Flow<Outcome> {
 export function* portalAction(ctx: Ctx): Flow {
   const { s } = ctx, n = ++s.portals;
   scatter(ctx, 'e046', 'You leave your followers behind.');
+  s.today.escorted = false; // the escort cannot come either (e151)
+  s.effects = s.effects.filter(e => e.type !== 'escort');
   s.spareMounts = [];
   prince(s).mount = null;
   yield* battle(ctx, { section: 'e046', foes: makeMany(n, i => make(ctx, n > 1 ? `Guardian ${i}` : 'Guardian', 'guardian', 7, 7, 0)) }, 'theyFirst', { noEscape: true });

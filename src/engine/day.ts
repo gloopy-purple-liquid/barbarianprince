@@ -6,7 +6,7 @@ import { heldDay } from './events/captivity.ts';
 import { archAction, openBox, portalAction } from './events/delves.ts';
 import { audienceAction, barrier, coup, elvesAction, heirAction, jewels } from './events/lords.ts';
 import { wearSashes } from './items.ts';
-import { flooded, settled, siteOf } from './places.ts';
+import { aloft, flooded, settled, siteOf } from './places.ts';
 import { anyOf, MAGIC, morningUses, usePossession } from './possessions.ts';
 import { raftAction } from './raft.ts';
 import { runSection } from './events/index.ts';
@@ -146,15 +146,12 @@ function* daytime(ctx: Ctx): Flow {
     }
     else {
       s.today.action = a;
-      const escort = s.effects.find(e => e.type === 'escort' && e.data === s.hex);
-      if (escort && a === 'travel') s.today.escorted = s.today.scouted = true;
+      // Not through the gateway, which only you can enter (e046).
+      if (['travel', 'raft', 'arch', 'elves'].includes(a) && s.effects.some(e => e.type === 'escort' && e.data === s.hex)) s.today.escorted = s.today.scouted = true;
       // Doing anything else is getting off the raft (r213). One hired today is for tomorrow (e122).
       const raft = s.raft;
       if (a !== 'raft') s.raft = null;
-      if ((yield* act(ctx, a)) !== 'stayed') {
-        if (escort && a === 'travel') s.effects = s.effects.filter(e => e !== escort);
-        break;
-      }
+      if ((yield* act(ctx, a)) !== 'stayed') break;
       s.raft = raft;
       s.today.action = null;
       s.today.escorted = false;
@@ -162,7 +159,7 @@ function* daytime(ctx: Ctx): Flow {
     s.trail = ['r203'];
   }
   // However you came to be here for the night, by air, by raft or blown by the wind (e054).
-  if (s.hexMemory[s.hex]?.keep && !s.today.eagles) yield* runSection(ctx, 'e061');
+  if (s.hexMemory[s.hex]?.keep && !aloft(s)) yield* runSection(ctx, 'e061');
   yield* mountsAfter(ctx, a);
   if (isNorth(s.hex)) { s.trail = []; yield* runSection(ctx, 'e002'); }
   yield* night(ctx);

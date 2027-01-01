@@ -6,7 +6,7 @@ import { loseMounts } from './evening.ts';
 import { badGoing, lameHorses, rideInRain } from './events/hazards.ts';
 import { FIRST, atLeast, choose, roll, say, turnTo, type Ctx } from './flow.ts';
 import { allMounts, allWinged, find, flyingCapacity, followers, goods, isA, join, mayDesert, newId, partySpeed, removeFromParty, scatter, settleLoads, stranded, wound } from './party.ts';
-import { hiddenAt, leaveBehind, memory, settled } from './places.ts';
+import { aloft, hiddenAt, leaveBehind, memory, settled } from './places.ts';
 import { MAGIC } from './possessions.ts';
 import { riverSides } from './river.ts';
 import { newCharacter } from './state.ts';
@@ -264,7 +264,7 @@ function* forcedDown(ctx: Ctx, hex: HexId): Flow {
 export function* landing(ctx: Ctx, event = true): Flow<Outcome | null> {
   const { s } = ctx, to = s.hex;
   if (memory(s).lair && s.today.flew && (yield* choose(ctx, 'e115', 'The eagles’ lair is here.', [{ id: 'lair', label: 'Land at the lair' }, { id: 'land', label: 'Land elsewhere in the hex' }])) === 'lair') {
-    s.today.fed = true;
+    s.today.fed = s.today.atLair = true;
     say(ctx, 'e115', 'The eagles feed you all tonight.');
     return 'dayOver';
   }
@@ -345,5 +345,5 @@ export function* follow(ctx: Ctx, section: string): Flow {
   const to = yield* randomHex(ctx, 'r219', 'Which way do they go?');
   yield* moveTo(ctx, to, section);
   memory(ctx.s, to).visited = true;
-  if (memory(ctx.s, to).keep && !ctx.s.today.eagles) yield* runSection(ctx, 'e061'); // on the crag you have not landed (e114)
+  if (memory(ctx.s, to).keep && !aloft(ctx.s)) yield* runSection(ctx, 'e061'); // with the eagles you have not landed (e114, e115)
 }

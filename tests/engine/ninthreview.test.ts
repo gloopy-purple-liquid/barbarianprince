@@ -1,12 +1,17 @@
 // Found by the ninth review, of 8730769.
 import { describe, expect, test } from 'vitest';
-import { allHexes, allSites, hexInfo, nearest, nearestSettlement, neighbors } from '../../src/engine/board.ts';
+import { allHexes, allSites, hexInfo, nearest, nearestSettlement, neighbors, riverBetween } from '../../src/engine/board.ts';
 import { fight } from '../../src/engine/combat.ts';
 import { day } from '../../src/engine/day.ts';
+import { evening, inTown } from '../../src/engine/evening.ts';
+import { dawn } from '../../src/engine/events/aftermath.ts';
+import { portalAction } from '../../src/engine/events/delves.ts';
 import { runSection } from '../../src/engine/events/index.ts';
 import { DayEnds, GameOver, type Ctx } from '../../src/engine/flow.ts';
+import { removeFromParty } from '../../src/engine/party.ts';
+import { transport } from '../../src/engine/places.ts';
 import { newsAction } from '../../src/engine/town.ts';
-import { moveTo } from '../../src/engine/travel.ts';
+import { landing, moveTo } from '../../src/engine/travel.ts';
 import type { Answer, Flow, Hidden, Mount, Prompt } from '../../src/engine/types.ts';
 import { mk, mkCtx } from './script.ts';
 
@@ -32,7 +37,7 @@ function play(c: Ctx, flow: Flow<unknown>, die: (purpose: string) => number, ans
 const take = (...ids: string[]) => (p: Prompt): Answer | undefined => (p.kind === 'match' ? p.suggested : p.kind === 'amount' ? p.min
   : p.kind === 'choose' ? ids.find(id => p.options.some(o => o.id === id && !o.disabled)) ?? p.options.find(o => !o.disabled)!.id : undefined);
 const mount = (id: string, kind: Mount['kind'] = 'horse', starvedDays = 0): Mount => ({ id, kind, starvedDays });
-const wild = allHexes.find(h => !hexInfo(h).site && hexInfo(h).terrain === 'forest' && neighbors(h).length === 6)!;
+const wild = allHexes.find(h => !hexInfo(h).site && hexInfo(h).terrain === 'forest' && neighbors(h).length === 6 && !neighbors(h).some(n => riverBetween(h, n) || hexInfo(n).site))!;
 const far = allHexes.find(h => nearestSettlement(h).distance > 3)!;
 
 describe.each(['e016', 'e035'])('%s: you keep the mount you ride', id => {
@@ -190,4 +195,93 @@ describe('a defiled temple has no High Priest (r212)', () => {
     play(c, runSection(c, 'e130'), q => (/grave/.test(q) ? 4 : /^Who|identity|lord/i.test(q) ? 4 : 3), take('talk'));
     expect([c.s.captive?.how, c.s.hex]).toEqual(['e063', next]);
   });
+});
+
+describe('the lord’s escort rides with you on the day you leave (e151)', () => {
+  const castle = '0323', escort = () => ({ type: 'escort', untilDay: Infinity, data: castle });
+  const left = (c: Ctx) => c.s.effects.some(e => e.type === 'escort');
+  /** Plays the day up to the first prompt after the action is chosen. */
+  const begin = (action: string, state = {}) => {
+    const c = mkCtx([], { hex: castle, food: 50, effects: [escort()], ...state });
+    c.s.party.push(mk({ kind: 'magician', endurance: 20 }));
+    let chosen = false;
+    play(c, day(c), () => 1, p => (chosen ? undefined : p.kind === 'choose' && p.sectionId === 'r203' ? (chosen = true, take(action)(p)) : take()(p)));
+    return c;
+  };
+  test('by land', () => expect(begin('travel').s.today.escorted).toBe(true));
+  test('by raft', () => expect(begin('raft', { raft: [castle, neighbors(castle)[0]] }).s.today).toMatchObject({ action: 'raft', escorted: true }));
+  test('through the arch', () => expect(begin('arch', { hexMemory: { [castle]: { arch: true } } }).s.today).toMatchObject({ action: 'arch', escorted: true }));
+  test('with the elves', () => expect(begin('elves', { day: 5, effects: [escort(), { type: 'elves', untilDay: 5, data: 3 }] }).s.today).toMatchObject({ action: 'elves', escorted: true }));
+  test('not while you stay', () => {
+    const c = begin('rest');
+    expect([c.s.today.escorted, left(c)]).toEqual([false, true]);
+  });
+  test('it is gone once you have left, however you did', () => {
+    const c = mkCtx([], { hex: castle, effects: [escort()] });
+    play(c, moveTo(c, castle, 'r204'), () => 1);
+    expect(left(c)).toBe(true);
+    play(c, moveTo(c, neighbors(castle)[0], 'r218'), () => 1);
+    expect(left(c)).toBe(false);
+    const jailed = mkCtx([], { hex: castle, effects: [escort()] });
+    transport(jailed.s, '0109');
+    expect(left(jailed)).toBe(false);
+  });
+  test('it cannot come through the gateway (e046)', () => {
+    const c = mkCtx([], { hex: castle, effects: [escort()] });
+    c.s.today.escorted = true;
+    const seen = play(c, portalAction(c), () => 1, () => undefined);
+    expect([seen.at(-1)?.kind === 'match' || seen.length > 0, c.s.kills, left(c), c.s.today.escorted]).toEqual([true, 0, false, false]);
+  });
+  test('nor is there one if you are not there in the morning', () => {
+    const c = mkCtx([], { day: 5, effects: [{ type: 'dawn', untilDay: 5, data: { id: 'e151', hex: castle } }] });
+    play(c, dawn(c), () => 2);
+    expect([c.s.party[0].gold, left(c)]).toEqual([210, false]);
+  });
+});
+
+describe('a night in the eagles’ lair is not a night on the ground (e115, e117)', () => {
+  const town = allSites('town')[1];
+  const above = (memory = {}) => {
+    const c = mkCtx([], { hex: town, hexMemory: { [town]: { lair: true, ...memory } } });
+    c.s.party.push(mk({ id: 'pal' }), mk({ id: 'guide', kind: 'eagle', flies: true, terms: { type: 'free', leavesForNight: true } }));
+    c.s.spareMounts = [mount('a', 'pegasus')];
+    c.s.today.flew = true;
+    return c;
+  };
+  test('no rooms or stables, and the eagle guide stays', () => {
+    const c = above();
+    play(c, landing(c), () => 1, take('lair'));
+    const seen = play(c, evening(c), () => 6, take('none'));
+    expect([inTown(c.s), seen.some(p => p.sectionId === 'r217'), c.s.party.length]).toEqual([false, false, 3]);
+  });
+  test('landing elsewhere is a night in town', () => {
+    const c = above();
+    play(c, landing(c), () => 1, take('land'));
+    expect(inTown(c.s)).toBe(true);
+  });
+  test('the Goblin keep below does not notice', () => {
+    const c = mkCtx([], { hex: neighbors(wild)[0], food: 3, spareMounts: [mount('a', 'pegasus')], hexMemory: { [wild]: { lair: true, keep: true } } });
+    play(c, day(c), () => 1, p => (p.kind === 'hex' ? (c.s.hex === wild ? 'stop' : wild) : take('travel', 'fly', 'air', 'lair')(p)));
+    expect([c.s.hex, c.s.captive, c.s.today.atLair]).toEqual([wild, null, true]);
+  });
+  test.each(['e115', 'e117'])('%s: nor when the eagles take you there', id => {
+    const c = mkCtx([], { hex: wild });
+    for (const h of neighbors(wild)) c.s.hexMemory[h] = { keep: true };
+    play(c, runSection(c, id), () => 1);
+    expect([c.s.captive, c.s.today.atLair, c.s.today.fed]).toEqual([null, true, true]);
+  });
+});
+
+test('whoever your gas bomb kills, you have killed yourself (e190, e161)', () => {
+  const c = mkCtx([], { possessions: ['e190'], kills: 1 }), foes = [1, 2, 3].map(i => mk({ name: `Foe ${i}` }));
+  const die: Record<string, number> = { 'Foe 1': 4, 'Foe 2': 5, 'Foe 3': 1 };
+  play(c, fight(c, { section: 'e017', foes, start: 'weSurprise' }), q => die[/Foe \d/.exec(q)?.[0] ?? ''] ?? 1, take('yes'));
+  expect(c.s.kills).toBe(3);
+});
+
+test.each([[true, true], [false, false]])('fickle companions, when a tooth warrior (%s) falls, stay: %s (e141, r331)', (tooth, stays) => {
+  const c = mkCtx();
+  c.s.party.push(mk({ id: 'dies', ...(tooth ? { tooth } : {}) }), mk({ id: 'fickle', terms: { type: 'share', fickle: true } }));
+  play(c, removeFromParty(c, 'dies', 'dead', 'r220'), () => 1);
+  expect(c.s.party.some(x => x.id === 'fickle')).toBe(stays);
 });

@@ -104,6 +104,7 @@ export function* e114(ctx: Ctx): Flow<Outcome> {
   return 'dayOver';
 }
 function* lair(ctx: Ctx, section: string): Flow {
+  ctx.s.today.atLair = true;
   yield* follow(ctx, section);
   ctx.s.today.fed = true;
   say(ctx, section, 'The eagles feed you all tonight.');

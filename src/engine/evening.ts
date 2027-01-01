@@ -4,14 +4,14 @@ import { runSection } from './events/index.ts';
 import { FIRST, amount, choose, confirm, roll, say, type Ctx } from './flow.ts';
 import { gainItem, loseItem } from './items.ts';
 import { buySome, allMounts, cost, feed, find, followers, gainGold, haggling, isA, isUp, effectiveSkill, mayDesert, pay, prince, removeFromParty, wits, wound, removeMount } from './party.ts';
-import { settled, siteOf } from './places.ts';
+import { aloft, settled, siteOf } from './places.ts';
 import { LEARNED, medicine } from './possessions.ts';
 import { itemName, ITEM_SECTION } from './sections.ts';
 import { tables } from './tables.ts';
 import type { Character, Flow, GameState, Mount, Option } from './types.ts';
 
-/** You spend the night in a town, castle or temple, not on the eagles' crag above it (e114). */
-const lodged = (s: GameState) => settled(s) && !s.today.eagles;
+/** You spend the night in a town, castle or temple, not up with the eagles above it. */
+const lodged = (s: GameState) => settled(s) && !aloft(s);
 /** Food and rooms are for sale tonight. */
 export const inTown = (s: GameState) => lodged(s) || s.today.asTown;
 /** Supper is still to be found, and not given to you. */
@@ -278,7 +278,7 @@ function* market(ctx: Ctx): Flow {
 /** The eagle guide does not stay the night in a town, castle or temple (e116), other than at its own lair. */
 export function* eaglesLeave(ctx: Ctx): Flow {
   const { s } = ctx;
-  if (!lodged(s) || (s.hexMemory[s.hex]?.lair && s.today.fed)) return;
+  if (!lodged(s)) return;
   for (const c of followers(s).filter(c => c.terms.leavesForNight)) yield* removeFromParty(ctx, c.id, 'left', 'e116');
 }
 
