@@ -176,6 +176,8 @@ export interface Today {
   noHunt: boolean;
   /** Eagles hunt with you, whatever the terrain (e114). */
   eagles: boolean;
+  /** For the night you are in the eagles' lair, not on the ground (e115, e117). */
+  atLair: boolean;
   /** Nobody deserts today (e049). */
   loyal: boolean;
   /** Nothing can be buried in this weather (e086). */

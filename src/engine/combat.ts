@@ -205,7 +205,7 @@ function* ourBomb(ctx: Ctx, o: FightOptions): Flow<boolean> {
   loseItem(s, BOMB);
   for (const f of [...o.foes]) {
     const { total } = yield* roll(ctx, 1, `The gas reaches ${f.name}. 1 to 4: killed, 5: flees, 6: unharmed`, { section: BOMB, reads: FIRST });
-    if (total <= 4) { f.wounds = f.endurance; say(ctx, BOMB, `${f.name} dies.`); }
+    if (total <= 4) { f.wounds = f.endurance; s.kills++; say(ctx, BOMB, `${f.name} dies.`); }
     else if (total === 5) { o.foes.splice(o.foes.indexOf(f), 1); say(ctx, BOMB, `${f.name} flees.`); }
   }
   return true;

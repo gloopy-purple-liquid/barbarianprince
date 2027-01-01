@@ -60,8 +60,9 @@ export function* dawn(ctx: Ctx): Flow {
       }
       case 'e151': {
         const { total } = yield* roll(ctx, 1, 'How many hundred gold are you given?', { section: 'e151' });
-        say(ctx, 'e151', 'You are given gold, and an escort for the day you leave.');
-        s.effects.push({ type: 'escort', untilDay: Infinity, data: d.hex });
+        const here = s.hex === d.hex;
+        say(ctx, 'e151', `You are given gold${here ? ', and an escort for the day you leave' : ''}.`);
+        if (here) s.effects.push({ type: 'escort', untilDay: Infinity, data: d.hex });
         yield* gainGold(ctx, total * 100, 'e151');
       }
     }

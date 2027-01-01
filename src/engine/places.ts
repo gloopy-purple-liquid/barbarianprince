@@ -23,6 +23,9 @@ export const settlements = (s: GameState) => allHexes.filter(h => {
   return !m?.abandoned && (isSettlement(h) || (!!m?.hidden && m.hidden.site !== 'ruins'));
 });
 
+/** You spend the night up with the eagles, on their crag or in their lair, and not on the ground (e114, e115, e117). */
+export const aloft = (s: GameState) => s.today.eagles || s.today.atLair;
+
 /** Halflings remember bloodshed, and whoever ran from their town (e070). */
 export const disliked = (s: GameState) => hiddenAt(s)?.id === 'e070' && !!memory(s).shunned;
 
@@ -33,9 +36,11 @@ export function transport(s: GameState, to: HexId) {
   memory(s, to).visited = true;
 }
 
-/** What holds only for the hex you were in: the flood around you (e092), and the hex you failed to enter (r205). */
+/** What holds only for the hex you were in: the flood around you (e092), the hex you failed to enter (r205), and the escort for the day you leave (e151). */
 export function leaveBehind(s: GameState, to: HexId) {
-  if (to !== s.hex) Object.assign(s.today, { stranded: false, lost: null });
+  if (to === s.hex) return;
+  Object.assign(s.today, { stranded: false, lost: null });
+  s.effects = s.effects.filter(e => e.type !== 'escort' || e.data !== s.hex);
 }
 
 /** Why you cannot travel, escape or follow, for an option in a list (e092). */

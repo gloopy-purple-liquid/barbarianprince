@@ -190,7 +190,7 @@ export function* removeFromParty(ctx: Ctx, id: string, why: Why, section: string
   } else if (c.terms.groupId && why !== 'lost') {
     for (const o of s.party.filter(o => o.terms.groupId === c.terms.groupId)) yield* removeFromParty(ctx, o.id, why, section);
   }
-  if (why === 'dead' || why === 'lost' || why === 'abandoned' || why === 'dismissed')
+  if (!c.tooth && (why === 'dead' || why === 'lost' || why === 'abandoned' || why === 'dismissed'))
     for (const o of s.party.filter(o => o.terms.fickle)) yield* removeFromParty(ctx, o.id, 'left', 'r331');
 }
 

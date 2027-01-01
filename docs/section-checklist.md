@@ -120,9 +120,9 @@ Read against the booklet text beside the code on 2026-12-29. Every event plays b
 | e112 | Meet Eagle Clan | automated | e112-r219, attack-attacked |
 | e113 | Eagle Ambush | automated |  |
 | e114 | Eagle Hunt | automated |  |
-| e115 | Eagle Lair | automated |  |
+| e115 | Eagle Lair | automated | lair-night |
 | e116 | Eagle Help | automated |  |
-| e117 | Eagle Allies | automated |  |
+| e117 | Eagle Allies | automated | lair-night |
 | e118 | Giant | automated |  |
 | e119 | Flash Flood | automated |  |
 | e120 | Exhaustion | automated |  |
@@ -146,7 +146,7 @@ Read against the booklet text beside the code on 2026-12-29. Every event plays b
 | e138 | Unclean | automated |  |
 | e139 | Minor Treasures | automated |  |
 | e140 | Magic Box | automated |  |
-| e141 | Hydra's Teeth | automated |  |
+| e141 | Hydra's Teeth | automated | tooth-falls |
 | e142 | Gems | automated |  |
 | e143 | Secret of the Temples | automated |  |
 | e144 | Secret of the Baron Huldra | automated | huldra-heir |
@@ -156,7 +156,7 @@ Read against the booklet text beside the code on 2026-12-29. Every event plays b
 | e148 | Seneschal Requires Bribe | automated |  |
 | e149 | Must Learn Court Manners | automated |  |
 | e150 | Pay Your Respects | automated |  |
-| e151 | Find Favour | automated |  |
+| e151 | Find Favour | automated | escort-leaves |
 | e152 | Noble Ally | automated |  |
 | e153 | Master of the Household | automated |  |
 | e154 | Meet Lord's Daughter | automated |  |
@@ -182,7 +182,7 @@ Read against the booklet text beside the code on 2026-12-29. Every event plays b
 | e187 | Anti-poison Amulet | automated |  |
 | e188 | Pegasus Mount | automated | pegasus-call |
 | e189 | Charisma Talisman | automated | charisma-more |
-| e190 | Nerve Gas Bomb | automated | e007-bomb |
+| e190 | Nerve Gas Bomb | automated | e007-bomb, bomb-kills |
 | e191 | Resistance Ring | automated |  |
 | e192 | Resurrection Necklace | automated |  |
 | e193 | Shield of Light | automated |  |
@@ -253,7 +253,7 @@ Read against the booklet text beside the code on 2026-12-29. Every event plays b
 | r328 | Pass | automated |  |
 | r329 | Pass | automated |  |
 | r330 | Battle Reference | automated |  |
-| r331 | Bribe to Join (amount) | automated | bribe-amount |
+| r331 | Bribe to Join (amount) | automated | bribe-amount, tooth-falls |
 | r332 | Bribe to Hire (amount) | automated | bribe-amount |
 | r333 | Hirelings | automated |  |
 | r334 | Ally | automated |  |
