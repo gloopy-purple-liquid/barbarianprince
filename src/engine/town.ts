@@ -1,5 +1,5 @@
 // Actions in towns, castles, temples and ruins (r208 to r212) and searching for a cache (r214).
-import { allSites, hexInfo, nearest } from './board.ts';
+import { hexInfo } from './board.ts';
 import { make, makeMany } from './events/build.ts';
 import { runSection } from './events/index.ts';
 import { FIRST, amount, atLeast, choose, confirm, roll, say, type Ctx } from './flow.ts';
@@ -7,7 +7,7 @@ import { digUp } from './events/delves.ts';
 import { offered } from './events/lords.ts';
 import { gainTeeth, loseItem } from './items.ts';
 import { buySome, followers, gainGold, join, mayDesert, newHorse, pay, prince, wits } from './party.ts';
-import { disliked } from './places.ts';
+import { disliked, nearestTemple } from './places.ts';
 import { itemName } from './sections.ts';
 import { escape, memory, travelEvent } from './travel.ts';
 import { rollWealth } from './treasure.ts';
@@ -75,7 +75,7 @@ function* news(ctx: Ctx, dieMod: number): Flow {
     case 2: say(ctx, 'r209', 'Nothing seems to be happening.'); return;
     case 3: say(ctx, 'r209', 'You find a thieves’ den and pillage it while they are out.'); return yield* gainGold(ctx, 50, 'r209');
     case 4: {
-      const temple = nearest(s.hex, allSites('temple'));
+      const temple = nearestTemple(s);
       memory(s, temple).offeringBonus = 1;
       say(ctx, 'r209', `You hear of secret rites at ${hexInfo(temple).name ?? 'the temple'} (${temple}): +1 on offerings there from now on.`);
       return;

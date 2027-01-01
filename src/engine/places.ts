@@ -1,5 +1,5 @@
 // Which town, castle, temple or ruin is here, printed on the map or found on the way.
-import { hexInfo } from './board.ts';
+import { allHexes, allSites, hexInfo, isSettlement, nearest } from './board.ts';
 import type { GameState, HexId, Hidden, HexMemory, Site } from './types.ts';
 
 export const memory = (s: GameState, h: HexId = s.hex): HexMemory => (s.hexMemory[h] ??= {});
@@ -12,6 +12,16 @@ export function siteOf(s: GameState, h: HexId = s.hex): Site | undefined {
 }
 /** In a town, castle or temple. */
 export const settled = (s: GameState, h: HexId = s.hex) => ['town', 'castle', 'temple'].includes(siteOf(s, h) ?? '');
+
+/** The temples on the map that have not been defiled (r212). */
+export const temples = (s: GameState) => allSites('temple').filter(h => !s.hexMemory[h]?.abandoned);
+/** If you have defiled them all, the nearest one will have to do. */
+export const nearestTemple = (s: GameState) => { const left = temples(s); return nearest(s.hex, left.length ? left : allSites('temple')); };
+/** Every town, castle and temple, on the map or found on the way, whether or not it lets you in. */
+export const settlements = (s: GameState) => allHexes.filter(h => {
+  const m = s.hexMemory[h];
+  return !m?.abandoned && (isSettlement(h) || (!!m?.hidden && m.hidden.site !== 'ruins'));
+});
 
 /** Halflings remember bloodshed, and whoever ran from their town (e070). */
 export const disliked = (s: GameState) => hiddenAt(s)?.id === 'e070' && !!memory(s).shunned;

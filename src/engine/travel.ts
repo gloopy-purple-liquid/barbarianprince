@@ -18,6 +18,12 @@ export { memory };
 /** Towns and temples that decide afresh whether to let you in (e066, e165, e166). */
 const GUARDED = ['e165', 'e166'];
 
+/** Escapees and fugitives leave you in a town, castle or temple (r335, r341, e048). */
+export function* slipAway(ctx: Ctx): Flow {
+  const { s } = ctx;
+  if (settled(s)) for (const c of followers(s).filter(c => c.terms.leavesAtSettlement && !c.love)) yield* removeFromParty(ctx, c.id, 'left', 'r335');
+}
+
 /** Arrive in a hex, without checking for events. */
 export function* moveTo(ctx: Ctx, to: HexId, section: string): Flow {
   const { s } = ctx, from = s.hex;
@@ -37,7 +43,7 @@ export function* moveTo(ctx: Ctx, to: HexId, section: string): Flow {
   s.acrossRiver = null;
   const { name, terrain } = hexInfo(to);
   say(ctx, section, `You enter hex ${to}${name ? ', ' + name : ''} (${terrain}).`);
-  if (settled(s, to)) for (const c of followers(s).filter(c => c.terms.leavesAtSettlement && !c.love)) yield* removeFromParty(ctx, c.id, 'left', 'r335');
+  yield* slipAway(ctx);
   // Last, because a quarrel over her jewellery can make you run on from here (r340).
   for (const e of s.effects.filter(e => e.type === 'elope')) {
     const { home, id } = e.data as { home: HexId; id: string };

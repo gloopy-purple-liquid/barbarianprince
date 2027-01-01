@@ -3,7 +3,7 @@ import { allSites, hexInfo, nearest } from '../board.ts';
 import { FIRST, choose, confirm, finish, oneOf, passDays, roll, say, type Ctx } from '../flow.ts';
 import { loseItem } from '../items.ts';
 import { buySome, allMounts, cost, followers, gainGold, isA, join, newHorse, partFromLove, pay, prince, removeFromParty, trueLove } from '../party.ts';
-import { disliked, memory, siteOf } from '../places.ts';
+import { disliked, memory, nearestTemple, siteOf, temples } from '../places.ts';
 import { anyOf, CLERGY, MAGIC } from '../possessions.ts';
 import { battle, encounter, type Encounter } from '../refs.ts';
 import { escape } from '../travel.ts';
@@ -214,7 +214,7 @@ export function* e155(ctx: Ctx): Flow<Outcome> {
   }
 }
 
-const castles = allSites('castle'), temples = allSites('temple');
+const castles = allSites('castle');
 const called = (h: HexId) => `${hexInfo(h).name ?? hexInfo(h).site} (${h})`;
 function letterTo(ctx: Ctx, h: HexId) {
   memory(ctx.s, h).letter = true;
@@ -230,7 +230,7 @@ export function* e156(ctx: Ctx): Flow<Outcome> {
     case 5: { const to = nearest(h, castles); letterTo(ctx, to); m.audience = { needs: 'used', at: to }; yield* gainGold(ctx, 50, 'e156'); return 'dayOver'; }
   }
   if (!anyOf(s, CLERGY)) { m.audience = { needs: 'clergy' }; say(ctx, 'e156', 'He dismisses you. Come back with a priest or monk.'); return 'dayOver'; }
-  const to = yield* choose(ctx, 'e156', 'He will write a letter of recommendation to any castle or temple.', [...castles, ...temples].map(id => ({ id, label: called(id) })));
+  const to = yield* choose(ctx, 'e156', 'He will write a letter of recommendation to any castle or temple.', [...castles, ...temples(s)].map(id => ({ id, label: called(id) })));
   letterTo(ctx, to);
   m.audience = { needs: 'assistant', at: to };
   yield* treasure(ctx, 100, 'e156');
@@ -320,7 +320,7 @@ export function* before(ctx: Ctx, place: HexId, id: string): Flow<Outcome> {
 export function* e130(ctx: Ctx): Flow<Outcome> {
   const { s } = ctx, mayor = { name: 'a town mayor', hex: nearest(s.hex, allSites('town')) };
   const who: { name: string; hex: HexId } = yield* oneOf<{ name: string; hex: HexId }>(ctx, 'e130', 'Who is it?', [
-    { name: 'the Baron of Huldra', hex: HULDRA }, { name: 'Count Drogat', hex: DROGAT }, { name: 'Lady Aeravir', hex: AERAVIR }, { name: 'a High Priest', hex: nearest(s.hex, temples) },
+    { name: 'the Baron of Huldra', hex: HULDRA }, { name: 'Count Drogat', hex: DROGAT }, { name: 'Lady Aeravir', hex: AERAVIR }, { name: 'a High Priest', hex: nearestTemple(s) },
     mayor, mayor]);
   const { total: n } = yield* roll(ctx, 2, 'How many guards?', { section: 'e130', mods: [mod('booklet', 1)] });
   say(ctx, 'e130', `You meet ${who.name}, with ${n} guards.`);

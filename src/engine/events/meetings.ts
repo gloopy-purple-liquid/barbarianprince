@@ -2,7 +2,7 @@
 import { hexInfo, neighbor } from '../board.ts';
 import { FIRST, atLeast, choose, confirm, oneOf, roll, say, type Ctx } from '../flow.ts';
 import { gainItem, loseItem, resist } from '../items.ts';
-import { buySome, allMounted, canRide, cost, followers, gainGold, harm, isA, isDead, isUp, join, newHorse, pay, prince, princeDies, removeFromParty, scatter, settleLoads, stranded, strip, trueLove, wits, wound } from '../party.ts';
+import { buySome, allMounted, canRide, cost, followers, gainGold, harm, isA, isDead, isUp, join, keepOwnMount, newHorse, pay, prince, princeDies, removeFromParty, scatter, settleLoads, stranded, strip, trueLove, wits, wound } from '../party.ts';
 import { eventHex, flooded, memory, settled, transport } from '../places.ts';
 import { anyItem, anyOf, CLERGY, LEARNED, MAGIC } from '../possessions.ts';
 import { battle, encounter, fly, onto, remaining, ride, runRef, victim, type Encounter, type EncounterOptions } from '../refs.ts';
@@ -143,7 +143,7 @@ export function* e016(ctx: Ctx): Flow<Outcome> {
   }
   const { total: n } = yield* roll(ctx, 1, 'How many wounds does the magic do? One of them is poison', { section: 'e016' });
   scatter(ctx, 'e016', 'All your followers die or flee.');
-  s.spareMounts = [];
+  keepOwnMount(s);
   yield* wound(ctx, 'prince', 1, 'e016', true, true);
   yield* wound(ctx, 'prince', n - 1, 'e016', false, true);
   if (!stranded(s)) yield* settleLoads(ctx);

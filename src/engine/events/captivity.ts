@@ -2,7 +2,7 @@
 import { hexInfo } from '../board.ts';
 import { FIRST, choose, DayEnds, passDays, roll, say, type Ctx } from '../flow.ts';
 import { resist } from '../items.ts';
-import { allMounts, find, followers, partFromLove, pay, prince, princeDies, removeFromParty, scatter, strip, trueLove, wits, wound } from '../party.ts';
+import { allMounts, feed, find, followers, keepOwnMount, partFromLove, pay, prince, princeDies, removeFromParty, scatter, strip, trueLove, wits, wound } from '../party.ts';
 import { transport } from '../places.ts';
 import { drift, escape } from '../travel.ts';
 import type { Captive, Flow, Outcome } from '../types.ts';
@@ -17,9 +17,16 @@ function toJail(ctx: Ctx, section: string) {
   transport(s, place);
   if (march) passDays(ctx, march);
 }
+/** The jailers feed you, unless you had your supper before they came (e060 to e063). */
+function jailFood({ s }: Ctx) {
+  if (s.today.peopleServed) return;
+  for (const c of s.party) feed(c);
+  for (const m of allMounts(s)) m.starvedDays = 0;
+}
 function* lockUp(ctx: Ctx, how: Captive['how'], text: string): Flow<never> {
   toJail(ctx, how);
   strip(ctx.s);
+  jailFood(ctx);
   ctx.s.captive = { how, days: 0 };
   say(ctx, how, text);
   throw new DayEnds();
@@ -42,6 +49,7 @@ export function* arrest(ctx: Ctx, dieMod = 0): Flow<Outcome> {
   if (total === 2) return yield* e062(ctx);
   if (total <= 4) return yield* e063(ctx);
   toJail(ctx, 'e060');
+  jailFood(ctx);
   say(ctx, 'e060', 'A minor offence. You are held overnight, and fined in the morning.');
   s.effects.push({ type: 'dawn', untilDay: s.day + 1, data: { id: 'e060' } });
   throw new DayEnds();
@@ -78,7 +86,7 @@ export function* heldDay(ctx: Ctx): Flow<Held> {
   if (c.how === 'e061' || c.how === 'e063') {
     const { total } = yield* roll(ctx, 1, c.how === 'e061' ? 'Another morning in prison. 1: you escape, 6: the headsman' : 'Another morning in prison. 1: you escape', morning);
     if (c.how === 'e061' && total === 6) princeDies(ctx, 'You are put to death.');
-    if (total !== 1) return 'held';
+    if (total !== 1) { jailFood(ctx); return 'held'; }
     for (const f of followers(s)) {
       if (!find(s, f.id)) continue;
       const need = c.how === 'e061' ? 2 : 1;
@@ -91,6 +99,7 @@ export function* heldDay(ctx: Ctx): Flow<Held> {
   if (c.how === 'e062') {
     if ((yield* roll(ctx, 2, 'Another morning in the dungeon. 2 or 3: you escape', morning)).total <= 3) return yield* flee(ctx);
     if (c.days % 7 === 0) { say(ctx, 'e062', 'Another week in the damp and the dark.'); yield* wound(ctx, 'prince', 1, 'e062', true); }
+    jailFood(ctx);
     return 'held';
   }
   if (c.how === 'e024') {
@@ -148,7 +157,7 @@ export function* e035(ctx: Ctx): Flow<Outcome> {
   const { s } = ctx;
   if (yield* resist(ctx, 'e035', 'A guardian spell of chaos washes over you.')) return 'dayOver';
   scatter(ctx, 'e035', 'Everyone wanders off, out of their minds.');
-  s.spareMounts = [];
+  keepOwnMount(s);
   s.food = 0;
   prince(s).starvedDays++;
   s.captive = { how: 'e035', days: 0 };
